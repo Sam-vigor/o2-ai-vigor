@@ -65,13 +65,18 @@ def evaluate_applicability(
     if not isinstance(expr, dict):
         raise ValueError("applicability expr 必须为 dict 或 None")
 
-    op = expr.get("op")
+    raw_op = expr.get("op")
+    if not isinstance(raw_op, str) or not raw_op.strip():
+        raise ValueError(f"Unsupported applicability operator: {raw_op!r}")
+    op_lower = raw_op.strip().lower()
+    op = op_lower
+
     if op == "always_true":
         return "applicable", []
     if op == "always_false":
         return "not_applicable", []
 
-    if op == "AND":
+    if op == "and":
         children = expr.get("children", [])
         if not isinstance(children, list):
             raise ValueError("AND.children 必须为列表")
@@ -89,7 +94,7 @@ def evaluate_applicability(
             return "unknown", sorted(set(missing))
         return "applicable", []
 
-    if op == "OR":
+    if op == "or":
         children = expr.get("children", [])
         if not isinstance(children, list):
             raise ValueError("OR.children 必须为列表")
@@ -106,7 +111,7 @@ def evaluate_applicability(
             return "unknown", sorted(set(missing))
         return "not_applicable", []
 
-    if op == "NOT":
+    if op == "not":
         child = expr.get("child")
         c_status, c_missing = evaluate_applicability(child, metadata)
         if c_status == "applicable":

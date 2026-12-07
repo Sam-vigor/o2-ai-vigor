@@ -35,15 +35,49 @@ _DECORATION_PATTERNS = [
 _KV_LINE_RE = re.compile(r"^([^:：]{1,24})[:：]\s*(.*)$")
 
 _CAP_INPUT_HINTS: dict[str, str] = {
+    "cap.applicability_eval": '{"expr": dict, "metadata": dict}',
     "cap.model_norm": '{"actual": str|null, "declared": str|null, "reject_wildcard": bool, "actual_unreadable": bool}',
-    "cap.date_interval": '{"mode": "closed_interval"|"plus_days"|"withdrawal_boundary", "target_date": "YYYY-MM-DD", "start_date": str|null, "end_date": str|null, "base_date": str|null, "max_days": int, "withdrawal_date": str|null, "issue_date": str|null}',
-    "cap.pattern_format": '{"raw": str|null, "pattern": regex_str, "require_exact_case": bool, "date_prefix_fmt": str|null}',
+    "cap.date_interval": (
+        '{"mode": "closed_interval"|"plus_days"|"withdrawal_boundary", '
+        '"target_date": "YYYY-MM-DD", "start_date": "YYYY-MM-DD"|null, "end_date": "YYYY-MM-DD"|null, '
+        '"base_date": "YYYY-MM-DD"|null, "max_days": int, '
+        '"withdrawal_date": "YYYY-MM-DD"|null, "issue_date": "YYYY-MM-DD"|null}'
+    ),
+    "cap.pattern_format": '{"raw": str|null, "pattern": regex_str, "require_exact_case": bool, "date_prefix_fmt": "%Y%m%d"|"%Y-%m-%d"|null}',
     "cap.fixed_phrase": '{"texts": list[str], "required": list[str]|null, "forbidden_pairs": list[[str,str]]|null, "ordered_steps": list[str]|null, "allow_line_break": bool, "case_sensitive": bool}',
     "cap.carrier_threshold": '{"size_mm": number|null, "threshold_mm": number, "on_outer_package": bool, "on_attached_tag": bool, "tag_connected": bool|null}',
-    "cap.spatial_visual": '{"mode": "upper_half"|"left_of"|"min_height_ratio"|"no_cut_line_cross"|"icon_count_exact"|"same_label_box", "visual_facts": dict, "params": dict}',
-    "cap.cross_source_match": '{"mode": "detect_valid_conflicts"|"all_equal"|"set_equal_models"|"pair_map_exact"|"member_in_list"|"unique_nonempty"|"int_in_closed_range", "sources": dict, "params": dict}',
-    "cap.unit_convert": '{"value": str|number, "from_unit": str, "to_unit": str, "allowed_conversions": dict}',
-    "cap.numeric_relation": '{"operator": "exact_equal"|"le_positive"|"in_closed_range"|"sum_percent_100"|"relative_tolerance", "values": dict, "params": dict}',
+    "cap.spatial_visual": (
+        '{"mode": "upper_half"|"left_of"|"min_height_ratio"|"no_cut_line_cross"|"icon_count_exact"|"same_label_box", '
+        '"visual_facts": {'
+        'upper_half: {"bbox":[x1,y1,x2,y2]}; '
+        'left_of: {"bbox_a":[...],"bbox_b":[...]}; '
+        'min_height_ratio: {"mark_bbox":[...],"text_bbox":[...]}; '
+        'no_cut_line_cross: {"cut_line":[x1,y1,x2,y2]|null,"field_bbox":[...]}; '
+        'icon_count_exact: {"count": int}; '
+        'same_label_box: {"label_box_ids": ["box_0", "box_0"]}'
+        '}, "params": {"ratio"?: number, "expected_count"?: int}}'
+    ),
+    "cap.cross_source_match": (
+        '{"mode": "detect_valid_conflicts"|"all_equal"|"set_equal_models"|"pair_map_exact"|"member_in_list"|"unique_nonempty"|"int_in_closed_range", '
+        '"sources": {'
+        'detect_valid_conflicts: {"records": [{"is_voided": bool, "<field>": val, ...}]}; '
+        'all_equal: {"values": [str, str, ...]}; '
+        'set_equal_models: {"actual_models": [str], "declared_models": [str]}; '
+        'pair_map_exact: {"actual_pairs": {"T1": "P1", ...}, "declared_pairs": {"T1": "P1", ...}}; '
+        'member_in_list: {"target_model": str, "covered_models": [str]}; '
+        'unique_nonempty: {"serials": [str], "expected_count"?: int}; '
+        'int_in_closed_range: {"value": str|int, "low": str|int, "high": str|int}'
+        '}, "params": {"group_key"?: str, "compare_fields"?: [str], "use_model_norm"?: bool, "reject_wildcard"?: bool}}'
+    ),
+    "cap.unit_convert": '{"value": str|number, "from_unit": str, "to_unit": str, "allowed_conversions": {"kg->g": "1000", "L->mL": "1000", "cm->mm": "10"}}',
+    "cap.numeric_relation": (
+        '{"operator": "exact_equal"|"le_positive"|"in_closed_range"|"sum_percent_100"|"relative_tolerance", '
+        '"values": {'
+        'exact_equal/le_positive/relative_tolerance: {"a": num, "b": num}; '
+        'in_closed_range: {"target": num, "low": num, "high": num}; '
+        'sum_percent_100: {"items": [num|null, ...]}'
+        '}, "params": {"max_rel_diff"?: "0.01", "low"?: num, "high"?: num}}'
+    ),
 }
 
 _FORBIDDEN_VERDICT_KEYS = {"label", "final_label", "verdict_label", "decision"}
@@ -165,13 +199,14 @@ def _build_fact_binder_prompt(
 
     sys_msg = (
         "你是 O2 审核系统的客观事实填槽器（Fact-Binder）。\n"
-        "职责：把底层 CV/OCR 提取的客观视觉事实 JSON，严格按每个 sop.checks 步骤对应的能力函数签名填成标准入参。\n"
+        "职责：把底层 CV/OCR 提取的客观视觉事实 JSON，严格按每个 sop.checks 步骤对应的 expected_input_signature 精确子键名填成标准入参。\n"
         "严守红线：\n"
         "1. 只做客观事实提取与入参对齐，严禁做日期/数值/型号计算，严禁输出 pass/reject/ambiguous 业务结论！\n"
-        "2. 严禁编造图片中不存在的值；若字段被遮挡或不可读，填 null 或标 actual_unreadable=true。\n"
-        "3. 每条 bound_steps[step_id].evidence_refs 必须引用输入 materials 中真实存在的 material_id 和 page_index，以及对应的 bbox（若无局部框则省略 bbox）。\n"
-        "4. 若 sop.clarifications 非空，请在 clarification_facts 中按 trigger_condition 所需字段名填入客观事实（例如 model_carrier: 'outer_package' | 'attached_tag' | 'none'）。\n"
-        "仅输出纯 JSON：{\"bound_steps\": {\"<step_id>\": {\"inputs\": {...}, \"evidence_refs\": [{\"material_id\": str, \"page_index\": int, \"fact\": str, \"bbox\": [x1,y1,x2,y2]}]}}, \"clarification_facts\": {...}}"
+        "2. 必须严格遵守 expected_input_signature 中规定的每个子键名（例如 all_equal 必须填 sources.values 列表，pair_map_exact 必须填 sources.actual_pairs 与 sources.declared_pairs，same_label_box 必须填 visual_facts.label_box_ids，icon_count_exact 必须填 visual_facts.count）。\n"
+        "3. 严格区分「清晰区域明确缺失」与「被斜纹遮挡/模糊不可读」：若目标字段或矩阵格被遮挡/不可读（如 occlusions 重叠、status='occluded'/'unreadable'、或 matrix_grid.unreadable_cells 非空且影响结果），必须在对应步骤设置 is_unreadable=true（并附带 unreadable_reason），切勿把不可读直接当成缺失！注意：若矩阵中已有明确错配记录，即使同时存在不可读格，仍须在 actual_pairs/declared_pairs 如实填入已知记录，不要掩盖已知错配。\n"
+        "4. 每条 bound_steps[step_id].evidence_refs 必须引用输入 materials 中真实存在的 material_id 和 page_index，以及对应的 bbox（若无局部框则省略 bbox）。\n"
+        "5. 若 sop.clarifications 非空，请在 clarification_facts 中按 trigger_condition 所需字段名填入客观事实，同时为每个 clarification_id 给出布尔键 \"trigger_<clarification_id>\": true|false 表示该缺口触发条件在当前客观事实下是否成立。\n"
+        "仅输出纯 JSON：{\"bound_steps\": {\"<step_id>\": {\"inputs\": {...}, \"is_unreadable\": false, \"unreadable_reason\": null, \"evidence_refs\": [{\"material_id\": str, \"page_index\": int, \"fact\": str, \"bbox\": [x1,y1,x2,y2]}]}}, \"clarification_facts\": {...}}"
     )
     user_msg = json.dumps(
         {

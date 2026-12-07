@@ -86,11 +86,21 @@ def evaluate_clarification_gates(
     for clr in clarifications:
         if not isinstance(clr, dict):
             continue
+        cid = str(clr.get("clarification_id") or "")
         trigger = clr.get("trigger_condition")
-        if not isinstance(trigger, dict):
-            continue
-        status, _ = eval_app(trigger, merged_ctx)
-        if status == "applicable":
+        triggered = False
+        if isinstance(trigger, dict):
+            try:
+                status, _ = eval_app(trigger, merged_ctx)
+                triggered = status == "applicable"
+            except ValueError:
+                # Fallback for custom compiled trigger operator names via Fact-Binder boolean flag
+                clr_facts = (fact_graph or {}).get("clarification_facts", {})
+                if cid and f"trigger_{cid}" in clr_facts:
+                    triggered = bool(clr_facts[f"trigger_{cid}"])
+                else:
+                    triggered = False
+        if triggered:
             return {
                 "label": "ambiguous",
                 "applicability": "applicable",
@@ -227,11 +237,23 @@ def _invoke_capability(
             )
 
         if cap_id == "cap.unit_convert":
+            raw_conv = inputs.get("allowed_conversions") or {}
+            norm_conv: dict[tuple[str, str], str] = {}
+            if isinstance(raw_conv, dict):
+                for k, v in raw_conv.items():
+                    if isinstance(k, tuple) and len(k) == 2:
+                        norm_conv[(str(k[0]).strip(), str(k[1]).strip())] = str(v)
+                    elif isinstance(k, str):
+                        for sep in ("->", ":", "_to_", "/", ","):
+                            if sep in k:
+                                p1, p2 = k.split(sep, 1)
+                                norm_conv[(p1.strip(), p2.strip())] = str(v)
+                                break
             converted = cap_fn(
                 value=inputs["value"],
                 from_unit=str(inputs["from_unit"]),
                 to_unit=str(inputs["to_unit"]),
-                allowed_conversions=dict(inputs["allowed_conversions"]),
+                allowed_conversions=norm_conv,
             )
             if converted is None:
                 return {
@@ -344,6 +366,21 @@ def execute_check_phase(
             merged_inputs.update(bound_inputs)
 
         step_evidence = list(step_binding.get("evidence_refs", []))
+        # Universal unreadable propagation: occluded/unreadable field -> ambiguous (not missing/reject)
+        if bool(step_binding.get("is_unreadable", False)):
+            outcomes.append(
+                {
+                    "status": "ambiguous",
+                    "reason_code": "field_unreadable",
+                    "reason": str(step_binding.get("unreadable_reason") or f"步骤 {step_id} 所需目标字段被遮挡或不可读"),
+                    "evidence": step_evidence,
+                    "capability_ref": cap_ref,
+                    "step_id": step_id,
+                    "source_quote": chk.get("source_quote", ""),
+                }
+            )
+            continue
+
         outcome = _invoke_capability(
             cap_id=cap_id,
             cap_fn=cap_fn,
