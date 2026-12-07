@@ -1,2 +1,21 @@
-# Core runtime dependencies (Phase 1 capabilities use Python stdlib only)
-# LLM client / web workbench dependencies will be pinned as added in subsequent phases.
+﻿colorama==0.4.6
+flatbuffers==25.12.19
+networkx==3.6.1
+numpy==2.4.6
+onnxruntime==1.32.0
+opencv-python==5.1.0.95
+opencv-python-headless==5.1.0.95
+packaging==26.4
+pillow==13.0.0
+protobuf==7.36.2
+psutil==7.2.2
+pyclipper==1.4.0
+pymupdf==2.2
+pymupdf4llm==2.2
+pymupdf_layout==2.2
+PyYAML==6.0.4
+rapidocr-onnxruntime==1.4.4
+shapely==2.2.0
+six==1.17.0
+tabulate==0.10.0
+tqdm==4.70.1
