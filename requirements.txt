@@ -1,0 +1,2 @@
+# Core runtime dependencies (Phase 1 capabilities use Python stdlib only)
+# LLM client / web workbench dependencies will be pinned as added in subsequent phases.
