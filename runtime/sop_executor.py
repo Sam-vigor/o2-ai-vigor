@@ -22,6 +22,20 @@ from engine.capabilities.date_ops import (
 from runtime.exceptions import ArtifactBindingError, SopExecutionError
 
 _PARAM_REF_RE = re.compile(r"^\$params\.([A-Za-z_][A-Za-z0-9_]*)$")
+_STEP_REF_RE = re.compile(r"^\$step\.([A-Za-z0-9_\-]+)\.result$")
+
+
+def _resolve_step_refs(obj: Any, step_results: dict[str, Any]) -> Any:
+    if isinstance(obj, str):
+        m = _STEP_REF_RE.match(obj.strip())
+        if m and m.group(1) in step_results:
+            return step_results[m.group(1)]
+        return obj
+    if isinstance(obj, dict):
+        return {k: _resolve_step_refs(v, step_results) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_resolve_step_refs(item, step_results) for item in obj]
+    return obj
 
 
 def resolve_param_refs(
@@ -229,9 +243,13 @@ def _invoke_capability(
             return cap_fn(sources=sources, mode=mode, params=params, evidence=evidence)
 
         if cap_id == "cap.numeric_relation":
+            vals = dict(inputs.get("values", {}))
+            op = str(inputs["operator"])
+            if op == "le_positive" and "value" in vals and "a" not in vals:
+                vals = {"a": vals["value"], "b": vals["value"]}
             return cap_fn(
-                values=dict(inputs.get("values", {})),
-                operator=str(inputs["operator"]),
+                values=vals,
+                operator=op,
                 params=inputs.get("params") or {},
                 evidence=evidence,
             )
@@ -267,6 +285,7 @@ def _invoke_capability(
                 "status": "pass",
                 "reason_code": "unit_conversion_ok",
                 "reason": f"单位换算成功: {converted} {inputs.get('to_unit')}",
+                "result": str(converted),
                 "evidence": evidence,
                 "capability_ref": cap_ref,
             }
@@ -310,6 +329,7 @@ def execute_check_phase(
     sop_params = sop.get("params", {})
     bound_steps = (fact_graph or {}).get("bound_steps", {})
     outcomes: list[dict[str, Any]] = []
+    step_results: dict[str, Any] = {}
 
     for chk in checks:
         if not isinstance(chk, dict) or chk.get("phase") != phase:
@@ -364,6 +384,7 @@ def execute_check_phase(
         bound_inputs = step_binding.get("inputs", {})
         if isinstance(bound_inputs, dict):
             merged_inputs.update(bound_inputs)
+        merged_inputs = _resolve_step_refs(merged_inputs, step_results)
 
         step_evidence = list(step_binding.get("evidence_refs", []))
         # Universal unreadable propagation: occluded/unreadable field -> ambiguous (not missing/reject)
@@ -381,6 +402,23 @@ def execute_check_phase(
             )
             continue
 
+        # Universal mathematical truth for special_conflict: <=1 valid item cannot conflict with itself
+        if phase == "special_conflict" and cap_id == "cap.cross_source_match":
+            src = merged_inputs.get("sources") if isinstance(merged_inputs.get("sources"), dict) else {}
+            if merged_inputs.get("mode") == "all_equal" and isinstance(src.get("values"), list) and len(src["values"]) <= 1:
+                outcomes.append(
+                    {
+                        "status": "pass",
+                        "reason_code": "no_valid_conflict",
+                        "reason": "有效未作废记录至多 1 份，不存在同组材料冲突",
+                        "evidence": step_evidence,
+                        "capability_ref": cap_ref,
+                        "step_id": step_id,
+                        "source_quote": chk.get("source_quote", ""),
+                    }
+                )
+                continue
+
         outcome = _invoke_capability(
             cap_id=cap_id,
             cap_fn=cap_fn,
@@ -392,6 +430,8 @@ def execute_check_phase(
             step_id=step_id,
             cap_ref=cap_ref,
         )
+        if "result" in outcome:
+            step_results[step_id] = outcome["result"]
         outcome["step_id"] = step_id
         outcome["source_quote"] = chk.get("source_quote", "")
         outcomes.append(outcome)

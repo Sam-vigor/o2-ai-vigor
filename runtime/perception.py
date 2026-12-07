@@ -239,16 +239,28 @@ def bind_facts_to_sop_steps(
         }
 
     messages = _build_fact_binder_prompt(task_ctx, fact_graph)
-    raw_text, _ = binder_client.chat_json(messages, slot_name="fact_binder")
-    try:
-        parsed = _parse_json_lenient(raw_text)
-    except Exception as exc:
+    parsed: dict[str, Any] | None = None
+    last_exc: Exception | None = None
+    for attempt in range(2):
+        call_msgs = (
+            messages
+            if attempt == 0
+            else messages + [{"role": "user", "content": "上一次返回的 JSON 存在语法错误，请严格输出合法、完整的纯 JSON 对象！"}]
+        )
+        raw_text, _ = binder_client.chat_json(call_msgs, slot_name="fact_binder")
+        try:
+            parsed = _parse_json_lenient(raw_text)
+            break
+        except Exception as exc:
+            last_exc = exc
+
+    if parsed is None:
         raise PerceptionToolError(
-            f"Fact-Binder 返回非法 JSON: {exc}",
+            f"Fact-Binder 返回非法 JSON: {last_exc}",
             error_code="ERR_PERCEPTION_BINDER_JSON_INVALID",
             retryable=False,
             upstream_ref={"tool_or_slot_name": "fact_binder"},
-        ) from exc
+        ) from last_exc
 
     # Strip any accidentally emitted verdict keys to enforce zero-verdict boundary
     for bad_key in _FORBIDDEN_VERDICT_KEYS:

@@ -19,6 +19,7 @@ import numpy as np
 from PIL import Image
 
 from builder.sop_compiler import load_dotenv
+from engine.capabilities.text_model import normalize_text
 from runtime.exceptions import PerceptionToolError
 from runtime.vision.ocr_engine import crop_normalized_bbox
 
@@ -291,12 +292,17 @@ def reconcile_cv_and_vlm(
         cv_conf = float(cv_candidate.get("conf", 0.0))
         if v_status == "unreadable" or not v_text:
             return {"text": None, "status": "unreadable", "reconciled": "vlm_unreadable"}
-        if cv_text == v_text:
-            return {"text": v_text, "status": "readable", "reconciled": "agreed"}
-        # High-confidence OCR disagrees with VLM on confusable chars -> safe downgrade
-        if cv_conf >= 0.95 and cv_text and v_text and cv_text.strip() != v_text.strip():
+        norm_cv = normalize_text(str(cv_text)) if cv_text else ""
+        norm_v = normalize_text(str(v_text)) if v_text else ""
+        # Strip spaces around colon or compare value portion if VLM returned value-only
+        cv_val = norm_cv.split(":", 1)[-1].strip() if ":" in norm_cv else norm_cv
+        v_val = norm_v.split(":", 1)[-1].strip() if ":" in norm_v else norm_v
+        if norm_cv == norm_v or (cv_val and cv_val == v_val):
+            return {"text": str(cv_text) if cv_text else str(v_text), "status": "readable", "reconciled": "agreed"}
+        # Only downgrade on genuine character conflict (e.g. O vs 0, I vs 1) when OCR confidence is very high
+        if cv_conf >= 0.95 and cv_val and v_val and cv_val != v_val:
             return {"text": None, "status": "unreadable", "reconciled": "conflict_downgraded"}
-        return {"text": v_text, "status": "readable", "reconciled": "vlm_refined"}
+        return {"text": str(v_text), "status": "readable", "reconciled": "vlm_refined"}
 
     if slot_name == "verify_occlusion_impact":
         return {

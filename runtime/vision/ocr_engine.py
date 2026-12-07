@@ -17,7 +17,8 @@ from runtime.exceptions import PerceptionToolError
 
 _OCR_LOCK = threading.Lock()
 _OCR_INSTANCE: Any = None
-_CONFUSABLE_ALNUM_RE = re.compile(r"(?=.*[A-Za-z0-9])(?=.*[O0I1l])")
+# Only flag mixed-alphanumeric confusable strings (letters + O/0/I/1/l); pure numeric dates/IDs don't need VLM char check
+_CONFUSABLE_ALNUM_RE = re.compile(r"(?=.*[A-Za-z])(?=.*[01OI])")
 
 
 def _get_ocr_engine() -> Any:
