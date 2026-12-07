@@ -115,9 +115,13 @@ def evaluate_applicability(
             return "applicable", []
         return "unknown", c_missing
 
-    field = expr.get("field")
+    field = expr.get("field") or expr.get("left")
     if not isinstance(field, str) or not field.strip():
         raise ValueError(f"比较算子 '{op}' 缺少合法 field")
+    field = field.strip()
+    if field.startswith("metadata."):
+        field = field[len("metadata.") :]
+    target_val = expr["value"] if "value" in expr else expr.get("right")
 
     present, raw_val = _get_field(metadata, field)
     if not present:
@@ -127,22 +131,20 @@ def evaluate_applicability(
         return "applicable", []
 
     if op == "eq":
-        target = expr.get("value")
-        return ("applicable", []) if _norm_cmp_val(raw_val) == _norm_cmp_val(target) else ("not_applicable", [])
+        return ("applicable", []) if _norm_cmp_val(raw_val) == _norm_cmp_val(target_val) else ("not_applicable", [])
 
     if op == "ne":
-        target = expr.get("value")
-        return ("applicable", []) if _norm_cmp_val(raw_val) != _norm_cmp_val(target) else ("not_applicable", [])
+        return ("applicable", []) if _norm_cmp_val(raw_val) != _norm_cmp_val(target_val) else ("not_applicable", [])
 
     if op == "in":
-        targets = expr.get("value", [])
+        targets = target_val if target_val is not None else []
         if not isinstance(targets, list):
             raise ValueError("in 算子的 value 必须为列表")
         norm_targets = [_norm_cmp_val(t) for t in targets]
         return ("applicable", []) if _norm_cmp_val(raw_val) in norm_targets else ("not_applicable", [])
 
     if op == "not_in":
-        targets = expr.get("value", [])
+        targets = target_val if target_val is not None else []
         if not isinstance(targets, list):
             raise ValueError("not_in 算子的 value 必须为列表")
         norm_targets = [_norm_cmp_val(t) for t in targets]
@@ -150,7 +152,7 @@ def evaluate_applicability(
 
     if op in ("gt", "ge", "lt", "le"):
         actual_dec = _to_dec(raw_val)
-        target_dec = _to_dec(expr.get("value"))
+        target_dec = _to_dec(target_val)
         if actual_dec is None or target_dec is None:
             return "unknown", [field]
         if op == "gt":

@@ -84,7 +84,11 @@ def _parse_json_lenient(raw_text: str) -> dict[str, Any]:
     m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.DOTALL)
     if m:
         text = m.group(1).strip()
-    obj = json.loads(text)
+    start = text.find("{")
+    if start != -1:
+        obj, _ = json.JSONDecoder().raw_decode(text, start)
+    else:
+        obj = json.loads(text)
     if not isinstance(obj, dict):
         raise ValueError("VLM/LLM 输出不是 JSON 对象")
     return obj

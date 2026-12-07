@@ -89,7 +89,7 @@ def detect_thin_connectors(
     box_rects = [b["bbox"] for b in (label_boxes or [])]
     connectors: list[dict[str, Any]] = []
 
-    for seg in raw_lines[:, 0, :]:
+    for seg in np.asarray(raw_lines).reshape(-1, 4):
         lx1, ly1, lx2, ly2 = [int(v) for v in seg]
         dx = lx2 - lx1
         dy = ly2 - ly1

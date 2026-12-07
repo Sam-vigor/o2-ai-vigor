@@ -120,6 +120,16 @@ def _invoke_capability(
 ) -> dict[str, Any]:
     """Dispatch bound inputs cleanly to the exact deterministic Python capability signature."""
     try:
+        if cap_id == "cap.applicability_eval":
+            expr = inputs.get("expr")
+            meta = inputs.get("metadata") if isinstance(inputs.get("metadata"), dict) else {}
+            st, missing = cap_fn(expr, meta)
+            if st == "applicable":
+                return {"status": "pass", "reason_code": "condition_satisfied", "reason": "条件求值满足", "evidence": evidence, "capability_ref": cap_ref}
+            if st == "not_applicable":
+                return {"status": "reject", "reason_code": "condition_not_satisfied", "reason": "条件求值不满足", "evidence": evidence, "capability_ref": cap_ref}
+            return {"status": "ambiguous", "reason_code": "condition_unknown", "reason": f"条件求值缺少字段: {missing}", "evidence": evidence, "capability_ref": cap_ref}
+
         if cap_id == "cap.model_norm":
             return cap_fn(
                 actual=inputs.get("actual"),

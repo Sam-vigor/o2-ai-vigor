@@ -2,7 +2,7 @@
   {
     "cap_id": "cap.applicability_eval",
     "category": "applicability",
-    "code_sha256": "cb5f0e143322e6a61185b4195d327365772955db65fceb2df2ccf9c4a8e956fb",
+    "code_sha256": "55a15b2bcf63239f2841e5744c1ae05d9acf692d771dc0084092726b954071d5",
     "description": "基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路",
     "input_schema": {
       "expr": "dict | null",
