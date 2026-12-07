@@ -1,0 +1,41 @@
+{
+  "labeling_plan": {
+    "value_type": "string_or_null",
+    "normalization": "unicode_nfkc_strip",
+    "bbox_format": "normalized_xyxy",
+    "iou_threshold": 0.5,
+    "unreadable_value_policy": "must_be_null"
+  },
+  "model_and_tool_config": {
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "temperature": 0.0,
+    "deterministic_capabilities_first": true
+  },
+  "evaluation_plugins": [
+    "conclusion_quality",
+    "evidence_grounding"
+  ],
+  "quality_gates": {
+    "regression_new_errors": 0,
+    "repair_accuracy_non_decreasing": true,
+    "new_execution_errors": 0,
+    "control_pairs_complete": true
+  },
+  "resource_budget": {
+    "clock": "monotonic",
+    "unknown_cost_policy": "null_not_zero",
+    "pricing_version": "unpriced_self_report_diagnostic_only"
+  },
+  "promotion_conditions": [
+    "保护集新增联合错误为0",
+    "反馈集联合准确率不下降",
+    "无新增error/invalid/missing",
+    "四份对照输出均无missing/invalid"
+  ],
+  "rollback_conditions": [
+    "候选未通过保护集回归门槛",
+    "检测到产物哈希或版本绑定不一致",
+    "人工或流程触发回滚至指定基线版本哈希"
+  ]
+}
