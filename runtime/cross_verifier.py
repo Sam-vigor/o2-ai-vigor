@@ -1,0 +1,315 @@
+"""Module 4 L2: Closed-slot VLM cross-verifier and DeepSeek multimodal client.
+
+Strictly restricted to 5 closed enum slots; NEVER outputs pass/reject/ambiguous
+business verdicts. Supports deepseek-flash native multimodal image_url input.
+"""
+
+from __future__ import annotations
+
+import base64
+import io
+import json
+import os
+import re
+import urllib.error
+import urllib.request
+from typing import Any
+
+import numpy as np
+from PIL import Image
+
+from builder.sop_compiler import load_dotenv
+from runtime.exceptions import PerceptionToolError
+from runtime.vision.ocr_engine import crop_normalized_bbox
+
+CLOSED_SLOTS: dict[str, dict[str, Any]] = {
+    "verify_char_exact": {
+        "required_keys": {"exact_text", "status"},
+        "enum_field": "status",
+        "enum_values": {"readable", "unreadable"},
+        "prompt": (
+            "你是一个高精度字符核对工具。请严格按图中的像素逐字读出目标文本，"
+            "严禁把字母O和数字0互换，严禁把字母I/l和数字1互换，忽略任何操作性提示文案。"
+            "仅输出纯 JSON：{\"exact_text\": \"精确字符串或null\", \"status\": \"readable\"或\"unreadable\"}。"
+        ),
+    },
+    "verify_occlusion_impact": {
+        "required_keys": {"verdict"},
+        "enum_field": "verdict",
+        "enum_values": {"clear", "occluded", "uncertain"},
+        "prompt": (
+            "你是一个视觉遮挡核对工具。请判断图中的斜纹纸贴/遮挡物是否覆盖了目标字段内容"
+            "（仅遮挡空白边缘不算遮挡）。仅输出纯 JSON：{\"verdict\": \"clear\"|\"occluded\"|\"uncertain\"}。"
+        ),
+    },
+    "verify_void_mark": {
+        "required_keys": {"verdict"},
+        "enum_field": "verdict",
+        "enum_values": {"voided_clear", "voided_blurry", "not_voided"},
+        "prompt": (
+            "你是一个作废标记核对工具。请仅判断当前裁剪框内的标签/文件是否清晰标有“作废”字样或作废印章。"
+            "仅输出纯 JSON：{\"verdict\": \"voided_clear\"|\"voided_blurry\"|\"not_voided\"}。"
+        ),
+    },
+    "verify_attachment_relation": {
+        "required_keys": {"verdict"},
+        "enum_field": "verdict",
+        "enum_values": {"connected", "detached", "uncertain"},
+        "prompt": (
+            "你是一个附签连接关系核对工具。请判断图中是否同时清晰可见附签、细线连接件以及相连的包装/商品本体。"
+            "仅输出纯 JSON：{\"verdict\": \"connected\"|\"detached\"|\"uncertain\"}。"
+        ),
+    },
+    "verify_semantic_clause": {
+        "required_keys": {"verdict", "matched_text"},
+        "enum_field": "verdict",
+        "enum_values": {"confirmed", "negated", "uncertain"},
+        "prompt": (
+            "你是一个客观条款核对工具。根据提供的客观文字判断是否明确表述了指定关系，"
+            "不做业务合规裁决。仅输出纯 JSON：{\"verdict\": \"confirmed\"|\"negated\"|\"uncertain\", \"matched_text\": \"原文片段或null\"}。"
+        ),
+    },
+}
+
+
+def _encode_rgb_to_png_base64(image_rgb: np.ndarray) -> str:
+    pil_img = Image.fromarray(image_rgb.astype(np.uint8), mode="RGB")
+    buf = io.BytesIO()
+    pil_img.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def _parse_json_lenient(raw_text: str) -> dict[str, Any]:
+    text = raw_text.strip()
+    m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.DOTALL)
+    if m:
+        text = m.group(1).strip()
+    obj = json.loads(text)
+    if not isinstance(obj, dict):
+        raise ValueError("VLM/LLM 输出不是 JSON 对象")
+    return obj
+
+
+class DeepSeekVisionClient:
+    """OpenAI-compatible multimodal + text JSON client backed by DeepSeek API (default deepseek-flash)."""
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        base_url: str | None = None,
+        model: str = "deepseek-flash",
+        timeout: float = 60.0,
+    ) -> None:
+        dotenv = load_dotenv()
+        self.api_key = api_key or os.environ.get("DEEPSEEK_API_KEY") or dotenv.get("DEEPSEEK_API_KEY", "")
+        self.base_url = (
+            base_url
+            or os.environ.get("DEEPSEEK_BASE_URL")
+            or dotenv.get("DEEPSEEK_BASE_URL")
+            or "https://api.deepseek.com"
+        ).rstrip("/")
+        self.model = model
+        self.timeout = timeout
+
+    def _post(self, body: dict[str, Any], slot_name: str) -> tuple[str, dict[str, Any]]:
+        if not self.api_key:
+            raise PerceptionToolError(
+                "DEEPSEEK_API_KEY 未配置",
+                error_code="ERR_PERCEPTION_API_KEY_MISSING",
+                retryable=False,
+                upstream_ref={"tool_or_slot_name": slot_name},
+            )
+        req = urllib.request.Request(
+            f"{self.base_url}/chat/completions",
+            data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode("utf-8", errors="replace")[:300]
+            retryable = exc.code in (408, 429, 500, 502, 503, 504)
+            raise PerceptionToolError(
+                f"DeepSeek API HTTP {exc.code}: {err_body}",
+                error_code=f"ERR_PERCEPTION_HTTP_{exc.code}",
+                retryable=retryable,
+                upstream_ref={"tool_or_slot_name": slot_name, "http_status": exc.code},
+            ) from exc
+        except Exception as exc:
+            raise PerceptionToolError(
+                f"DeepSeek API 网络或超时异常: {exc}",
+                error_code="ERR_PERCEPTION_TIMEOUT_OR_NET",
+                retryable=True,
+                upstream_ref={"tool_or_slot_name": slot_name},
+            ) from exc
+
+        choices = data.get("choices", [])
+        if not choices:
+            raise PerceptionToolError(
+                "DeepSeek API 返回空 choices",
+                error_code="ERR_PERCEPTION_EMPTY_RESPONSE",
+                retryable=True,
+                upstream_ref={"tool_or_slot_name": slot_name},
+            )
+        content = str(choices[0].get("message", {}).get("content", ""))
+        usage = data.get("usage", {})
+        return content, usage if isinstance(usage, dict) else {}
+
+    def chat_json(
+        self,
+        messages: list[dict[str, Any]],
+        temperature: float = 0.0,
+        slot_name: str = "text_binder",
+    ) -> tuple[str, dict[str, Any]]:
+        body = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": temperature,
+            "response_format": {"type": "json_object"},
+        }
+        return self._post(body, slot_name=slot_name)
+
+    def chat_vision_json(
+        self,
+        prompt: str,
+        image_rgb: np.ndarray,
+        temperature: float = 0.0,
+        slot_name: str = "vision_slot",
+    ) -> tuple[str, dict[str, Any]]:
+        b64 = _encode_rgb_to_png_base64(image_rgb)
+        body = {
+            "model": self.model,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
+                    ],
+                }
+            ],
+            "temperature": temperature,
+            "response_format": {"type": "json_object"},
+        }
+        return self._post(body, slot_name=slot_name)
+
+
+def _validate_slot_response(slot_name: str, parsed: dict[str, Any]) -> None:
+    spec = CLOSED_SLOTS[slot_name]
+    missing = spec["required_keys"] - set(parsed.keys())
+    if missing:
+        raise ValueError(f"槽位 {slot_name} 缺少必填键: {sorted(missing)}")
+    enum_val = parsed.get(spec["enum_field"])
+    if enum_val not in spec["enum_values"]:
+        raise ValueError(
+            f"槽位 {slot_name}.{spec['enum_field']} 越出允许枚举 {sorted(spec['enum_values'])}: {enum_val!r}"
+        )
+
+
+def run_closed_verification_slot(
+    slot_name: str,
+    image: np.ndarray | None,
+    target_bbox: list[float] | None,
+    cv_candidate: dict[str, Any],
+    vlm_client: Any,
+    extra_context: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Execute one closed-enum verification slot with at most 1 format retry."""
+    if slot_name not in CLOSED_SLOTS:
+        raise PerceptionToolError(
+            f"未知封闭核验槽位: {slot_name!r}",
+            error_code="ERR_PERCEPTION_UNKNOWN_SLOT",
+            retryable=False,
+            upstream_ref={"tool_or_slot_name": slot_name},
+        )
+
+    spec = CLOSED_SLOTS[slot_name]
+    prompt_parts = [spec["prompt"]]
+    if extra_context:
+        prompt_parts.append(f"辅助上下文: {json.dumps(extra_context, ensure_ascii=False)}")
+    if cv_candidate:
+        prompt_parts.append(f"底层CV/OCR初采候选: {json.dumps(cv_candidate, ensure_ascii=False)}")
+    prompt = "\n".join(prompt_parts)
+
+    crop_img = image
+    if image is not None and target_bbox is not None and slot_name != "verify_attachment_relation":
+        crop_img = crop_normalized_bbox(image, target_bbox, pad_ratio=0.04)
+
+    last_err: Exception | None = None
+    for attempt in range(2):
+        call_prompt = prompt if attempt == 0 else (prompt + "\n上一次输出格式不合法，请严格只输出规定的纯 JSON 枚举！")
+        if slot_name == "verify_semantic_clause" or crop_img is None:
+            raw_text, _ = vlm_client.chat_json(
+                [{"role": "user", "content": call_prompt}],
+                slot_name=slot_name,
+            )
+        else:
+            raw_text, _ = vlm_client.chat_vision_json(
+                call_prompt,
+                crop_img,
+                slot_name=slot_name,
+            )
+        try:
+            parsed = _parse_json_lenient(raw_text)
+            _validate_slot_response(slot_name, parsed)
+            return parsed
+        except Exception as exc:
+            last_err = exc
+
+    raise PerceptionToolError(
+        f"封闭核验槽位 {slot_name} 输出损坏或越出枚举: {last_err}",
+        error_code="ERR_PERCEPTION_SLOT_SCHEMA_INVALID",
+        retryable=False,
+        upstream_ref={"tool_or_slot_name": slot_name},
+    )
+
+
+def reconcile_cv_and_vlm(
+    cv_candidate: dict[str, Any],
+    vlm_result: dict[str, Any],
+    slot_name: str,
+) -> dict[str, Any]:
+    """Safely reconcile CV/OCR candidate with VLM closed-slot output.
+
+    Agreement -> accept; irreconcilable conflict on character or occlusion ->
+    downgrade safely to unreadable/uncertain (business uncertainty, NOT system error).
+    """
+    if slot_name == "verify_char_exact":
+        v_status = vlm_result.get("status")
+        v_text = vlm_result.get("exact_text")
+        cv_text = cv_candidate.get("text")
+        cv_conf = float(cv_candidate.get("conf", 0.0))
+        if v_status == "unreadable" or not v_text:
+            return {"text": None, "status": "unreadable", "reconciled": "vlm_unreadable"}
+        if cv_text == v_text:
+            return {"text": v_text, "status": "readable", "reconciled": "agreed"}
+        # High-confidence OCR disagrees with VLM on confusable chars -> safe downgrade
+        if cv_conf >= 0.95 and cv_text and v_text and cv_text.strip() != v_text.strip():
+            return {"text": None, "status": "unreadable", "reconciled": "conflict_downgraded"}
+        return {"text": v_text, "status": "readable", "reconciled": "vlm_refined"}
+
+    if slot_name == "verify_occlusion_impact":
+        return {
+            "verdict": vlm_result.get("verdict", "uncertain"),
+            "reconciled": "vlm_verified",
+        }
+
+    if slot_name == "verify_void_mark":
+        return {
+            "verdict": vlm_result.get("verdict", "not_voided"),
+            "reconciled": "vlm_verified",
+        }
+
+    if slot_name == "verify_attachment_relation":
+        return {
+            "verdict": vlm_result.get("verdict", "uncertain"),
+            "reconciled": "vlm_verified",
+        }
+
+    return dict(vlm_result)

@@ -1,0 +1,458 @@
+"""Module 5: Rule-agnostic deterministic SOP execution engine (zero rule_id hardcoding).
+
+Dynamically executes any CompiledRuleArtifact.sop:
+1. Resolve $params.<key> references (raises SopExecutionError if dangling)
+2. Evaluate sop.clarifications gates -> immediate ambiguous if triggered
+3. Execute phase='special_conflict' checks -> immediate ambiguous if conflict
+4. Execute phase='compliance' checks -> reject > ambiguous > pass precedence
+"""
+
+from __future__ import annotations
+
+import copy
+import re
+from typing import Any, Callable
+
+from engine.capabilities.cross_source import detect_valid_conflicts
+from engine.capabilities.date_ops import (
+    check_date_in_closed_interval,
+    check_date_plus_days,
+    check_withdrawal_boundary,
+)
+from runtime.exceptions import ArtifactBindingError, SopExecutionError
+
+_PARAM_REF_RE = re.compile(r"^\$params\.([A-Za-z_][A-Za-z0-9_]*)$")
+
+
+def resolve_param_refs(
+    args: Any,
+    params: dict[str, Any],
+    rule_key: str,
+    step_id: str,
+    cap_ref: str,
+    artifact_sha256: str | None = None,
+) -> Any:
+    """Recursively replace '$params.<key>' with sop['params'][key]. Raises SopExecutionError if missing."""
+    if isinstance(args, str):
+        m = _PARAM_REF_RE.match(args.strip())
+        if m:
+            key = m.group(1)
+            if key not in params:
+                raise SopExecutionError(
+                    f"步骤 {step_id} 引用了未定义参数 '$params.{key}'",
+                    error_code="ERR_SOP_EXEC_DANGLING_PARAM_REF",
+                    upstream_ref={
+                        "rule_key": rule_key,
+                        "artifact_sha256": artifact_sha256,
+                        "step_id": step_id,
+                        "cap_ref": cap_ref,
+                    },
+                )
+            return copy.deepcopy(params[key])
+        return args
+    if isinstance(args, dict):
+        return {
+            k: resolve_param_refs(v, params, rule_key, step_id, cap_ref, artifact_sha256)
+            for k, v in args.items()
+        }
+    if isinstance(args, list):
+        return [
+            resolve_param_refs(item, params, rule_key, step_id, cap_ref, artifact_sha256)
+            for item in args
+        ]
+    return args
+
+
+def evaluate_clarification_gates(
+    sop: dict[str, Any],
+    metadata: dict[str, Any],
+    fact_graph: dict[str, Any] | None,
+    capability_resolver: Callable[[str, str], Callable[..., Any]],
+) -> dict[str, Any] | None:
+    """Scan sop.clarifications and return an immediate ambiguous RuleVerdict if any gate triggers."""
+    clarifications = sop.get("clarifications", [])
+    if not clarifications:
+        return None
+
+    eval_app = capability_resolver("cap.applicability_eval", "1.0.0")
+    merged_ctx: dict[str, Any] = dict(metadata)
+    if fact_graph is not None:
+        merged_ctx["facts"] = fact_graph.get("clarification_facts", {})
+        # Also expose flat convenience keys from clarification_facts
+        for k, v in fact_graph.get("clarification_facts", {}).items():
+            if k not in merged_ctx:
+                merged_ctx[k] = v
+
+    for clr in clarifications:
+        if not isinstance(clr, dict):
+            continue
+        trigger = clr.get("trigger_condition")
+        if not isinstance(trigger, dict):
+            continue
+        status, _ = eval_app(trigger, merged_ctx)
+        if status == "applicable":
+            return {
+                "label": "ambiguous",
+                "applicability": "applicable",
+                "reason_code": str(clr.get("reason_code") or "rule_semantic_gap_clarification"),
+                "reason_summary": str(clr.get("message") or "触发规则语义缺口澄清分支"),
+                "decided_phase": "clarification",
+                "triggered_clarification_id": clr.get("clarification_id"),
+                "matched_source_quotes": list(clr.get("source_quotes", [])),
+                "used_capabilities": ["cap.applicability_eval@1.0.0"],
+                "decisive_fact_refs": list(
+                    (fact_graph or {}).get("clarification_evidence_refs", [])
+                ),
+            }
+    return None
+
+
+def _invoke_capability(
+    cap_id: str,
+    cap_fn: Callable[..., Any],
+    inputs: dict[str, Any],
+    evidence: list[dict[str, Any]],
+    review_date: str,
+    rule_key: str,
+    art_sha: str,
+    step_id: str,
+    cap_ref: str,
+) -> dict[str, Any]:
+    """Dispatch bound inputs cleanly to the exact deterministic Python capability signature."""
+    try:
+        if cap_id == "cap.model_norm":
+            return cap_fn(
+                actual=inputs.get("actual"),
+                declared=inputs.get("declared"),
+                reject_wildcard=bool(inputs.get("reject_wildcard", True)),
+                evidence=evidence,
+                actual_unreadable=bool(inputs.get("actual_unreadable", False)),
+            )
+
+        if cap_id == "cap.date_interval":
+            mode = str(inputs.get("mode", "closed_interval"))
+            target_date = inputs.get("target_date") or review_date
+            if mode == "plus_days":
+                return check_date_plus_days(
+                    target_date=target_date,
+                    base_date=inputs.get("base_date") or inputs.get("start_date"),
+                    max_days=int(inputs["max_days"]),
+                    evidence=evidence,
+                )
+            if mode == "withdrawal_boundary":
+                return check_withdrawal_boundary(
+                    review_date=target_date,
+                    withdrawal_date=inputs.get("withdrawal_date"),
+                    issue_date=inputs.get("issue_date"),
+                    start_date=inputs.get("start_date"),
+                    end_date=inputs.get("end_date"),
+                    evidence=evidence,
+                )
+            return check_date_in_closed_interval(
+                target_date=target_date,
+                start_date=inputs.get("start_date"),
+                end_date=inputs.get("end_date"),
+                evidence=evidence,
+            )
+
+        if cap_id == "cap.pattern_format":
+            return cap_fn(
+                raw=inputs.get("raw"),
+                pattern=str(inputs["pattern"]),
+                require_exact_case=bool(inputs.get("require_exact_case", True)),
+                date_prefix_fmt=inputs.get("date_prefix_fmt"),
+                evidence=evidence,
+            )
+
+        if cap_id == "cap.fixed_phrase":
+            return cap_fn(
+                texts=list(inputs.get("texts", [])),
+                required=inputs.get("required"),
+                forbidden_pairs=inputs.get("forbidden_pairs"),
+                ordered_steps=inputs.get("ordered_steps"),
+                allow_line_break=bool(inputs.get("allow_line_break", False)),
+                case_sensitive=bool(inputs.get("case_sensitive", True)),
+                evidence=evidence,
+            )
+
+        if cap_id == "cap.carrier_threshold":
+            return cap_fn(
+                size_mm=inputs.get("size_mm"),
+                threshold_mm=inputs["threshold_mm"],
+                on_outer_package=bool(inputs.get("on_outer_package", False)),
+                on_attached_tag=bool(inputs.get("on_attached_tag", False)),
+                tag_connected=inputs.get("tag_connected"),
+                evidence=evidence,
+            )
+
+        if cap_id == "cap.spatial_visual":
+            return cap_fn(
+                visual_facts=dict(inputs.get("visual_facts", {})),
+                mode=str(inputs["mode"]),
+                params=inputs.get("params") or {k: v for k, v in inputs.items() if k not in ("mode", "visual_facts")},
+                evidence=evidence,
+            )
+
+        if cap_id == "cap.cross_source_match":
+            mode = str(inputs.get("mode", "all_equal"))
+            sources = inputs.get("sources")
+            if not isinstance(sources, dict):
+                sources = {k: v for k, v in inputs.items() if k not in ("mode", "params")}
+            params = inputs.get("params") or {k: v for k, v in inputs.items() if k not in ("mode", "sources")}
+            if mode == "detect_valid_conflicts":
+                return detect_valid_conflicts(
+                    records=list(sources.get("records", [])),
+                    group_key=str(params.get("group_key", "*")),
+                    compare_fields=list(params.get("compare_fields", [])),
+                    evidence=evidence,
+                )
+            return cap_fn(sources=sources, mode=mode, params=params, evidence=evidence)
+
+        if cap_id == "cap.numeric_relation":
+            return cap_fn(
+                values=dict(inputs.get("values", {})),
+                operator=str(inputs["operator"]),
+                params=inputs.get("params") or {},
+                evidence=evidence,
+            )
+
+        if cap_id == "cap.unit_convert":
+            converted = cap_fn(
+                value=inputs["value"],
+                from_unit=str(inputs["from_unit"]),
+                to_unit=str(inputs["to_unit"]),
+                allowed_conversions=dict(inputs["allowed_conversions"]),
+            )
+            if converted is None:
+                return {
+                    "status": "reject",
+                    "reason_code": "unit_conversion_rejected",
+                    "reason": f"单位换算失败或不在允许换算表中: {inputs.get('from_unit')} -> {inputs.get('to_unit')}",
+                    "evidence": evidence,
+                    "capability_ref": cap_ref,
+                }
+            return {
+                "status": "pass",
+                "reason_code": "unit_conversion_ok",
+                "reason": f"单位换算成功: {converted} {inputs.get('to_unit')}",
+                "evidence": evidence,
+                "capability_ref": cap_ref,
+            }
+
+        raise SopExecutionError(
+            f"未知或不可直接作为检查步骤的能力: {cap_id}",
+            error_code="ERR_SOP_EXEC_UNSUPPORTED_CAP",
+            upstream_ref={
+                "rule_key": rule_key,
+                "artifact_sha256": art_sha,
+                "step_id": step_id,
+                "cap_ref": cap_ref,
+            },
+        )
+    except SopExecutionError:
+        raise
+    except Exception as exc:
+        raise SopExecutionError(
+            f"步骤 {step_id} 调用能力 {cap_ref} 参数或执行失败: {exc}",
+            error_code="ERR_SOP_EXEC_CAP_INVOCATION_FAILED",
+            upstream_ref={
+                "rule_key": rule_key,
+                "artifact_sha256": art_sha,
+                "step_id": step_id,
+                "cap_ref": cap_ref,
+            },
+        ) from exc
+
+
+def execute_check_phase(
+    checks: list[dict[str, Any]],
+    phase: str,
+    sop: dict[str, Any],
+    task_ctx: dict[str, Any],
+    fact_graph: dict[str, Any] | None,
+    capability_resolver: Callable[[str, str], Callable[..., Any]],
+) -> list[dict[str, Any]]:
+    """Execute all check steps belonging to a given phase ('special_conflict' or 'compliance')."""
+    rule_key = task_ctx["rule_key"]
+    art_sha = task_ctx["artifact_sha256"]
+    sop_params = sop.get("params", {})
+    bound_steps = (fact_graph or {}).get("bound_steps", {})
+    outcomes: list[dict[str, Any]] = []
+
+    for chk in checks:
+        if not isinstance(chk, dict) or chk.get("phase") != phase:
+            continue
+        step_id = str(chk.get("step_id", "unnamed_step"))
+        cap_id = str(chk["cap_id"])
+        cap_ver = str(chk["cap_version"])
+        cap_ref = f"{cap_id}@{cap_ver}"
+
+        try:
+            cap_fn = capability_resolver(cap_id, cap_ver)
+        except KeyError as exc:
+            raise ArtifactBindingError(
+                f"步骤 {step_id} 依赖的能力未注册: {cap_ref}",
+                error_code="ERR_ARTIFACT_CAP_MISSING",
+                stage="infer.module_5_sop_executor",
+                upstream_ref={
+                    "rule_key": rule_key,
+                    "artifact_sha256": art_sha,
+                    "step_id": step_id,
+                    "cap_ref": cap_ref,
+                },
+            ) from exc
+
+        resolved_args = resolve_param_refs(
+            chk.get("args", {}),
+            sop_params,
+            rule_key=rule_key,
+            step_id=step_id,
+            cap_ref=cap_ref,
+            artifact_sha256=art_sha,
+        )
+
+        # Merge resolved SOP args with Fact-Binder bound step inputs (bound inputs override $facts.* placeholders)
+        step_binding = bound_steps.get(step_id, {})
+        merged_inputs: dict[str, Any] = {}
+        if isinstance(resolved_args, dict):
+            for k, v in resolved_args.items():
+                if isinstance(v, str) and v.startswith("$metadata."):
+                    mfield = v[len("$metadata.") :]
+                    merged_inputs[k] = (
+                        task_ctx["review_date"]
+                        if mfield == "review_date"
+                        else task_ctx["metadata"].get(mfield)
+                    )
+                elif isinstance(v, str) and v.startswith("$facts."):
+                    # Wait for bound_inputs to supply concrete value
+                    continue
+                else:
+                    merged_inputs[k] = v
+
+        bound_inputs = step_binding.get("inputs", {})
+        if isinstance(bound_inputs, dict):
+            merged_inputs.update(bound_inputs)
+
+        step_evidence = list(step_binding.get("evidence_refs", []))
+        outcome = _invoke_capability(
+            cap_id=cap_id,
+            cap_fn=cap_fn,
+            inputs=merged_inputs,
+            evidence=step_evidence,
+            review_date=task_ctx["review_date"],
+            rule_key=rule_key,
+            art_sha=art_sha,
+            step_id=step_id,
+            cap_ref=cap_ref,
+        )
+        outcome["step_id"] = step_id
+        outcome["source_quote"] = chk.get("source_quote", "")
+        outcomes.append(outcome)
+
+    return outcomes
+
+
+def execute_rule_sop(
+    task_ctx: dict[str, Any],
+    fact_graph: dict[str, Any] | None,
+    capability_resolver: Callable[[str, str], Callable[..., Any]],
+) -> dict[str, Any]:
+    """Execute full rule SOP precedence tree and return Tray 4 RuleVerdict."""
+    sop = task_ctx["compiled_rule"]["sop"]
+    checks = sop.get("checks", [])
+
+    # Stage 1: Dynamic clarification gates (semantic gap rules)
+    clr_verdict = evaluate_clarification_gates(
+        sop=sop,
+        metadata=task_ctx["metadata"],
+        fact_graph=fact_graph,
+        capability_resolver=capability_resolver,
+    )
+    if clr_verdict is not None:
+        return clr_verdict
+
+    # Stage 2: Special conflict checks (conflict -> immediate ambiguous priority)
+    conflict_outcomes = execute_check_phase(
+        checks=checks,
+        phase="special_conflict",
+        sop=sop,
+        task_ctx=task_ctx,
+        fact_graph=fact_graph,
+        capability_resolver=capability_resolver,
+    )
+    for out in conflict_outcomes:
+        if out["status"] == "ambiguous":
+            return {
+                "label": "ambiguous",
+                "applicability": "applicable",
+                "reason_code": out["reason_code"],
+                "reason_summary": out["reason"],
+                "decided_phase": "special_conflict",
+                "triggered_clarification_id": None,
+                "matched_source_quotes": [q for q in [out.get("source_quote")] if q],
+                "used_capabilities": [out["capability_ref"]],
+                "decisive_fact_refs": list(out.get("evidence", [])),
+            }
+
+    # Stage 3: Regular compliance checks
+    comp_outcomes = execute_check_phase(
+        checks=checks,
+        phase="compliance",
+        sop=sop,
+        task_ctx=task_ctx,
+        fact_graph=fact_graph,
+        capability_resolver=capability_resolver,
+    )
+
+    all_outcomes = conflict_outcomes + comp_outcomes
+    used_caps = sorted({o["capability_ref"] for o in all_outcomes if o.get("capability_ref")})
+
+    # Stage 4: Unified precedence closeout (reject > ambiguous > pass)
+    rejects = [o for o in comp_outcomes if o["status"] == "reject"]
+    if rejects:
+        first = rejects[0]
+        quotes = [o["source_quote"] for o in rejects if o.get("source_quote")]
+        refs = [ref for o in rejects for ref in o.get("evidence", [])]
+        return {
+            "label": "reject",
+            "applicability": "applicable",
+            "reason_code": first["reason_code"],
+            "reason_summary": "；".join(o["reason"] for o in rejects[:3]),
+            "decided_phase": "compliance_reject",
+            "triggered_clarification_id": None,
+            "matched_source_quotes": quotes,
+            "used_capabilities": used_caps,
+            "decisive_fact_refs": refs,
+        }
+
+    ambiguous_list = [o for o in comp_outcomes if o["status"] == "ambiguous"]
+    if ambiguous_list:
+        first = ambiguous_list[0]
+        quotes = [o["source_quote"] for o in ambiguous_list if o.get("source_quote")]
+        refs = [ref for o in ambiguous_list for ref in o.get("evidence", [])]
+        return {
+            "label": "ambiguous",
+            "applicability": "applicable",
+            "reason_code": first["reason_code"],
+            "reason_summary": "；".join(o["reason"] for o in ambiguous_list[:3]),
+            "decided_phase": "compliance_ambiguous",
+            "triggered_clarification_id": None,
+            "matched_source_quotes": quotes,
+            "used_capabilities": used_caps,
+            "decisive_fact_refs": refs,
+        }
+
+    # All passed
+    quotes = [o["source_quote"] for o in comp_outcomes if o.get("source_quote")]
+    refs = [ref for o in all_outcomes for ref in o.get("evidence", [])]
+    return {
+        "label": "pass",
+        "applicability": "applicable",
+        "reason_code": "all_checks_passed",
+        "reason_summary": f"规则 {task_ctx['rule_key']} 全部 {len(comp_outcomes)} 项合规检查均已满足",
+        "decided_phase": "all_passed",
+        "triggered_clarification_id": None,
+        "matched_source_quotes": quotes,
+        "used_capabilities": used_caps,
+        "decisive_fact_refs": refs,
+    }

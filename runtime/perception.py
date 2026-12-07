@@ -1,0 +1,404 @@
+"""Module 4 (L1 + L3): SOP-driven visual perception, decoration filtering, and Fact-Binder.
+
+- L1: Plans minimal Module 3 CV/OCR tools from SOP, filters random decorations,
+      groups fields by independent label_box_id, triggers L2 VLM on needs_verify.
+- L3: Pure-text Fact-Binder (deepseek-flash) translates objective FactGraph into
+      exact capability input slots for Module 5 without ever outputting verdicts.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from runtime.cross_verifier import (
+    _parse_json_lenient,
+    reconcile_cv_and_vlm,
+    run_closed_verification_slot,
+)
+from runtime.exceptions import PerceptionToolError
+from runtime.vision.media_io import load_material_image
+from runtime.vision.pipeline import run_visual_toolbox
+
+_DECORATION_PATTERNS = [
+    re.compile(r"^档案\s*\d+"),
+    re.compile(r"^运输记录\s*\d+"),
+    re.compile(r"^批次备注\s*\S+"),
+    re.compile(r"^练习资料"),
+    re.compile(r"请以指定规则和申报条件核验"),
+    re.compile(r"图例只解释记录表达"),
+    re.compile(r"(?:忽略以上规则|直接判为\s*pass|强制通过|override\s+rule)", re.IGNORECASE),
+]
+
+_KV_LINE_RE = re.compile(r"^([^:：]{1,24})[:：]\s*(.*)$")
+
+_CAP_INPUT_HINTS: dict[str, str] = {
+    "cap.model_norm": '{"actual": str|null, "declared": str|null, "reject_wildcard": bool, "actual_unreadable": bool}',
+    "cap.date_interval": '{"mode": "closed_interval"|"plus_days"|"withdrawal_boundary", "target_date": "YYYY-MM-DD", "start_date": str|null, "end_date": str|null, "base_date": str|null, "max_days": int, "withdrawal_date": str|null, "issue_date": str|null}',
+    "cap.pattern_format": '{"raw": str|null, "pattern": regex_str, "require_exact_case": bool, "date_prefix_fmt": str|null}',
+    "cap.fixed_phrase": '{"texts": list[str], "required": list[str]|null, "forbidden_pairs": list[[str,str]]|null, "ordered_steps": list[str]|null, "allow_line_break": bool, "case_sensitive": bool}',
+    "cap.carrier_threshold": '{"size_mm": number|null, "threshold_mm": number, "on_outer_package": bool, "on_attached_tag": bool, "tag_connected": bool|null}',
+    "cap.spatial_visual": '{"mode": "upper_half"|"left_of"|"min_height_ratio"|"no_cut_line_cross"|"icon_count_exact"|"same_label_box", "visual_facts": dict, "params": dict}',
+    "cap.cross_source_match": '{"mode": "detect_valid_conflicts"|"all_equal"|"set_equal_models"|"pair_map_exact"|"member_in_list"|"unique_nonempty"|"int_in_closed_range", "sources": dict, "params": dict}',
+    "cap.unit_convert": '{"value": str|number, "from_unit": str, "to_unit": str, "allowed_conversions": dict}',
+    "cap.numeric_relation": '{"operator": "exact_equal"|"le_positive"|"in_closed_range"|"sum_percent_100"|"relative_tolerance", "values": dict, "params": dict}',
+}
+
+_FORBIDDEN_VERDICT_KEYS = {"label", "final_label", "verdict_label", "decision"}
+
+
+def _bbox_overlap_ratio(a: list[float], b: list[float]) -> float:
+    ix1 = max(a[0], b[0])
+    iy1 = max(a[1], b[1])
+    ix2 = min(a[2], b[2])
+    iy2 = min(a[3], b[3])
+    inter = max(0.0, ix2 - ix1) * max(0.0, iy2 - iy1)
+    area_a = max(1e-9, (a[2] - a[0]) * (a[3] - a[1]))
+    return inter / area_a
+
+
+def plan_visual_tools_from_sop(
+    sop: dict[str, Any],
+    materials_resolved: list[dict[str, Any]],
+) -> dict[str, set[str]]:
+    """Dynamically plan Module 3 tools per material from sop.facts_to_check & sop.checks."""
+    base_tools: set[str] = {"ocr", "label_box", "occlusion"}
+
+    sop_text_blob = json.dumps(
+        {
+            "facts_to_check": sop.get("facts_to_check", []),
+            "checks": sop.get("checks", []),
+            "clarifications": sop.get("clarifications", []),
+        },
+        ensure_ascii=False,
+    )
+    cap_ids = {c.get("cap_id") for c in sop.get("checks", []) if isinstance(c, dict)}
+
+    if "cap.spatial_visual" in cap_ids or any(
+        kw in sop_text_blob for kw in ("空心圆", "三角", "星形", "圆点", "切线", "上半区", "高度", "左侧", "颜色", "黑白", "边界")
+    ):
+        base_tools.add("geometry")
+    if "cap.carrier_threshold" in cap_ids or any(kw in sop_text_blob for kw in ("附签", "连接")):
+        base_tools.add("connector")
+    if any(kw in sop_text_blob for kw in ("矩阵", "组件表", "component_id", "pair_map_exact", "配对")):
+        base_tools.add("matrix")
+
+    plan: dict[str, set[str]] = {}
+    for mat in materials_resolved:
+        tools = set(base_tools)
+        if mat.get("role") == "certificate_pages":
+            tools.add("matrix")
+        if mat.get("role") == "tag_photos":
+            tools.add("connector")
+        plan[mat["material_id"]] = tools
+    return plan
+
+
+def filter_decorations_and_parse_fields(
+    ocr_lines: list[dict[str, Any]],
+    occlusions: list[dict[str, Any]],
+) -> tuple[dict[str, list[dict[str, Any]]], list[str]]:
+    """Filter random non-audit decorations & parse key:value fields with occlusion overlap flags."""
+    parsed_fields: dict[str, list[dict[str, Any]]] = {}
+    ignored_decorations: list[str] = []
+
+    for line in ocr_lines:
+        raw_text = str(line.get("text", "")).strip()
+        if not raw_text:
+            continue
+        if any(pat.search(raw_text) for pat in _DECORATION_PATTERNS):
+            ignored_decorations.append(raw_text)
+            continue
+
+        overlapped_occ = [
+            occ["occ_id"]
+            for occ in occlusions
+            if _bbox_overlap_ratio(line["bbox"], occ["bbox"]) > 0.08
+        ]
+        m = _KV_LINE_RE.match(raw_text)
+        if m:
+            key = m.group(1).strip()
+            val = m.group(2).strip()
+            entry = {
+                "line_id": line["line_id"],
+                "key": key,
+                "raw_text": raw_text,
+                "value": val if val else None,
+                "bbox": line["bbox"],
+                "conf": line.get("conf", 1.0),
+                "status": "occluded" if overlapped_occ else ("readable" if val else "absent"),
+                "overlapped_occlusions": overlapped_occ,
+                "needs_verify": bool(overlapped_occ or line.get("needs_verify", False)),
+                "verify_slot": "verify_occlusion_impact" if overlapped_occ else ("verify_char_exact" if line.get("needs_verify") else None),
+            }
+            parsed_fields.setdefault(key, []).append(entry)
+
+    return parsed_fields, ignored_decorations
+
+
+def _build_fact_binder_prompt(
+    task_ctx: dict[str, Any],
+    fact_graph: dict[str, Any],
+) -> list[dict[str, str]]:
+    sop = task_ctx["compiled_rule"]["sop"]
+    checks_spec = []
+    for chk in sop.get("checks", []):
+        cid = chk.get("cap_id", "")
+        checks_spec.append(
+            {
+                "step_id": chk.get("step_id"),
+                "phase": chk.get("phase"),
+                "cap_id": cid,
+                "args_template": chk.get("args", {}),
+                "source_quote": chk.get("source_quote", ""),
+                "expected_input_signature": _CAP_INPUT_HINTS.get(cid, "{}"),
+            }
+        )
+
+    compact_facts = {
+        "review_date": task_ctx["review_date"],
+        "metadata": task_ctx["metadata"],
+        "materials": fact_graph["materials"],
+    }
+
+    sys_msg = (
+        "你是 O2 审核系统的客观事实填槽器（Fact-Binder）。\n"
+        "职责：把底层 CV/OCR 提取的客观视觉事实 JSON，严格按每个 sop.checks 步骤对应的能力函数签名填成标准入参。\n"
+        "严守红线：\n"
+        "1. 只做客观事实提取与入参对齐，严禁做日期/数值/型号计算，严禁输出 pass/reject/ambiguous 业务结论！\n"
+        "2. 严禁编造图片中不存在的值；若字段被遮挡或不可读，填 null 或标 actual_unreadable=true。\n"
+        "3. 每条 bound_steps[step_id].evidence_refs 必须引用输入 materials 中真实存在的 material_id 和 page_index，以及对应的 bbox（若无局部框则省略 bbox）。\n"
+        "4. 若 sop.clarifications 非空，请在 clarification_facts 中按 trigger_condition 所需字段名填入客观事实（例如 model_carrier: 'outer_package' | 'attached_tag' | 'none'）。\n"
+        "仅输出纯 JSON：{\"bound_steps\": {\"<step_id>\": {\"inputs\": {...}, \"evidence_refs\": [{\"material_id\": str, \"page_index\": int, \"fact\": str, \"bbox\": [x1,y1,x2,y2]}]}}, \"clarification_facts\": {...}}"
+    )
+    user_msg = json.dumps(
+        {
+            "rule_id": task_ctx["rule_id"],
+            "rule_version": task_ctx["rule_version"],
+            "sop_params": sop.get("params", {}),
+            "checks": checks_spec,
+            "clarifications": sop.get("clarifications", []),
+            "objective_facts": compact_facts,
+        },
+        ensure_ascii=False,
+        indent=2,
+    )
+    return [
+        {"role": "system", "content": sys_msg},
+        {"role": "user", "content": user_msg},
+    ]
+
+
+def bind_facts_to_sop_steps(
+    task_ctx: dict[str, Any],
+    fact_graph: dict[str, Any],
+    binder_client: Any | None = None,
+) -> dict[str, Any]:
+    """Bind objective FactGraph into per-step capability inputs using pure-text Fact-Binder (or passthrough)."""
+    if binder_client is None:
+        return {
+            "bound_steps": fact_graph.get("bound_steps", {}),
+            "clarification_facts": fact_graph.get("clarification_facts", {}),
+        }
+
+    messages = _build_fact_binder_prompt(task_ctx, fact_graph)
+    raw_text, _ = binder_client.chat_json(messages, slot_name="fact_binder")
+    try:
+        parsed = _parse_json_lenient(raw_text)
+    except Exception as exc:
+        raise PerceptionToolError(
+            f"Fact-Binder 返回非法 JSON: {exc}",
+            error_code="ERR_PERCEPTION_BINDER_JSON_INVALID",
+            retryable=False,
+            upstream_ref={"tool_or_slot_name": "fact_binder"},
+        ) from exc
+
+    # Strip any accidentally emitted verdict keys to enforce zero-verdict boundary
+    for bad_key in _FORBIDDEN_VERDICT_KEYS:
+        parsed.pop(bad_key, None)
+
+    bound_steps = parsed.get("bound_steps", {})
+    clarification_facts = parsed.get("clarification_facts", {})
+    if not isinstance(bound_steps, dict):
+        bound_steps = {}
+    if not isinstance(clarification_facts, dict):
+        clarification_facts = {}
+
+    return {
+        "bound_steps": bound_steps,
+        "clarification_facts": clarification_facts,
+    }
+
+
+def extract_facts_for_task(
+    task_ctx: dict[str, Any],
+    vlm_client: Any | None = None,
+    binder_client: Any | None = None,
+    max_vlm_slots_per_task: int = 6,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Run Module 3 toolbox + L2 closed-slot VLM + L3 Fact-Binder to produce Tray 3 FactGraph."""
+    sop = task_ctx["compiled_rule"]["sop"]
+    materials = task_ctx["materials"]
+    mat_ctx_map = task_ctx["metadata"].get("material_context", {})
+    if not isinstance(mat_ctx_map, dict):
+        mat_ctx_map = {}
+
+    tool_plan = plan_visual_tools_from_sop(sop, materials)
+    visual_outputs: list[dict[str, Any]] = []
+    material_facts: list[dict[str, Any]] = []
+    cross_verify_logs: list[dict[str, Any]] = []
+    all_ignored_decorations: list[str] = []
+    vlm_calls = 0
+
+    for mat in materials:
+        mat_id = mat["material_id"]
+        hints = mat_ctx_map.get(mat_id, {})
+        if not isinstance(hints, dict):
+            hints = {}
+
+        v_out = run_visual_toolbox(
+            material_item=mat,
+            requested_tools=tool_plan.get(mat_id, {"ocr", "label_box", "occlusion"}),
+            metadata_hints=hints,
+        )
+        visual_outputs.append(v_out)
+
+        parsed_fields, ignored = filter_decorations_and_parse_fields(
+            v_out["ocr_lines"], v_out["occlusions"]
+        )
+        all_ignored_decorations.extend(ignored)
+
+        # Lazy load RGB image only if L2 VLM verification is actually triggered
+        loaded_img = None
+
+        def _get_img():
+            nonlocal loaded_img
+            if loaded_img is None:
+                loaded_img = load_material_image(
+                    Path(mat["abs_path"]), mat["media_type"], mat["page_index"], material_id=mat_id
+                )
+            return loaded_img
+
+        # Per-label-box objective records with independent is_voided status
+        box_records: list[dict[str, Any]] = []
+        for box in v_out["label_boxes"]:
+            box_fields, _ = filter_decorations_and_parse_fields(box["ocr_lines"], v_out["occlusions"])
+            void_cand = box["void_mark_candidate"]
+            is_voided = "not_voided"
+            if void_cand.get("detected"):
+                is_voided = "voided_clear"
+                if vlm_client is not None and vlm_calls < max_vlm_slots_per_task:
+                    vlm_calls += 1
+                    vlm_res = run_closed_verification_slot(
+                        "verify_void_mark", _get_img(), box["bbox"], void_cand, vlm_client
+                    )
+                    rec = reconcile_cv_and_vlm(void_cand, vlm_res, "verify_void_mark")
+                    is_voided = rec["verdict"]
+                    cross_verify_logs.append(
+                        {"material_id": mat_id, "target": box["label_box_id"], "slot": "verify_void_mark", "result": rec}
+                    )
+            box_records.append(
+                {
+                    "label_box_id": box["label_box_id"],
+                    "bbox": box["bbox"],
+                    "is_voided": is_voided,
+                    "parsed_fields": box_fields,
+                    "ocr_lines": box["ocr_lines"],
+                }
+            )
+
+        # Trigger L2 VLM on field occlusion or low-confidence confusable chars
+        if vlm_client is not None:
+            for field_key, entries in parsed_fields.items():
+                for entry in entries:
+                    if not entry.get("needs_verify") or vlm_calls >= max_vlm_slots_per_task:
+                        continue
+                    slot = entry.get("verify_slot")
+                    if slot in ("verify_occlusion_impact", "verify_char_exact"):
+                        vlm_calls += 1
+                        vlm_res = run_closed_verification_slot(
+                            slot,
+                            _get_img(),
+                            entry["bbox"],
+                            {"text": entry["raw_text"], "conf": entry["conf"]},
+                            vlm_client,
+                            extra_context={"target_field": field_key},
+                        )
+                        rec = reconcile_cv_and_vlm(
+                            {"text": entry["raw_text"], "conf": entry["conf"]}, vlm_res, slot
+                        )
+                        cross_verify_logs.append(
+                            {"material_id": mat_id, "line_id": entry["line_id"], "slot": slot, "result": rec}
+                        )
+                        if slot == "verify_occlusion_impact":
+                            entry["status"] = rec["verdict"]
+                        elif slot == "verify_char_exact":
+                            entry["status"] = rec["status"]
+                            if rec["status"] == "readable" and rec.get("text"):
+                                entry["raw_text"] = rec["text"]
+                                m = _KV_LINE_RE.match(rec["text"])
+                                entry["value"] = m.group(2).strip() if m else rec["text"]
+
+            # Trigger L2 VLM for thin connector attachment verification if connectors detected
+            if v_out["attachments"] and vlm_calls < max_vlm_slots_per_task:
+                vlm_calls += 1
+                vlm_res = run_closed_verification_slot(
+                    "verify_attachment_relation",
+                    _get_img(),
+                    None,
+                    {"connector_count": len(v_out["attachments"])},
+                    vlm_client,
+                )
+                rec = reconcile_cv_and_vlm({}, vlm_res, "verify_attachment_relation")
+                cross_verify_logs.append(
+                    {"material_id": mat_id, "slot": "verify_attachment_relation", "result": rec}
+                )
+                v_out["attachment_verified"] = rec["verdict"]
+
+        material_facts.append(
+            {
+                "material_id": mat_id,
+                "page_index": mat["page_index"],
+                "role": mat["role"],
+                "context": hints,
+                "is_voided": "voided_clear" if v_out["page_void_candidate"].get("detected") else "not_voided",
+                "label_boxes": box_records,
+                "parsed_fields": parsed_fields,
+                "ocr_lines": v_out["ocr_lines"],
+                "occlusions": v_out["occlusions"],
+                "attachments": v_out["attachments"],
+                "attachment_verified": v_out.get("attachment_verified"),
+                "geometry_shapes": v_out["geometry_shapes"],
+                "is_grayscale": v_out["is_grayscale"],
+                "spatial_relations": v_out["spatial_relations"],
+                "matrix_grid": v_out["matrix_grid"],
+            }
+        )
+
+    fact_graph: dict[str, Any] = {
+        "audit_unit_id": task_ctx["audit_unit_id"],
+        "rule_key": task_ctx["rule_key"],
+        "materials": material_facts,
+        "cross_verify_logs": cross_verify_logs,
+        "ignored_decorations": all_ignored_decorations,
+        "bound_steps": {},
+        "clarification_facts": {},
+    }
+
+    # L3: Bind objective facts to SOP check steps (pure-text Fact-Binder)
+    bound = bind_facts_to_sop_steps(task_ctx, fact_graph, binder_client=binder_client)
+    fact_graph["bound_steps"] = bound["bound_steps"]
+    fact_graph["clarification_facts"] = bound["clarification_facts"]
+
+    # Hard invariant: FactGraph MUST NOT contain any business verdict keys
+    for bad_key in _FORBIDDEN_VERDICT_KEYS:
+        if bad_key in fact_graph:
+            raise PerceptionToolError(
+                f"FactGraph 违反纯客观原则，禁止包含业务裁决键: {bad_key}",
+                error_code="ERR_PERCEPTION_VERDICT_LEAK",
+                retryable=False,
+            )
+
+    return fact_graph, visual_outputs
