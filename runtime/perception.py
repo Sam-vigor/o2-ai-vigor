@@ -155,6 +155,8 @@ def filter_decorations_and_parse_fields(
         if m:
             key = m.group(1).strip()
             val = m.group(2).strip()
+            # Empty value after 'Key:' may be occluded/blurred rather than genuinely absent -> verify with VLM
+            empty_value_needs_occ_check = not bool(val)
             entry = {
                 "line_id": line["line_id"],
                 "key": key,
@@ -164,8 +166,12 @@ def filter_decorations_and_parse_fields(
                 "conf": line.get("conf", 1.0),
                 "status": "occluded" if overlapped_occ else ("readable" if val else "absent"),
                 "overlapped_occlusions": overlapped_occ,
-                "needs_verify": bool(overlapped_occ or line.get("needs_verify", False)),
-                "verify_slot": "verify_occlusion_impact" if overlapped_occ else ("verify_char_exact" if line.get("needs_verify") else None),
+                "needs_verify": bool(overlapped_occ or empty_value_needs_occ_check or line.get("needs_verify", False)),
+                "verify_slot": (
+                    "verify_occlusion_impact"
+                    if (overlapped_occ or empty_value_needs_occ_check)
+                    else ("verify_char_exact" if line.get("needs_verify") else None)
+                ),
             }
             parsed_fields.setdefault(key, []).append(entry)
 
@@ -365,10 +371,19 @@ def extract_facts_for_task(
                     slot = entry.get("verify_slot")
                     if slot in ("verify_occlusion_impact", "verify_char_exact"):
                         vlm_calls += 1
+                        target_box = list(entry["bbox"])
+                        # For empty-value 'Key:' lines, expand crop rightward to inspect the value area for stickers/blur
+                        if slot == "verify_occlusion_impact" and not entry.get("value"):
+                            target_box = [
+                                max(0.0, target_box[0] - 0.01),
+                                max(0.0, target_box[1] - 0.02),
+                                min(1.0, target_box[2] + 0.35),
+                                min(1.0, target_box[3] + 0.02),
+                            ]
                         vlm_res = run_closed_verification_slot(
                             slot,
                             _get_img(),
-                            entry["bbox"],
+                            target_box,
                             {"text": entry["raw_text"], "conf": entry["conf"]},
                             vlm_client,
                             extra_context={"target_field": field_key},
@@ -380,7 +395,12 @@ def extract_facts_for_task(
                             {"material_id": mat_id, "line_id": entry["line_id"], "slot": slot, "result": rec}
                         )
                         if slot == "verify_occlusion_impact":
-                            entry["status"] = rec["verdict"]
+                            if rec["verdict"] == "clear" and not entry.get("value"):
+                                entry["status"] = "absent"
+                            elif rec["verdict"] in ("occluded", "uncertain"):
+                                entry["status"] = "occluded"
+                            else:
+                                entry["status"] = "readable"
                         elif slot == "verify_char_exact":
                             entry["status"] = rec["status"]
                             if rec["status"] == "readable" and rec.get("text"):

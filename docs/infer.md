@@ -399,3 +399,30 @@
 | **模块 7：`runtime/guard_and_io.py`、`cli_infer.py`** | **纯确定性程序代码** | `contracts.py` 出口安检与最多 1 次结构自救、6 大异常统一收口转合规 `error` + 溯源信封、单调时钟计量与严格 UTF-8 落盘。 |
 
 
+
+
+---
+
+## 十、实测演进与系统级修订记录（v1 → v4，已落地验证）
+
+在实际对接 `runs/baseline_build`（62 条 `deepseek-v4-pro` 编译产物）并跑通公开开发集 64 单元后，针对**第九部分 Agent 边界**及运行时接口做了以下系统级通用修订（全程保持零 `rule_id` 硬编码，已由静态单测守门）：
+
+### 1. 第九部分 Agent 边界修订（落地实测确认）
+- **DeepSeek 多模态能力实测确认**：`deepseek-flash` 与 `deepseek-v4-pro` 均原生支持 `image_url`（base64 PNG）多模态输入，无需额外第三方 VLM Key。
+- **模块 4 升级为「L2 视觉 4 槽位 VLM + L3 纯文本 Fact-Binder」双层受控结构**（均由 `deepseek-flash` 承担）：
+  - **L2（VLM 视觉 4 槽位）**：按需触发 `verify_char_exact`、`verify_occlusion_impact`、`verify_void_mark`、`verify_attachment_relation`；字符核对前对 OCR 与 VLM 先执行 NFKC 归一化与键值剥离，且仅对混合字母+易混字符触发，避免纯数字日期或全半角冒号差异引发误降级。
+  - **L3（纯文本 Fact-Binder + 语义条款）**：接收模块 3 客观 `VisualToolOutput` JSON 与当前规则 `sop.checks`，严格按 12 个共享能力的完整子键 Schema 将客观事实填槽到 `bound_steps[step_id].inputs` 与 `evidence_refs`（含偶发 JSON 语法错误 1 次自动重试），**严禁输出任何 `pass/reject/ambiguous` 业务结论**。
+
+### 2. 运行时与底座 4 项普适增强（v2 → v4）
+1. **12 项共享能力完整入参 Schema 声明**：在 `runtime/perception.py` 的 `_CAP_INPUT_HINTS` 中完整声明全部 12 个能力及各模式精确子键名（如 `all_equal` 的 `sources.values`、`pair_map_exact` 的 `actual_pairs`/`declared_pairs`、`same_label_box` 的 `label_box_ids`、`icon_count_exact` 的 `count`）。
+2. **通用 `is_unreadable` 透传机制**：`Fact-Binder` 可在任意步骤标记 `is_unreadable=true`，由 `sop_executor.py` 统一转为 `ambiguous (field_unreadable)`，避免遮挡不可读被误判成缺失。
+3. **单份记录无冲突数学原则 & `$step.<step_id>.result` 链式传值**：`special_conflict` 阶段 ≤1 份有效未作废记录直接判无冲突 `pass`；多步计算（如 `cap.unit_convert` → `cap.numeric_relation`）自动透传前序步骤结果。
+4. **跨版本/格式兼容**：`cap.applicability_eval` 支持大小写不敏感算子（`EQ/eq`、`AND/and`）与 `left/right` 键名；`cap.unit_convert` 支持 JSON 字符串换算键（如 `"kg->g"`）；`geometry.py` 兼容 OpenCV 5.1 `HoughLinesP` 2D/3D 返回形态。
+
+### 3. 公开开发集 64 单元实测演进结果（官方 `metric_reference.py`）
+- **v1**：`completed=32, error=32, invalid=0, missing=0, Q=0.2275`
+- **v2**：`completed=58, error=6, invalid=0, missing=0, applicability=90.63%, Q=0.3272`
+- **v3**：`completed=63, error=1, invalid=0, missing=0, applicability=98.44%, Q=0.4775`
+- **v4**：`completed=64, error=0, invalid=0, missing=0, applicability=100.0% (64/64), A=0.7031 (45/64), U=0.7692 (40/52), Q=0.7230, machine_accuracy=81.63%`
+- **v5（桶 1 遮挡与字符比对通用优化）**：`completed=64, error=0, invalid=0, missing=0, applicability=100.0% (64/64), A=0.8125 (52/64), U=0.8077 (42/52), Q=0.8111, machine_accuracy=91.30% (42/46)`（`B001@3.0` 10/10、`B001@3.1` 8/10、`R010/R014/R026/R035` 均 4/4 满分）
+  - 通用改动：① 空值键行（如 `型号：`）自动向右外扩区域触发 VLM `verify_occlusion_impact` 区分空白缺失与遮挡不可读；② `verify_char_exact` 比较前去除内部空白并仅在 `O/0`、`I/1/l` 真实易混分歧时降级为 `unreadable`。

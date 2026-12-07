@@ -39,8 +39,10 @@ CLOSED_SLOTS: dict[str, dict[str, Any]] = {
         "enum_field": "verdict",
         "enum_values": {"clear", "occluded", "uncertain"},
         "prompt": (
-            "你是一个视觉遮挡核对工具。请判断图中的斜纹纸贴/遮挡物是否覆盖了目标字段内容"
-            "（仅遮挡空白边缘不算遮挡）。仅输出纯 JSON：{\"verdict\": \"clear\"|\"occluded\"|\"uncertain\"}。"
+            "你是一个视觉遮挡与清晰度核对工具。请观察目标字段（及其冒号右侧应填数值区域）："
+            "若该区域存在斜纹贴纸、灰色/色块遮挡物、涂抹或严重模糊导致内容不可读，输出 occluded；"
+            "若该区域完全清晰干净（只是空白未印刷或文字清晰可读），输出 clear；无法判断输出 uncertain。"
+            "仅输出纯 JSON：{\"verdict\": \"clear\"|\"occluded\"|\"uncertain\"}。"
         ),
     },
     "verify_void_mark": {
@@ -294,13 +296,19 @@ def reconcile_cv_and_vlm(
             return {"text": None, "status": "unreadable", "reconciled": "vlm_unreadable"}
         norm_cv = normalize_text(str(cv_text)) if cv_text else ""
         norm_v = normalize_text(str(v_text)) if v_text else ""
-        # Strip spaces around colon or compare value portion if VLM returned value-only
+        # Strip spaces around colon and internal spaces (e.g. '750g' vs '750 g') before comparing
         cv_val = norm_cv.split(":", 1)[-1].strip() if ":" in norm_cv else norm_cv
         v_val = norm_v.split(":", 1)[-1].strip() if ":" in norm_v else norm_v
-        if norm_cv == norm_v or (cv_val and cv_val == v_val):
+        cv_compact = re.sub(r"\s+", "", cv_val)
+        v_compact = re.sub(r"\s+", "", v_val)
+        if norm_cv == norm_v or (cv_compact and cv_compact == v_compact):
             return {"text": str(cv_text) if cv_text else str(v_text), "status": "readable", "reconciled": "agreed"}
-        # Only downgrade on genuine character conflict (e.g. O vs 0, I vs 1) when OCR confidence is very high
-        if cv_conf >= 0.95 and cv_val and v_val and cv_val != v_val:
+        # Only downgrade on genuine O/0 or I/1/l confusable conflict when OCR confidence is very high
+        confusable_diff = (
+            cv_compact.replace("O", "0").replace("I", "1").replace("l", "1")
+            == v_compact.replace("O", "0").replace("I", "1").replace("l", "1")
+        )
+        if cv_conf >= 0.95 and cv_compact and v_compact and confusable_diff:
             return {"text": None, "status": "unreadable", "reconciled": "conflict_downgraded"}
         return {"text": str(v_text), "status": "readable", "reconciled": "vlm_refined"}
 
