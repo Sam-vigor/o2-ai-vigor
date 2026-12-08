@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>O2 AI 商品审核官 — 产品化工作台</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- 顶部常驻导航栏（P-UX-01 5大入口 + P-UX-04 5大视图 + 当前活动版本指针） -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-title">O2 AI 商品审核官</div>
+      <div id="active-version-badge" class="version-badge" title="当前活动版本与哈希">
+        活动版本: <span id="active-ver-text">加载中...</span>
+      </div>
+    </div>
+
+    <nav class="view-tabs" aria-label="核心业务视图">
+      <button class="tab-btn active" data-view="rules">1. 规则管理</button>
+      <button class="tab-btn" data-view="builds">2. 构建状态</button>
+      <button class="tab-btn" data-view="evidence">3. 审核证据</button>
+      <button class="tab-btn" data-view="versions">4. 版本比较</button>
+      <button class="tab-btn" data-view="plugins">5. 插件配置</button>
+    </nav>
+
+    <div class="quick-entries" aria-label="高频核心入口">
+      <button id="quick-import-rules" class="quick-btn primary" title="P-TASK-01">导入全部规则</button>
+      <button id="quick-single-build" class="quick-btn" title="P-TASK-04">单条真实构建</button>
+      <button id="quick-evidence" class="quick-btn" title="P-TASK-07">证据定位</button>
+      <button id="quick-activate" class="quick-btn" title="P-TASK-13">候选激活</button>
+      <button id="quick-rollback" class="quick-btn warn" title="P-TASK-14">版本回滚</button>
+    </div>
+  </header>
+
+  <!-- 中断恢复全局横幅 (P-TASK-11) -->
+  <section id="recovery-banner" class="recovery-banner hidden">
+    <div class="recovery-text">
+      <strong>检测到可恢复中断任务 (interrupted_recoverable)：</strong>
+      <span id="recovery-summary-text"></span>
+    </div>
+    <div id="recovery-actions" class="recovery-actions"></div>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <main class="main-container">
+    <!-- ==================== 视图 1：规则管理 ==================== -->
+    <section id="view-rules" class="view-panel active">
+      <div class="panel-header">
+        <div>
+          <h2>规则管理与幂等导入</h2>
+          <p class="subtitle">支持 JSONL / JSON / CSV / Markdown 导入；按 rule_id@version 幂等去重；单条坏行精确报错并隔离保留合法规则。</p>
+        </div>
+        <div class="kpi-strip">
+          <div class="kpi-chip">唯一高级规则: <strong id="kpi-adv-rules">0</strong></div>
+          <div class="kpi-chip">基础规则版本: <strong id="kpi-base-rules">0</strong></div>
+          <div class="kpi-chip">活动规则总计: <strong id="kpi-total-rules">0</strong></div>
+        </div>
+      </div>
+
+      <div class="card import-box">
+        <div class="form-row">
+          <label class="field-group grow">
+            <span>本地规则文件或规则包目录路径</span>
+            <input id="rule-path-input" type="text" placeholder="例如：进阶规则60条.jsonl 或 01_规则包 目录" />
+          </label>
+          <button id="btn-import-path" class="btn primary">按路径导入规则</button>
+          <label class="btn secondary file-btn">
+            上传规则文件
+            <input id="rule-file-input" type="file" accept=".jsonl,.json,.csv,.md" hidden />
+          </label>
+        </div>
+      </div>
+
+      <div id="rules-error-slot"></div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <select id="rule-group-filter">
+              <option value="">全部分组</option>
+              <option value="advanced">高级规则 (R001-R060)</option>
+              <option value="base">基础规则 (B001)</option>
+            </select>
+            <input id="rule-search-input" type="text" placeholder="按规则 ID / 标题 / 原文关键词搜索..." />
+            <button id="btn-refresh-rules" class="btn">查询</button>
+          </div>
+          <span class="muted" id="rules-batch-info"></span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>规则唯一键</th>
+                <th>规则 ID</th>
+                <th>版本</th>
+                <th>分组</th>
+                <th>标题</th>
+                <th>源码哈希</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="rules-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 规则原文预览抽屉/卡片 -->
+      <div id="rule-text-card" class="card hidden">
+        <div class="card-title-row">
+          <h3 id="rule-text-title">规则原文</h3>
+          <button id="btn-close-rule-text" class="btn small">关闭</button>
+        </div>
+        <div class="meta-line" id="rule-text-meta"></div>
+        <pre id="rule-text-body" class="code-box"></pre>
+      </div>
+    </section>
+
+    <!-- ==================== 视图 2：构建状态 ==================== -->
+    <section id="view-builds" class="view-panel">
+      <div class="panel-header">
+        <div>
+          <h2>真实构建任务调度与状态台账</h2>
+          <p class="subtitle">每次构建均启动真实后台 build 子进程，绑定操作系统 PID 与磁盘产物；支持失败过滤、幂等重试及强杀中断续跑。</p>
+        </div>
+        <div class="build-controls">
+          <input id="single-build-rule-id" type="text" value="R001" placeholder="规则 ID (如 R001)" class="small-input" />
+          <input id="single-build-rule-ver" type="text" value="3.0" placeholder="版本 (3.0)" class="tiny-input" />
+          <button id="btn-start-single-build" class="btn primary">启动单条构建</button>
+          <button id="btn-start-batch-build" class="btn accent">启动批量构建 (R001-R060)</button>
+        </div>
+      </div>
+
+      <div id="builds-error-slot"></div>
+
+      <div class="two-col-grid">
+        <div class="card">
+          <div class="card-title-row">
+            <h3>任务列表</h3>
+            <button id="btn-refresh-builds" class="btn small">刷新</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>任务 ID</th>
+                  <th>类型</th>
+                  <th>状态</th>
+                  <th>真实 PID</th>
+                  <th>进度</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="jobs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <h3>任务子项明细 <span id="selected-job-label" class="muted"></span></h3>
+            <div class="toolbar-right">
+              <select id="job-item-status-filter">
+                <option value="">全部状态</option>
+                <option value="built">built (新编译)</option>
+                <option value="skipped_reused">skipped_reused (增量复用)</option>
+                <option value="failed">failed (失败)</option>
+                <option value="pending">pending (待执行)</option>
+                <option value="running">running (运行中)</option>
+              </select>
+              <input id="job-item-errcode-filter" type="text" placeholder="错误码过滤..." class="small-input" />
+              <button id="btn-filter-job-items" class="btn small">筛选</button>
+            </div>
+          </div>
+
+          <div id="job-status-counts" class="kpi-strip"></div>
+          <div id="selected-job-meta" class="meta-line"></div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>规则</th>
+                  <th>状态</th>
+                  <th>错误码</th>
+                  <th>失败原因 / 产物路径</th>
+                </tr>
+              </thead>
+              <tbody id="job-items-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 视图 3：审核证据 ==================== -->
+    <section id="view-evidence" class="view-panel">
+      <div class="panel-header">
+        <div>
+          <h2>审核证据可视化定位与一致导出 (P-UX-02)</h2>
+          <p class="subtitle">精确映射真实材料与源页坐标框；同屏完整呈现在审规则 ID/版本、规则原文、结论理由、证据定位及产物版本/哈希。</p>
+        </div>
+        <div class="toolbar-right">
+          <select id="infer-run-select" class="medium-select"></select>
+          <button id="btn-run-infer-active" class="btn primary">按当前活动版本发起推理</button>
+          <button id="btn-export-csv" class="btn">导出 CSV</button>
+          <button id="btn-export-jsonl" class="btn">导出 JSONL</button>
+        </div>
+      </div>
+
+      <div id="infer-launch-card" class="card hidden">
+        <div class="form-row">
+          <label class="field-group grow">
+            <span>推理输入文件 (audit_inputs.jsonl)</span>
+            <input id="infer-input-path" type="text" placeholder="输入 JSONL 路径" />
+          </label>
+          <label class="checkbox-inline"><input id="infer-no-vlm" type="checkbox" /> 无外网快速离线校验模式 (--no-vlm)</label>
+          <button id="btn-confirm-run-infer" class="btn primary">立即执行</button>
+          <button id="btn-cancel-run-infer" class="btn small">收起</button>
+        </div>
+      </div>
+
+      <div class="evidence-three-col">
+        <!-- 左栏：审核单元列表 -->
+        <div class="card col-list">
+          <div class="card-title-row">
+            <h3>审核单元 (<span id="unit-count-label">0</span>)</h3>
+            <span id="run-metrics-mini" class="muted"></span>
+          </div>
+          <div id="unit-list" class="unit-list"></div>
+        </div>
+
+        <!-- 中栏：Canvas 原图 + 页码切换 + BBox 叠加 -->
+        <div class="card col-canvas">
+          <div class="card-title-row">
+            <h3>材料源页与坐标框叠加</h3>
+            <div id="evidence-pager" class="pager-bar"></div>
+          </div>
+          <div class="canvas-stage">
+            <canvas id="evidence-canvas"></canvas>
+          </div>
+          <div id="canvas-caption" class="meta-line">请选择左侧任意审核单元以加载证据画框。</div>
+        </div>
+
+        <!-- 右栏：P-UX-02 五要素详情卡 -->
+        <div class="card col-explain">
+          <h3>结果可解释性五要素 (P-UX-02)</h3>
+          <div id="explain-empty" class="muted">等待选择审核单元...</div>
+          <div id="explain-fields" class="explain-stack hidden">
+            <div class="explain-block">
+              <div class="explain-label">① 指定规则 ID 与版本</div>
+              <div id="exp-rule" class="explain-value strong"></div>
+            </div>
+            <div class="explain-block">
+              <div class="explain-label">② 所用规则原文片段（及指定版本原文）</div>
+              <div id="exp-quote" class="explain-value"></div>
+              <details class="mt-4">
+                <summary>展开指定版本完整规则原文</summary>
+                <pre id="exp-full-text" class="code-box small"></pre>
+              </details>
+            </div>
+            <div class="explain-block">
+              <div class="explain-label">③ 审核结论与具体理由</div>
+              <div id="exp-verdict" class="explain-value"></div>
+              <div id="exp-reason" class="explain-value muted-dark"></div>
+            </div>
+            <div class="explain-block">
+              <div class="explain-label">④ 材料 / 源页及区域坐标定位</div>
+              <div id="exp-locations" class="explain-value"></div>
+            </div>
+            <div class="explain-block">
+              <div class="explain-label">⑤ 执行产物版本与 64 位 SHA256 哈希</div>
+              <div id="exp-artifact" class="explain-value mono-small"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 视图 4：版本比较 ==================== -->
+    <section id="view-versions" class="view-panel">
+      <div class="panel-header">
+        <div>
+          <h2>版本血缘管理、标准对比与安全激活/回滚</h2>
+          <p class="subtitle">调用隔离 evaluate (version_compare) 计算修复/新增错误/未变化数量；切换版本严格校验 64 位 SHA256。</p>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="card">
+          <h3>已注册构建/迭代版本（单一活动指针控制）</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>版本 ID</th>
+                  <th>标签 / 来源</th>
+                  <th>产物 SHA256</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="versions-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>标准版本对比 (evaluate: version_compare)</h3>
+          <div class="compare-form">
+            <label class="field-group">
+              <span>基线版本 ID</span>
+              <select id="cmp-base-ver"></select>
+            </label>
+            <label class="field-group">
+              <span>候选版本 ID</span>
+              <select id="cmp-cand-ver"></select>
+            </label>
+            <label class="field-group">
+              <span>评测输入 (audit_inputs.jsonl)</span>
+              <input id="cmp-eval-input" type="text" />
+            </label>
+            <label class="field-group">
+              <span>基线预测产物 (JSONL)</span>
+              <input id="cmp-base-out" type="text" />
+            </label>
+            <label class="field-group">
+              <span>候选预测产物 (JSONL)</span>
+              <input id="cmp-cand-out" type="text" />
+            </label>
+            <label class="field-group">
+              <span>评测标准真值 (references JSONL，仅传给隔离 evaluate)</span>
+              <input id="cmp-ref-path" type="text" />
+            </label>
+            <button id="btn-run-compare" class="btn primary">运行版本对比</button>
+          </div>
+
+          <div id="compare-kpi" class="kpi-strip mt-8 hidden">
+            <div class="kpi-chip ok">修复 (Fixed): <strong id="cmp-fixed">0</strong></div>
+            <div class="kpi-chip danger">新增错误 (Regressed): <strong id="cmp-regressed">0</strong></div>
+            <div class="kpi-chip">未变化 (Unchanged): <strong id="cmp-unchanged">0</strong></div>
+          </div>
+
+          <div class="table-wrap mt-8">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>规则版本桶</th>
+                  <th>修复</th>
+                  <th>新增错误</th>
+                  <th>未变化</th>
+                  <th>Delta Q</th>
+                </tr>
+              </thead>
+              <tbody id="compare-diff-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 视图 5：插件配置 ==================== -->
+    <section id="view-plugins" class="view-panel">
+      <div class="panel-header">
+        <div>
+          <h2>隔离评测插件配置与故障隔离 (P-TASK-15 & P-UX-03)</h2>
+          <p class="subtitle">禁用插件后调用次数严格为 0；单插件崩溃或超时自动隔离并展示处置卡，其余健康插件仍输出完整报告。</p>
+        </div>
+      </div>
+
+      <div id="plugins-error-slot"></div>
+
+      <div class="two-col-grid">
+        <div class="card">
+          <h3>已注册评测插件控制面</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>插件 ID</th>
+                  <th>版本</th>
+                  <th>超时 (秒)</th>
+                  <th>状态</th>
+                  <th>开关</th>
+                </tr>
+              </thead>
+              <tbody id="plugins-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>运行隔离批量评测 (evaluate --plugin all)</h3>
+          <div class="compare-form">
+            <label class="field-group">
+              <span>评测输入 (inputs JSONL)</span>
+              <input id="eval-input-path" type="text" />
+            </label>
+            <label class="field-group">
+              <span>预测输出 (outputs JSONL)</span>
+              <input id="eval-output-path" type="text" />
+            </label>
+            <label class="field-group">
+              <span>真值参考 (references JSONL)</span>
+              <input id="eval-ref-path" type="text" />
+            </label>
+            <label class="field-group">
+              <span>基线对比输出 (可选，供 version_compare)</span>
+              <input id="eval-base-path" type="text" placeholder="留空则跳过" />
+            </label>
+            <button id="btn-run-eval" class="btn primary">运行隔离评测</button>
+          </div>
+
+          <div id="eval-result-box" class="mt-8 hidden">
+            <h4>最新评测报告摘要 (<span id="eval-report-id"></span>)</h4>
+            <div id="eval-call-counts" class="kpi-strip"></div>
+            <pre id="eval-reports-pre" class="code-box small mt-4"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

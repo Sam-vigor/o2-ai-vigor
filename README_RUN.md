@@ -1,0 +1,78 @@
+# O2 AI 商品审核官 (`o2-ai-vigor`) 运行与验收指南
+
+本项目严格遵循 O2 协议 1.3.1，提供统一的 5 大核心命令行入口（`build` / `infer` / `annotate` / `evaluate` / `iterate`）及本地一键启动的产品化 Web 工作台（`serve`）。
+
+---
+
+## 1. 环境准备与依赖安装
+
+建议使用 Python 3.11+ 创建虚拟环境：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+若需在线调用 DeepSeek 多模态 / 编译模型（如在线重新编译规则、VLM 交叉核验、feedback 审核），请在仓库根目录创建 `.env`（参考 `.env.example`，切勿提交真实密钥）：
+
+```env
+DEEPSEEK_API_KEY=your_api_key_here
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+```
+
+---
+
+## 2. 一键启动产品化 Web 工作台（`P-TASK-01 ~ P-TASK-16` / `P-UX-01 ~ P-UX-04`）
+
+```powershell
+python app.py serve --host 127.0.0.1 --port 8000 --state-dir ./state
+```
+
+启动成功后在浏览器打开：`http://127.0.0.1:8000`
+
+### 工作台特性与关键能力
+- **零外部编译依赖**：FastAPI + Uvicorn + SQLite WAL（`state/o2_console.db`）+ 原生离线 HTML5/CSS/JS + Canvas。
+- **顶部常驻 5 大入口（`P-UX-01`）与 5 大视图（`P-UX-04`）**：
+  1. `规则管理`：导入规则包/单文件（JSONL/JSON/CSV/MD），按 `rule_id@rule_version` 幂等去重；单条损坏行精确显示行号与错误码，合法规则隔离保留。
+  2. `构建状态`：真实启动后台 `build` 子进程（绑定真实 OS `pid` 与产物目录），支持 60 条状态核对、失败/错误码过滤、幂等重试（保留旧记录）、强杀重启自愈 (`interrupted_recoverable`) 与一键续跑。
+  3. `审核证据`：固定三栏工作台。Canvas 按原图真实分辨率高亮叠加 bbox（支持多证据/多页切换）；右侧同屏呈现规则 ID/版本、规则原文与片段、结论理由、材料/源页坐标、产物版本与 64 位 SHA256；支持导出 100% 后台一致的 CSV / JSONL。
+  4. `版本比较`：直连隔离 `evaluate`（`version_compare`）计算修复/新增错误/未变化数量；支持校验 SHA256 后真实激活候选版本与回滚至指定基线版本（新推理即时绑定）。
+  5. `插件配置`：实时启停评测插件（禁用插件调用数为 0），隔离评测单插件崩溃/超时不拖垮健康插件，顶部弹出包含“失败对象 + 原因 + 一键禁用重跑”的操作卡片。
+
+---
+
+## 3. 五大标准化 CLI 入口（统一经由 `app.py` 调度）
+
+### 3.1 `build`（规则编译与产物封装）
+```powershell
+python app.py build --rules <RULES_JSONL> --config <CONFIG_JSON> --out <BUILD_DIR> [--prev-build <PREV_BUILD_DIR>] [--activate]
+```
+
+### 3.2 `infer`（多模态推理与证据链输出）
+```powershell
+python app.py infer --input <INPUT_JSONL> --artifacts <BUILD_DIR> --out <PREDICTIONS_JSONL> [--max-workers 4] [--no-vlm]
+```
+
+### 3.3 `annotate`（SoM 视觉目标定位标注）
+```powershell
+python app.py annotate --input <INPUT_JSONL> --targets <TARGETS_JSONL> --artifacts <BUILD_DIR> --out <ANNOTATIONS_JSONL>
+```
+
+### 3.4 `evaluate`（隔离评测插件执行）
+```powershell
+python app.py evaluate --plugin <PLUGIN_ID|all> --inputs <INPUT_JSONL> --outputs <PREDICTIONS_JSONL> --references <REFERENCES_JSONL> --out <REPORT_JSON> [--baseline-outputs <BASE_PRED_JSONL>] [--manifest <MANIFEST_JSON>]
+```
+
+### 3.5 `iterate`（安全反馈审核、局部补丁与零退化熔断）
+```powershell
+python app.py iterate --base <BASE_BUILD_DIR> --feedback <FEEDBACK_JSON> --input <REPAIR_JSONL> --out <CANDIDATE_BUILD_DIR> [--registry <VERSION_REGISTRY_JSON>] [--no-llm]
+```
+
+---
+
+## 4. 运行自动化验收与回归测试
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
+```
