@@ -422,3 +422,12 @@
 1. **派单 2（第 2 层核心装配 + 第 3 层模块 4）**：依据**第六部分**与**第七部分第 1 节**，实现 `builder/sop_compiler.py`、`sop_validator.py`、`policy_builder.py`、`clarification_handler.py`、`prompts/compile_sop.md`、`default_governance.json`，并用 `B001@3.0`、`B001@3.1`、`R059@3.0`、`R060@3.0` 跑通单条编译与静态校验测试。
 1. **派单 3（第 3 层模块 5 & 6 + 端到端联调）**：依据**第七部分第 2、3 节**，实现 `dag_manager.py`、`version_manager.py`、`rule_loader.py`、`job_store.py`、`packager.py`、`cli_build.py`，完成 5 项端到端验收测试：① 全量 62 条干净重建 + 官方 `artifact_hash.py` 校验；② 注入坏规则行验证行号隔离；③ 中途强杀进程验证断点续跑；④ 模拟改 B001 3.0→3.1 与改单个共享能力验证传递影响分析与选择性重建（无关规则 hash 不变）；⑤ 激活与回滚至历史发布版本。
 
+
+---
+
+## 附录：Layer 1 共享能力演进与实测修订记录（v6 同步）
+
+1. **`cap.cross_source_match@1.0.0`（[cross_source.py](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/engine/capabilities/cross_source.py)）**：`pair_map_exact` 新增 `has_unreadable` 参数支持——先检查已读键对是否与 `declared_pairs` 存在明确错配或多余项，只要存在明确矛盾直接判 `reject`（`pair_map_mismatch`）；仅当已读子集完全一致且 `has_unreadable=True` 时判 `ambiguous`（`pair_map_partial_unreadable`）。
+2. **`cap.model_norm@1.0.0`（[text_model.py](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/engine/capabilities/text_model.py)）**：调整缺失判别顺序——在确认 `actual_unreadable=False` 后先检查 `actual_model_missing`（明确缺失直接 `reject`），再检查 `declared_model_missing`（`ambiguous`）。
+3. **`cap.date_interval@1.0.0`（[date_ops.py](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/engine/capabilities/date_ops.py)）**：`check_withdrawal_boundary` 在合法 `withdrawal_date >= issue_date` 且 `review < withdrawal`、且未提供独立有效期区间时返回 `pass`（`withdrawal_boundary_ok`），避免纯撤回日期界定误报 `start_date_missing`。
+4. **能力指纹与全量验收**：[cap_registry.json](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/engine/capabilities/cap_registry.json) 已同步更新各算子 SHA256 指纹；`runs/baseline_build`（62/62 规则，0 失败）与全仓库回归测试 58/58 全部通过。

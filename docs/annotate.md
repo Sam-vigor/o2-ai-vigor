@@ -270,3 +270,14 @@ annotate --input INPUT_JSONL --targets TARGETS_JSONL --artifacts BUILD_DIR --out
 1. **派单 2（第 2 层核心：模块 3 + 模块 4）**：依据**第七部分**，实现 `grounding_agent.py`（接 `deepseek-flash`）与 `status_verifier.py`，单测验证：① 冒号空白清洗（`"型号 : EDU-753"` → `"型号:EDU-753"`，且 `https://example.com` 不被破坏、大小写与连字符不变）；② `"材料编号:QLAB-75382"` 精准判 `invalid_value`；③ 遮挡样例精准判 `unreadable + null`；④ 同图其他字段违规绝不把正常目标判成 `invalid_value`。
 1. **派单 3（第 3 层安检验收 + 泛化压力测试：模块 5）**：依据**第八部分**，实现 `cli_annotate.py` 并接入主入口 `annotate` 子命令；① 在 `03_公开开发集/标注样例/` 上端到端运行，调用官方 `02_协议与评分/校验工具/validate_annotations.py` 验证 **`score7 = 7.0`（3/3 全对，`issues=[]`, `missing=[]`）**；② 从公开开发集 64 题中抽选 R050 组件矩阵格、斜纹遮挡、多行折行警示语、日期/批次号自拟 8–10 个泛化目标跑通压力测试。
 
+
+---
+
+## 附录：实现修订与端到端验收记录（v6 同步）
+
+1. **视觉底座共享去重**：将 `detect_solid_gray_occlusions` 下沉至公共视觉层 [geometry.py](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/runtime/vision/geometry.py)，[som_pool.py](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/runtime/annotate/som_pool.py) 直接复用，消除 `infer` 与 `annotate` 间的重复实现。
+2. **协议命名与局部精核对接**：[grounding_agent.py](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/runtime/annotate/grounding_agent.py) 直接复用 [cross_verifier.py](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/runtime/cross_verifier.py) 的 `run_closed_verification_slot("verify_char_exact", ...)` 完成易混字符局部精核；[cli_annotate.py](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/runtime/annotate/cli_annotate.py) 严格对齐官方 `04_最小对接样例/app.py` 命名，写出 `<out>.errors.json` 与 `<out>.trace.jsonl`。
+3. **文本行盒高对齐**：[som_pool.py](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/runtime/annotate/som_pool.py) 对紧致字墨框增加轻微行高内边距对齐，公开 3 样例候选框 IoU 分别达到 `0.9204`、`0.7730`、`0.8530`。
+4. **端到端验收结果**：
+   - 官方 `validate_annotations.py` 实测：`score7 = 7.0`（3/3 全对，`issues=[]`, `missing=[]`, `error_count=0`）；
+   - 10 题多题型泛化压测（非法公历日期、单目标隔离、纯灰遮挡、箭头对应关系、R050 矩阵格）：10/10 完成且 `validate_annotations.py` 0 异常。

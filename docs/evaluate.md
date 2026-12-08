@@ -350,3 +350,14 @@ evaluate --plugin PLUGIN_ID --inputs INPUT_JSONL --outputs PREDICTIONS_JSONL --r
     - `L-FUNC-16`（B001 `3.0` 与 `3.1` 混合输入时按规则版本严格分桶输出 `fixed`/`regressed`/`unchanged`）。
 1. **派单 3（第 3 层统一入口与端到端 20 项验收：模块 6）**：依据**第八部分**，实现 `eval_framework/cli_evaluate.py` 并接入主入口 `evaluate` 子命令，执行全部 20 项（`L-FUNC-01~16` + `L-STRUCT-01~04`）自动化集成验收测试，并静态校验 `builder/` 与 `runtime/` 代码树零读取 `references`（`L-STRUCT-04`）。
 
+
+---
+
+## 附录：实现修订与 20 项验收记录（v6 同步）
+
+1. **官方算术库接入**：将官方校验工具 `quality.py` 冻结接入 [engine/official/quality.py](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/engine/official/quality.py)（仅调整包内相对导入路径），保证所有指标算术与官方严格一致。
+2. **沙箱非法输出守门修订**：[sandbox_runner.py](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/eval_framework/sandbox_runner.py) 的 `--worker` 在捕获 `NaN`/不可序列化输出时通过 `__PLUGIN_INVALID_OUTPUT__` 哨兵退出码精准映射为 `plugin_invalid_output`（而非笼统 `plugin_failed`）。
+3. **证据核验性能优化与边界补充**：[evidence_grounding.py](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/eval_plugins/evidence_grounding.py) 在存在 `bbox` 时优先裁剪局部区域跑 OCR 并在未命中时惰性回落全图 OCR，同时支持引用 `task["review_date"]` 与 `task["metadata"]`；[plugins_manifest.json](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/eval_framework/plugins_manifest.json) 中 `evidence_grounding` 超时设为 `300s`。
+4. **20 项全量验收与实测对比**：
+   - `L-FUNC-01~16` 与 `L-STRUCT-01~04` 自动化单测及 AST 标签隔离静态扫描（[test_evaluate_phase1_host.py](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/tests/test_evaluate_phase1_host.py)、[test_evaluate_phase2_plugins.py](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/tests/test_evaluate_phase2_plugins.py)、[test_evaluate_phase3_e2e_20items.py](file:///e:/Desktop/SHIEYIN比赛/产品审核官/o2-ai-vigor/tests/test_evaluate_phase3_e2e_20items.py)）全部通过，全仓库 58/58 回归通过；
+   - 公开 64 题实测对比 `v5 -> v6`（`conclusion_quality` + `version_compare`）：`Q=0.8721`，`fixed=7, regressed=3, unchanged=54`（`read_only_audit.passed=true`）。
