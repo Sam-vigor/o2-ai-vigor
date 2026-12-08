@@ -20,6 +20,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from engine.official import contracts
+from runtime.vision.geometry import detect_solid_gray_occlusions
 
 
 def _clamp_bbox(bbox: list[float]) -> list[float]:
@@ -36,83 +37,6 @@ def _clamp_bbox(bbox: list[float]) -> list[float]:
         if y2 <= y1:
             y1 = max(0.0, y2 - 1e-4)
     return [round(x1, 6), round(y1, 6), round(x2, 6), round(y2, 6)]
-
-
-def detect_solid_gray_occlusions(
-    image: np.ndarray,
-    label_boxes: list[dict[str, Any]] | None = None,
-) -> list[dict[str, Any]]:
-    """Detect uniform solid-gray rectangular occlusion patches distinct from page/label backgrounds."""
-    del label_boxes  # Reserved for optional future scoping; full-page contrast check is already exact.
-    h, w = image.shape[:2]
-    if h < 16 or w < 16:
-        return []
-
-    gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
-    hsv = cv2.cvtColor(image, cv2.COLOR_RGB2HSV)
-
-    # Solid gray occlusion blocks: mid-gray intensity (70..208), low saturation (<38)
-    mask = ((gray >= 70) & (gray <= 208) & (hsv[:, :, 1] < 38)).astype(np.uint8) * 255
-
-    # Morphological opening strips thin lines, borders, and text strokes while keeping solid blocks
-    open_k = cv2.getStructuringElement(cv2.MORPH_RECT, (9, 9))
-    opened = cv2.morphologyEx(mask, cv2.MORPH_OPEN, open_k)
-
-    contours, _ = cv2.findContours(opened, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    occlusions: list[dict[str, Any]] = []
-    min_area = max(350.0, 0.0005 * float(h * w))
-
-    for cnt in contours:
-        x, y, bw, bh = cv2.boundingRect(cnt)
-        if bw < 20 or bh < 14 or bw * bh < min_area:
-            continue
-        if bw > 0.70 * w or bh > 0.35 * h:
-            continue
-        # Exclude outer top header / bottom footer bars
-        if y / float(h) < 0.12 or (y + bh) / float(h) > 0.90:
-            continue
-        aspect = max(bw / float(bh), bh / float(bw))
-        if aspect > 16.0:
-            continue
-
-        area = cv2.contourArea(cnt)
-        fill_ratio = area / float(max(1, bw * bh))
-        if fill_ratio < 0.84:
-            continue
-
-        # Interior pixel uniformity: solid patch has very low intensity std
-        pad_x = min(4, max(1, bw // 8))
-        pad_y = min(4, max(1, bh // 8))
-        interior = gray[y + pad_y : y + bh - pad_y, x + pad_x : x + bw - pad_x]
-        if interior.size == 0 or float(np.std(interior)) > 14.0:
-            continue
-        interior_mean = float(np.mean(interior))
-
-        # Verify sharp contrast against immediate 6px outer ring
-        ring_pad = 6
-        rx1, ry1 = max(0, x - ring_pad), max(0, y - ring_pad)
-        rx2, ry2 = min(w, x + bw + ring_pad), min(h, y + bh + ring_pad)
-        ring_mask = np.ones((ry2 - ry1, rx2 - rx1), dtype=bool)
-        ring_mask[y - ry1 : y + bh - ry1, x - rx1 : x + bw - rx1] = False
-        ring_pixels = gray[ry1:ry2, rx1:rx2][ring_mask]
-        if ring_pixels.size == 0:
-            continue
-        if abs(float(np.median(ring_pixels)) - interior_mean) < 22.0:
-            continue
-
-        bbox = _clamp_bbox([x / float(w), y / float(h), (x + bw) / float(w), (y + bh) / float(h)])
-        occlusions.append(
-            {
-                "occ_id": f"solid_occ_{len(occlusions)}",
-                "bbox": bbox,
-                "pattern": "solid_gray",
-            }
-        )
-
-    occlusions.sort(key=lambda o: (round(o["bbox"][1], 3), round(o["bbox"][0], 3)))
-    for idx, o in enumerate(occlusions):
-        o["occ_id"] = f"solid_occ_{idx}"
-    return occlusions
 
 
 def _dedup_occlusions(

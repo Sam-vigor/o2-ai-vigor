@@ -32,7 +32,7 @@
   {
     "cap_id": "cap.cross_source_match",
     "category": "cross_source",
-    "code_sha256": "779b7d7f33a8cb9d94e89731aa6f768b3ecfbf2f94199f7412acf494e181e3b4",
+    "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
     "description": "跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）",
     "input_schema": {
       "sources": "dict"
@@ -47,7 +47,7 @@
   {
     "cap_id": "cap.date_interval",
     "category": "date",
-    "code_sha256": "1b86f4ce59c17b066c6e27521e6a97e247d77d9f169e383fecaef3e54f7f6b9c",
+    "code_sha256": "a680c1d2639ee22d3c218524f4e176e724382a6e93e4e4af08fa63c09a44df63",
     "description": "严格公历日期解析与闭区间/有效期/撤回日边界校验，严禁使用系统当前时间",
     "input_schema": {
       "end_date": "string | null",
@@ -100,7 +100,7 @@
   {
     "cap_id": "cap.model_norm",
     "category": "model",
-    "code_sha256": "bedbfacfd435ae9fd23374c50b658bf26b3b4eba376418183b491eeb99c9ea4a",
+    "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
     "description": "按总则型号规则归一化并比较实际型号与申报型号，严禁 O/0 与 I/1 等价，可选拦截通配符/系列简称",
     "input_schema": {
       "actual": "string | null",
@@ -162,7 +162,7 @@
   {
     "cap_id": "cap.text_norm",
     "category": "text",
-    "code_sha256": "bedbfacfd435ae9fd23374c50b658bf26b3b4eba376418183b491eeb99c9ea4a",
+    "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
     "description": "执行 Unicode NFKC 归一化并去除首尾空白，保留内部大小写、空格与标点",
     "input_schema": {
       "text": "string"

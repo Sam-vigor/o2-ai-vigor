@@ -144,6 +144,7 @@ def check_cross_source_consistency(
         return make_outcome("reject", "model_set_mismatch", f"组件型号集合不一致：缺少 {missing}，多出 {extra}", cap_ref, evidence)
 
     if mode == "pair_map_exact":
+        has_unreadable = bool(cfg.get("has_unreadable", False))
         actual_map = sources.get("actual_pairs")
         declared_map = sources.get("declared_pairs")
         if not isinstance(declared_map, dict) or not declared_map:
@@ -160,8 +161,26 @@ def check_cross_source_consistency(
             for k, v in declared_map.items()
             if isinstance(v, str) and normalize_text(v)
         }
+        # Confirmed contradiction / mismatch overrides partial unreadability
+        for k, v in norm_actual.items():
+            if k not in norm_declared or norm_declared[k] != v:
+                return make_outcome(
+                    "reject",
+                    "pair_map_mismatch",
+                    f"组件配对存在明确错配或多余项（{k}: 实际 {v} vs 申报 {norm_declared.get(k)}）：实际 {norm_actual} != 申报 {norm_declared}",
+                    cap_ref,
+                    evidence,
+                )
         if norm_actual == norm_declared:
             return make_outcome("pass", "pair_map_exact_ok", "组件 ID 与型号逐项配对完全一致", cap_ref, evidence)
+        if has_unreadable:
+            return make_outcome(
+                "ambiguous",
+                "pair_map_partial_unreadable",
+                f"存在被遮挡或不可读的组件配对记录，且已读部分未见矛盾（已读 {norm_actual}，申报 {norm_declared}）",
+                cap_ref,
+                evidence,
+            )
         return make_outcome("reject", "pair_map_mismatch", f"组件配对不一致：实际 {norm_actual} != 申报 {norm_declared}", cap_ref, evidence)
 
     if mode == "member_in_list":

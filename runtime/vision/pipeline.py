@@ -5,9 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from engine.official import contracts
 from runtime.vision.geometry import (
     detect_diagonal_occlusions,
     detect_shapes_and_colors,
+    detect_solid_gray_occlusions,
     detect_thin_connectors,
     measure_spatial_relations,
 )
@@ -91,10 +93,21 @@ def run_visual_toolbox(
             "needs_verify": True,
         }
 
-    # 3. Diagonal occlusion stickers
+    # 3. Diagonal & solid-gray occlusion stickers (deduplicated)
     occlusions: list[dict[str, Any]] = []
     if "occlusion" in tools:
-        occlusions = detect_diagonal_occlusions(image)
+        diag_occs = detect_diagonal_occlusions(image)
+        solid_occs = detect_solid_gray_occlusions(image)
+        for item in diag_occs + solid_occs:
+            ob = item.get("bbox")
+            if not contracts.bbox_ok(ob):
+                continue
+            if any(contracts.iou(ob, prev["bbox"]) >= 0.5 for prev in occlusions):
+                continue
+            occlusions.append(dict(item))
+        occlusions.sort(key=lambda o: (round(o["bbox"][1], 3), round(o["bbox"][0], 3)))
+        for idx, o in enumerate(occlusions):
+            o["occ_id"] = f"occ_{idx}"
 
     # 4. Thin connector lines
     attachments: list[dict[str, Any]] = []

@@ -232,6 +232,12 @@ def _invoke_capability(
             sources = inputs.get("sources")
             if not isinstance(sources, dict):
                 sources = {k: v for k, v in inputs.items() if k not in ("mode", "params")}
+            else:
+                sources = dict(sources)
+            if mode == "all_equal" and "values" not in sources:
+                list_vals = [v for v in sources.values() if isinstance(v, list)]
+                if len(list_vals) == 1:
+                    sources["values"] = list_vals[0]
             params = inputs.get("params") or {k: v for k, v in inputs.items() if k not in ("mode", "sources")}
             if mode == "detect_valid_conflicts":
                 return detect_valid_conflicts(
@@ -244,17 +250,48 @@ def _invoke_capability(
 
         if cap_id == "cap.numeric_relation":
             vals = dict(inputs.get("values", {}))
+            for key_name in ("a", "b"):
+                if key_name not in vals and key_name in inputs:
+                    vals[key_name] = inputs[key_name]
             op = str(inputs["operator"])
             if op == "le_positive" and "value" in vals and "a" not in vals:
                 vals = {"a": vals["value"], "b": vals["value"]}
+            cfg = dict(inputs.get("params") or {})
+            if op == "relative_tolerance" and "max_rel_diff" not in cfg:
+                for alias in ("max_relative_diff", "tolerance"):
+                    if alias in cfg and cfg[alias] is not None:
+                        cfg["max_rel_diff"] = cfg[alias]
+                        break
+                    if alias in inputs and inputs[alias] is not None:
+                        cfg["max_rel_diff"] = inputs[alias]
+                        break
+                if "max_rel_diff" not in cfg and inputs.get("max_rel_diff") is not None:
+                    cfg["max_rel_diff"] = inputs["max_rel_diff"]
             return cap_fn(
                 values=vals,
                 operator=op,
-                params=inputs.get("params") or {},
+                params=cfg,
                 evidence=evidence,
             )
 
         if cap_id == "cap.unit_convert":
+            raw_val = inputs.get("value")
+            if raw_val is None or (isinstance(raw_val, str) and not raw_val.strip()):
+                return {
+                    "status": "ambiguous",
+                    "reason_code": "unit_convert_value_missing",
+                    "reason": "待换算数值缺失或不可读",
+                    "evidence": evidence,
+                    "capability_ref": cap_ref,
+                }
+            src_u = str(inputs.get("from_unit") or "").strip()
+            dst_u = str(inputs.get("to_unit") or "").strip()
+            if isinstance(raw_val, str) and src_u:
+                cleaned_v = raw_val.strip()
+                if cleaned_v.lower().endswith(src_u.lower()):
+                    cleaned_v = cleaned_v[: len(cleaned_v) - len(src_u)].strip()
+                raw_val = cleaned_v
+
             raw_conv = inputs.get("allowed_conversions") or {}
             norm_conv: dict[tuple[str, str], str] = {}
             if isinstance(raw_conv, dict):
@@ -268,23 +305,23 @@ def _invoke_capability(
                                 norm_conv[(p1.strip(), p2.strip())] = str(v)
                                 break
             converted = cap_fn(
-                value=inputs["value"],
-                from_unit=str(inputs["from_unit"]),
-                to_unit=str(inputs["to_unit"]),
+                value=raw_val,
+                from_unit=src_u,
+                to_unit=dst_u,
                 allowed_conversions=norm_conv,
             )
             if converted is None:
                 return {
                     "status": "reject",
                     "reason_code": "unit_conversion_rejected",
-                    "reason": f"单位换算失败或不在允许换算表中: {inputs.get('from_unit')} -> {inputs.get('to_unit')}",
+                    "reason": f"单位换算失败或不在允许换算表中: {src_u} -> {dst_u}",
                     "evidence": evidence,
                     "capability_ref": cap_ref,
                 }
             return {
                 "status": "pass",
                 "reason_code": "unit_conversion_ok",
-                "reason": f"单位换算成功: {converted} {inputs.get('to_unit')}",
+                "reason": f"单位换算成功: {converted} {dst_u}",
                 "result": str(converted),
                 "evidence": evidence,
                 "capability_ref": cap_ref,
@@ -387,24 +424,37 @@ def execute_check_phase(
         merged_inputs = _resolve_step_refs(merged_inputs, step_results)
 
         step_evidence = list(step_binding.get("evidence_refs", []))
-        # Universal unreadable propagation: occluded/unreadable field -> ambiguous (not missing/reject)
+        is_pair_map = cap_id == "cap.cross_source_match" and str(merged_inputs.get("mode", "")) == "pair_map_exact"
+        # Universal unreadable propagation: occluded/unreadable field -> ambiguous (not missing/reject),
+        # EXCEPT pair_map_exact where confirmed mismatch on readable pairs overrides partial unreadability.
         if bool(step_binding.get("is_unreadable", False)):
-            outcomes.append(
-                {
-                    "status": "ambiguous",
-                    "reason_code": "field_unreadable",
-                    "reason": str(step_binding.get("unreadable_reason") or f"步骤 {step_id} 所需目标字段被遮挡或不可读"),
-                    "evidence": step_evidence,
-                    "capability_ref": cap_ref,
-                    "step_id": step_id,
-                    "source_quote": chk.get("source_quote", ""),
-                }
-            )
-            continue
+            if is_pair_map:
+                p_dict = dict(merged_inputs.get("params") or {})
+                p_dict["has_unreadable"] = True
+                merged_inputs["params"] = p_dict
+            else:
+                outcomes.append(
+                    {
+                        "status": "ambiguous",
+                        "reason_code": "field_unreadable",
+                        "reason": str(step_binding.get("unreadable_reason") or f"步骤 {step_id} 所需目标字段被遮挡或不可读"),
+                        "evidence": step_evidence,
+                        "capability_ref": cap_ref,
+                        "step_id": step_id,
+                        "source_quote": chk.get("source_quote", ""),
+                    }
+                )
+                continue
 
         # Universal mathematical truth for special_conflict: <=1 valid item cannot conflict with itself
         if phase == "special_conflict" and cap_id == "cap.cross_source_match":
             src = merged_inputs.get("sources") if isinstance(merged_inputs.get("sources"), dict) else {}
+            if merged_inputs.get("mode") == "all_equal" and "values" not in src and src:
+                list_vals = [v for v in src.values() if isinstance(v, list)]
+                if len(list_vals) == 1:
+                    src = dict(src)
+                    src["values"] = list_vals[0]
+                    merged_inputs["sources"] = src
             if merged_inputs.get("mode") == "all_equal" and isinstance(src.get("values"), list) and len(src["values"]) <= 1:
                 outcomes.append(
                     {

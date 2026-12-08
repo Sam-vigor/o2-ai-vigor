@@ -230,6 +230,17 @@ def check_withdrawal_boundary(
                 capability_ref=cap_ref,
                 evidence=evidence,
             )
+        if not (isinstance(start_date, str) and normalize_text(start_date)) and (
+            not (isinstance(end_date, str) and normalize_text(end_date))
+            or parse_strict_date(end_date) == issue
+        ):
+            return make_outcome(
+                status="pass",
+                reason_code="withdrawal_boundary_ok",
+                reason=f"审核基准日期 {review.isoformat()} 早于撤回日期 {withdrawal.isoformat()} 且撤回日期不早于签发日期",
+                capability_ref=cap_ref,
+                evidence=evidence,
+            )
 
     return check_date_in_closed_interval(
         target_date=review_date,

@@ -209,9 +209,12 @@ def _build_fact_binder_prompt(
         "严守红线：\n"
         "1. 只做客观事实提取与入参对齐，严禁做日期/数值/型号计算，严禁输出 pass/reject/ambiguous 业务结论！\n"
         "2. 必须严格遵守 expected_input_signature 中规定的每个子键名（例如 all_equal 必须填 sources.values 列表，pair_map_exact 必须填 sources.actual_pairs 与 sources.declared_pairs，same_label_box 必须填 visual_facts.label_box_ids，icon_count_exact 必须填 visual_facts.count）。\n"
-        "3. 严格区分「清晰区域明确缺失」与「被斜纹遮挡/模糊不可读」：若目标字段或矩阵格被遮挡/不可读（如 occlusions 重叠、status='occluded'/'unreadable'、或 matrix_grid.unreadable_cells 非空且影响结果），必须在对应步骤设置 is_unreadable=true（并附带 unreadable_reason），切勿把不可读直接当成缺失！注意：若矩阵中已有明确错配记录，即使同时存在不可读格，仍须在 actual_pairs/declared_pairs 如实填入已知记录，不要掩盖已知错配。\n"
+        "3. 严格区分「清晰区域明确缺失」与「被斜纹遮挡/模糊不可读」：\n"
+        "   - 若目标字段或矩阵格被遮挡/不可读（如 occlusions 重叠、status='occluded'/'unreadable'），且**同一任务的所有补充视图材料**中也均未清晰露出该目标字段，才在对应步骤设置 is_unreadable=true（切勿把不可读直接当成缺失）。\n"
+        "   - 多视图补充优先：若主视图目标字段被遮挡（status='occluded'），但**另一份补充视图材料**中清晰可读该字段，则**不要**把合规检查或跨源比对步骤设成 is_unreadable=true，而是把主/辅视图的相关字段（如材料编号、补充视图读到的型号）如实绑定进步骤入参，交由确定性能力核对！\n"
+        "   - 明确错配优先：若矩阵中已有明确错配记录，即使同时存在不可读格，仍须在 actual_pairs/declared_pairs 如实填入已知记录，并如实保留 is_unreadable=true（系统会在底层先查已知错配再查不可读）。\n"
         "4. 每条 bound_steps[step_id].evidence_refs 必须引用输入 materials 中真实存在的 material_id 和 page_index，以及对应的 bbox（若无局部框则省略 bbox）。\n"
-        "5. 若 sop.clarifications 非空，请在 clarification_facts 中按 trigger_condition 所需字段名填入客观事实，同时为每个 clarification_id 给出布尔键 \"trigger_<clarification_id>\": true|false 表示该缺口触发条件在当前客观事实下是否成立。\n"
+        "5. 若 sop.clarifications 非空，请在 clarification_facts 中按 trigger_condition 所需字段名填入客观事实，同时为每个 clarification_id 给出布尔键 \"trigger_<clarification_id>\"。**仅当该语义缺口在当前客观事实下真正阻断合规判定时才置为 true**（例如若语义缺口仅涉及“因尺寸较小而把字段放上附签”，但当前材料在外包装正面已直接清晰印出该字段、并未依赖该模糊条件时，应置为 false）。\n"
         "仅输出纯 JSON：{\"bound_steps\": {\"<step_id>\": {\"inputs\": {...}, \"is_unreadable\": false, \"unreadable_reason\": null, \"evidence_refs\": [{\"material_id\": str, \"page_index\": int, \"fact\": str, \"bbox\": [x1,y1,x2,y2]}]}}, \"clarification_facts\": {...}}"
     )
     user_msg = json.dumps(

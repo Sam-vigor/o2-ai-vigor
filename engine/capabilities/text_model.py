@@ -77,15 +77,6 @@ def compare_model(
     """Compare actual visible model against declared model."""
     cap_ref = "cap.model_norm@1.0.0"
 
-    if declared is None or not isinstance(declared, str) or not normalize_text(declared):
-        return make_outcome(
-            status="ambiguous",
-            reason_code="declared_model_missing",
-            reason="申报型号缺失或为空，无法执行型号比对",
-            capability_ref=cap_ref,
-            evidence=evidence,
-        )
-
     if actual_unreadable:
         return make_outcome(
             status="ambiguous",
@@ -100,6 +91,15 @@ def compare_model(
             status="reject",
             reason_code="actual_model_missing",
             reason="完整检查范围内未见有效型号字段",
+            capability_ref=cap_ref,
+            evidence=evidence,
+        )
+
+    if declared is None or not isinstance(declared, str) or not normalize_text(declared):
+        return make_outcome(
+            status="ambiguous",
+            reason_code="declared_model_missing",
+            reason="申报型号缺失或为空，无法执行型号比对",
             capability_ref=cap_ref,
             evidence=evidence,
         )
