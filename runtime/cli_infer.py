@@ -211,8 +211,12 @@ def run_infer_cli(
     max_workers: int = 1,
     verify_hashes: bool = True,
     cache_dir: Path | None = None,
+    unit_ids: set[str] | None = None,
 ) -> dict[str, Any]:
-    """Execute full infer pipeline across INPUT_JSONL and write PREDICTIONS_JSONL + .trace.jsonl."""
+    """Execute full infer pipeline across INPUT_JSONL and write PREDICTIONS_JSONL + .trace.jsonl.
+
+    `unit_ids` optionally restricts execution to a subset of audit_unit_id (additive; default = all).
+    """
     in_path = Path(input_path).resolve()
     input_dir = in_path.parent
     out_file = Path(out_path).resolve()
@@ -220,6 +224,8 @@ def run_infer_cli(
 
     runtime_bundle = load_and_verify_build_dir(Path(artifacts_dir), verify_hashes=verify_hashes)
     tasks = contracts.read_rows(in_path, missing_ok=False)
+    if unit_ids is not None:
+        tasks = [t for t in tasks if isinstance(t, dict) and t.get("audit_unit_id") in unit_ids]
     cache = VersionedCache(cache_dir=cache_dir)
 
     if use_deepseek:
