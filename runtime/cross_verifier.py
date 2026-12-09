@@ -1,6 +1,6 @@
 """Module 4 L2: Closed-slot VLM cross-verifier and DeepSeek multimodal client.
 
-Strictly restricted to 5 closed enum slots; NEVER outputs pass/reject/ambiguous
+Strictly restricted to closed enum slots; NEVER outputs pass/reject/ambiguous
 business verdicts. Supports deepseek-flash native multimodal image_url input.
 """
 
@@ -14,6 +14,7 @@ import re
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 from typing import Any
 
 import numpy as np
@@ -53,6 +54,17 @@ CLOSED_SLOTS: dict[str, dict[str, Any]] = {
         "prompt": (
             "你是一个作废标记核对工具。请仅判断当前裁剪框内的标签/文件是否清晰标有“作废”字样或作废印章。"
             "仅输出纯 JSON：{\"verdict\": \"voided_clear\"|\"voided_blurry\"|\"not_voided\"}。"
+        ),
+    },
+    "verify_page_void_mark": {
+        "required_keys": {"verdict", "scope"},
+        "enum_field": "verdict",
+        "enum_values": {"voided_clear", "voided_blurry", "not_voided"},
+        "prompt": (
+            "核实整份材料的作废状态，严格区分整页文件作废与页面内某一张旧标签作废。"
+            "局部旧标签作废不得扩大到整页或其他标签。仅输出JSON："
+            '{"verdict":"voided_clear|voided_blurry|not_voided", '
+            '"scope":"whole_page|local_mark|uncertain"}。'
         ),
     },
     "verify_attachment_relation": {
@@ -200,6 +212,10 @@ class DeepSeekVisionClient:
         temperature: float = 0.0,
         slot_name: str = "text_binder",
     ) -> tuple[str, dict[str, Any]]:
+        if any(isinstance(msg.get("content"), list) and any(
+                isinstance(part, dict) and part.get("type") in {"image_url", "input_image", "image", "file"}
+                for part in msg["content"]) for msg in messages):
+            self.require_vision_model(slot_name)
         body = {
             "model": self.model,
             "messages": messages,
@@ -208,13 +224,27 @@ class DeepSeekVisionClient:
         }
         return self._post(body, slot_name=slot_name)
 
+    def require_vision_model(self, slot_name: str) -> None:
+        if urlsplit(self.base_url).hostname == "api.deepseek.com" and self.model not in {
+            "deepseek-flash", "deepseek-v4-flash", "deepseek-v4-flash-vision-exp",
+        }:
+            raise PerceptionToolError(
+                f"模型 {self.model} 未配置为支持 DeepSeek 图片输入；请为视觉角色配置 deepseek-flash",
+                error_code="ERR_VISION_MODEL_UNSUPPORTED", retryable=False,
+                upstream_ref={"tool_or_slot_name": slot_name, "model": self.model},
+            )
+
     def chat_vision_json(
         self,
         prompt: str,
         image_rgb: np.ndarray,
         temperature: float = 0.0,
         slot_name: str = "vision_slot",
+        additional_images: list[np.ndarray] | None = None,
     ) -> tuple[str, dict[str, Any]]:
+        # Official DeepSeek Pro accepts image blocks but cannot see their pixels.
+        # Fail as a configuration error, never disguise this as business ambiguity.
+        self.require_vision_model(slot_name)
         b64 = _encode_rgb_to_png_base64(image_rgb)
         body = {
             "model": self.model,
@@ -230,6 +260,11 @@ class DeepSeekVisionClient:
             "temperature": temperature,
             "response_format": {"type": "json_object"},
         }
+        for detail in additional_images or []:
+            encoded = _encode_rgb_to_png_base64(detail)
+            body["messages"][0]["content"].append(
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded}"}}
+            )
         return self._post(body, slot_name=slot_name)
 
 
@@ -243,6 +278,8 @@ def _validate_slot_response(slot_name: str, parsed: dict[str, Any]) -> None:
         raise ValueError(
             f"槽位 {slot_name}.{spec['enum_field']} 越出允许枚举 {sorted(spec['enum_values'])}: {enum_val!r}"
         )
+    if slot_name == "verify_page_void_mark" and parsed.get("scope") not in {"whole_page", "local_mark", "uncertain"}:
+        raise ValueError("页面作废核验缺少合法作用范围")
 
 
 def run_closed_verification_slot(
@@ -262,6 +299,8 @@ def run_closed_verification_slot(
             upstream_ref={"tool_or_slot_name": slot_name},
         )
 
+    if image is None and slot_name != "verify_semantic_clause":
+        raise PerceptionToolError("视觉核验缺少图片，禁止退化为只读文字推测", error_code="ERR_VISION_IMAGE_MISSING", retryable=False)
     spec = CLOSED_SLOTS[slot_name]
     prompt_parts = [spec["prompt"]]
     if extra_context:

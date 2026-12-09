@@ -107,8 +107,9 @@ def _get_or_build_pool(
     input_dir: Path,
 ) -> tuple[Any, dict[str, Any]]:
     key = f"{target['material_id']}#{target['page_index']}"
-    if key in pool_cache:
-        return pool_cache[key]
+    cache_key = f"{unit_ctx['raw_task']['audit_unit_id']}:{key}"
+    if cache_key in pool_cache:
+        return pool_cache[cache_key]
     mat = _resolve_material(unit_ctx["raw_task"], target["material_id"], target["page_index"], input_dir)
     image = load_material_image(Path(mat["abs_path"]), mat["media_type"], mat["page_index"], mat["material_id"])
     # Reuse infer's VisualToolOutput when it covers all tools we need; otherwise run full toolbox once.
@@ -118,7 +119,7 @@ def _get_or_build_pool(
     elif vo.get("matrix_grid") is None and not vo.get("occlusions"):
         vo = run_visual_toolbox(mat, requested_tools=set(ANNOTATE_VISION_TOOLS))
     pool = build_som_candidate_pool(image, vo, mat["material_id"], mat["page_index"])
-    pool_cache[key] = (image, pool)
+    pool_cache[cache_key] = (image, pool)
     return image, pool
 
 
@@ -129,6 +130,7 @@ def run_annotate_cli(
     out_path: Path,
     *,
     vlm_client: Any | None = None,
+    binder_client: Any | None = None,
     use_deepseek: bool = True,
     verify_hashes: bool = True,
     cache_dir: Path | None = None,
@@ -160,8 +162,8 @@ def run_annotate_cli(
         input_dir,
         Path(artifacts_dir),
         vlm_client=vlm_client,
-        binder_client=vlm_client,
-        use_deepseek=False,
+        binder_client=binder_client if binder_client is not None else (vlm_client if not use_deepseek else None),
+        use_deepseek=use_deepseek,
         verify_hashes=verify_hashes,
         cache_dir=cache_dir,
         infer_runner=infer_runner,

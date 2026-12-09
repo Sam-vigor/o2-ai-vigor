@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-c191ecb934ce",
+  "model_calls": 0,
+  "operation": "reused_unchanged",
+  "original_compile_trace": {
+    "artifact_sha256": "633325cba42c9b2fcbc8b1dc60025d8990aa42520530505e50dc01a1b55056bb",
+    "build_seconds": 0.016,
+    "original_compile_seconds": 23.031,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 23031.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\n  \"source_quotes\": [\n    \"包装容量与 declared_capacity_ml 须一致\",\n    \"允许 1 L 等于 1000 mL 的换算\",\n    \"不允许其他单位或额外误差\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"r037_package_capacity\",\n        \"target_roles\": [\n          \"package_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"package_capacity_value\",\n          \"package_capacity_unit\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留包装容量数值与单位所在材料的 material_id、page_index、fact 及可选 bbox\",\n      \"保留转换后的容量数值及与 declared_capacity_ml 比较所依据的申报字段值\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\n      \"容量单位文本按原文识别，不自行扩展未授权的单位换算\"\n    ],\n    \"params\": {\n      \"capacity_reference_unit\": \"mL\",\n      \"allowed_capacity_conversions\": {\n        \"L->mL\": \"1000\",\n        \"mL->mL\": \"1\"\n      }\n    },\n    \"checks\": [\n      {\n        \"step_id\": \"capacity_unit_convert\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.unit_convert\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"value\": \"$facts.package_capacity_value\",\n          \"from_unit\": \"$facts.package_capacity_unit\",\n          \"to_unit\": \"$params.capacity_reference_unit\",\n          \"allowed_conversions\": \"$params.allowed_capacity_conversions\"\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"允许 1 L 等于 1000 mL 的换算，不允许其他单位或额外误差。\"\n      },\n      {\n        \"step_id\": \"capacity_exact_equal\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.numeric_relation\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"operator\": \"exact_equal\",\n          \"values\": {\n            \"a\": \"$step.capacity_unit_convert.result\",\n            \"b\": \"$metadata.declared_capacity_ml\"\n          },\n          \"params\": {}\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"包装容量与 declared_capacity_ml 须一致\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
+          "usage": {
+            "completion_tokens": 4315,
+            "completion_tokens_details": {
+              "reasoning_tokens": 3536
+            },
+            "prompt_cache_hit_tokens": 8827,
+            "prompt_cache_miss_tokens": 134,
+            "prompt_tokens": 8961,
+            "prompt_tokens_details": {
+              "cached_tokens": 8827
+            },
+            "total_tokens": 13276
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 23.031,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R037",
+      "rule_version": "3.0",
+      "source_sha256": "fa3ad76900e5e8de8361cad35a974cfed1ffe007e2037a3bf45c8c069cf1243a"
+    },
+    "reuse_seconds": 0.016,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R037",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-c191ecb934ce",
+  "rule_key": "R037@3.0",
+  "sop_changed": false
+}

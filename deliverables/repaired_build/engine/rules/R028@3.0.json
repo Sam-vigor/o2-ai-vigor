@@ -1,0 +1,274 @@
+{
+  "artifact": {
+    "dependencies": [
+      {
+        "cap_id": "cap.applicability_eval",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.evidence_builder",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.text_norm",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "version": "1.0.0"
+      }
+    ],
+    "source_hash": "6dea6288f0d3a41da20a0a782e9c78653e3c2e6717558298fade224f59e0eefc",
+    "version": "v1.0.0-4ffdcda135b5"
+  },
+  "build_policy": {
+    "atomic_capabilities": [
+      "cap.applicability_eval@1.0.0",
+      "cap.evidence_builder@1.0.0",
+      "cap.text_norm@1.0.0"
+    ],
+    "data_requirements": [
+      "package_photos",
+      "declared_metadata"
+    ],
+    "evaluation_plugins": [
+      "conclusion_quality",
+      "evidence_grounding"
+    ],
+    "labeling_plan": {
+      "bbox_format": "normalized_xyxy",
+      "iou_threshold": 0.5,
+      "normalization": "unicode_nfkc_strip",
+      "unreadable_value_policy": "must_be_null",
+      "value_type": "string_or_null"
+    },
+    "model_and_tool_config": {
+      "deterministic_capabilities_first": true,
+      "model": "deepseek-v4-pro",
+      "provider": "deepseek",
+      "roles": {
+        "annotate": "deepseek-flash",
+        "binder": "deepseek-flash",
+        "build": "deepseek-flash",
+        "build_fallback": "deepseek-v4-pro",
+        "eval_vlm": "deepseek-flash",
+        "iterate": "deepseek-v4-pro",
+        "vlm": "deepseek-flash"
+      },
+      "temperature": 0.0
+    },
+    "promotion_conditions": [
+      "保护集新增联合错误为0",
+      "反馈集联合准确率不下降",
+      "无新增error/invalid/missing",
+      "四份对照输出均无missing/invalid"
+    ],
+    "quality_gates": {
+      "control_pairs_complete": true,
+      "new_execution_errors": 0,
+      "regression_new_errors": 0,
+      "repair_accuracy_non_decreasing": true
+    },
+    "resource_budget": {
+      "clock": "monotonic",
+      "pricing_version": "unpriced_self_report_diagnostic_only",
+      "unknown_cost_policy": "null_not_zero"
+    },
+    "reuse_decisions": [
+      {
+        "capability": "cap.applicability_eval@1.0.0",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"has_yellow_dot\", \"op\": \"eq\", \"value\": true}, \"metadata\": \"$facts.r028_package_mark_area_dots\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "expr": {
+            "field": "has_yellow_dot",
+            "op": "eq",
+            "value": true
+          },
+          "metadata": "$facts.r028_package_mark_area_dots"
+        }
+      },
+      {
+        "capability": "cap.evidence_builder@1.0.0",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "rationale": "复用版本化确定性能力 cap.evidence_builder@1.0.0（类别: evidence，构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.text_norm@1.0.0",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "rationale": "复用版本化确定性能力 cap.text_norm@1.0.0（类别: text，执行 Unicode NFKC 归一化并去除首尾空白，保留内部大小写、空格与标点），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      }
+    ],
+    "rollback_conditions": [
+      "候选未通过保护集回归门槛",
+      "检测到产物哈希或版本绑定不一致",
+      "人工或流程触发回滚至指定基线版本哈希"
+    ]
+  },
+  "rule_id": "R028",
+  "rule_version": "3.0",
+  "sop": {
+    "applicability": {
+      "children": [
+        {
+          "field": "scenario.declared_color_version",
+          "op": "eq",
+          "value": "蓝版"
+        },
+        {
+          "field": "scenario.declared_color_version",
+          "op": "eq",
+          "value": "黄版"
+        }
+      ],
+      "op": "OR"
+    },
+    "checks": [
+      {
+        "args": {
+          "expr": {
+            "field": "image_color_mode",
+            "op": "ne",
+            "value": "grayscale"
+          },
+          "metadata": "$facts.r028_package_photo_color_mode"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "ambiguous",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "黑白照片无法判断颜色时判为 ambiguous",
+        "step_id": "s01_applicability_eval"
+      },
+      {
+        "args": {
+          "expr": {
+            "field": "has_blue_dot",
+            "op": "eq",
+            "value": true
+          },
+          "metadata": "$facts.r028_package_mark_area_dots"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "condition": {
+          "children": [
+            {
+              "field": "image_color_mode",
+              "op": "ne",
+              "value": "grayscale"
+            },
+            {
+              "field": "scenario.declared_color_version",
+              "op": "eq",
+              "value": "蓝版"
+            }
+          ],
+          "op": "AND"
+        },
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "声明“蓝版”的包装标识区须包含蓝色圆点",
+        "step_id": "s02_applicability_eval"
+      },
+      {
+        "args": {
+          "expr": {
+            "field": "has_yellow_dot",
+            "op": "eq",
+            "value": true
+          },
+          "metadata": "$facts.r028_package_mark_area_dots"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "condition": {
+          "children": [
+            {
+              "field": "image_color_mode",
+              "op": "ne",
+              "value": "grayscale"
+            },
+            {
+              "field": "scenario.declared_color_version",
+              "op": "eq",
+              "value": "黄版"
+            }
+          ],
+          "op": "AND"
+        },
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "声明“黄版”须包含黄色圆点",
+        "step_id": "s03_applicability_eval"
+      }
+    ],
+    "clarifications": [],
+    "decision_order": [
+      "applicability",
+      "special_conflict_or_clarification",
+      "proven_non_compliance_reject",
+      "decisive_unknown_ambiguous",
+      "all_passed_pass"
+    ],
+    "evidence_requirements": [
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
+    ],
+    "facts_to_check": [
+      {
+        "fact_id": "f01",
+        "fields": [
+          "has_blue_dot",
+          "has_yellow_dot"
+        ],
+        "group_by_label_box": true,
+        "target_roles": [
+          "package_photos"
+        ],
+        "visual_checks": [
+          "在包装标识区内检查蓝色圆点或黄色圆点是否存在"
+        ]
+      },
+      {
+        "fact_id": "f02",
+        "fields": [
+          "image_color_mode"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "package_photos"
+        ],
+        "visual_checks": [
+          "判断照片是否黑白/灰度且颜色不可辨"
+        ]
+      }
+    ],
+    "label_conditions": {
+      "ambiguous": [
+        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+      ],
+      "pass": [
+        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+      ],
+      "reject": [
+        "无优先冲突/缺口且任一 compliance check 明确不满足"
+      ]
+    },
+    "normalization": [
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
+    ],
+    "params": {}
+  },
+  "source_quotes": [
+    "声明“蓝版”的包装标识区须包含蓝色圆点",
+    "声明“黄版”须包含黄色圆点",
+    "黑白照片无法判断颜色时判为 ambiguous"
+  ]
+}

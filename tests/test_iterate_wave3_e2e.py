@@ -185,6 +185,10 @@ class TestIterateWave3E2E(unittest.TestCase):
             bcs = json.loads((cand / "badcases.json").read_text(encoding="utf-8"))
             self.assertEqual(len(bcs), 2)
             self.assertTrue(all("template_only" not in bc for bc in bcs))
+            evidence = cand / "iteration_evidence" / "baseline_predictions.jsonl"
+            self.assertTrue(evidence.is_file())
+            self.assertEqual(path_digest(evidence), rep.summary["baseline_prediction_snapshot"]["sha256"])
+            self.assertEqual(rep.summary["candidate_artifact_sha256_scope"], "engine_directory")
             # Baseline SHA256 untouched
             self.assertEqual(path_digest(BUILD_DIR), self.base_sha)
 

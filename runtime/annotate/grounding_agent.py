@@ -153,6 +153,9 @@ def ground_target_with_som(
         try:
             obj = _parse_json_lenient(raw_content)
             _validate_grounding_json(obj)
+            known_ids = {c["cid"] for c in som_pool.get("candidates", [])}
+            if any(cid not in known_ids for cid in obj["selected_cids"]):
+                raise ValueError("selected_cids 含候选池不存在的编号，禁止静默丢弃部分选框")
             parsed = obj
             break
         except Exception as exc:
@@ -221,9 +224,13 @@ def ground_target_with_som(
                     pass  # Keep full line with field prefix if crop verifier dropped prefix
                 else:
                     raw_value = verified_txt
-        except PerceptionToolError:
-            # Do not fail grounding if secondary confusable check hiccups
-            char_verify_log = {"skipped_due_to_error": True}
+        except PerceptionToolError as exc:
+            # A failed verification cannot certify the original doubtful reading.
+            raise PerceptionToolError(
+                "标注字符复核失败，未将未核验旧值作为成功结果输出",
+                error_code=exc.error_code, retryable=exc.retryable,
+                stage="annotate.character_verification", upstream_ref=exc.to_envelope(),
+            ) from exc
 
     if visual_readability == "unreadable":
         raw_value = None
@@ -239,6 +246,7 @@ def ground_target_with_som(
         "visual_readability": visual_readability,
         "target_kind": target_kind,
         "vlm_trace": {
+            "model": getattr(vlm_client, "model", "injected_client"),
             "bbox_source": bbox_source,
             "usage": usage,
             "char_verify": char_verify_log,

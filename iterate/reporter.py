@@ -60,6 +60,8 @@ def build_iteration_report(
         "baseline_repair_summary": baseline_summary,
         "local_regression": regression_result.to_dict() if regression_result is not None else None,
         "engine_artifact_sha256": engine_sha256,
+        "candidate_artifact_sha256_scope": "engine_directory",
+        "release_root_sha256_location": "external_version_registry",
     }
 
     return IterationReport(

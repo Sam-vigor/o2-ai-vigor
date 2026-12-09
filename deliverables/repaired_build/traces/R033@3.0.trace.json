@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-36f16c933b6b",
+  "model_calls": 0,
+  "operation": "reused_unchanged",
+  "original_compile_trace": {
+    "artifact_sha256": "99bad5c2dec1713c55605c9f499a70261d4ccd837caa62066142905c3924bb0b",
+    "build_seconds": 0.016,
+    "original_compile_seconds": 17.734,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 17734.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\"source_quotes\":[\"组装说明须按顺序标明“1 连接底座”“2 固定主体”“3 检查连接”。\",\"步骤缺失、重复编号或次序颠倒不符合。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"assembly_instruction_texts\",\"target_roles\":[\"instruction_photos\"],\"group_by_label_box\":false,\"fields\":[\"assembly_instruction_texts\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留组装说明图片的 material_id、page_index、识别文本及可选 bbox\",\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白（保留内部文字、标点和大小写）\"],\"params\":{\"required_steps\":[\"1 连接底座\",\"2 固定主体\",\"3 检查连接\"],\"ordered_steps\":[\"1 连接底座\",\"2 固定主体\",\"3 检查连接\"],\"allow_line_break\":true,\"case_sensitive\":true},\"checks\":[{\"step_id\":\"check_assembly_step_order\",\"phase\":\"compliance\",\"cap_id\":\"cap.fixed_phrase\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"texts\":\"$facts.assembly_instruction_texts\",\"required\":\"$params.required_steps\",\"ordered_steps\":\"$params.ordered_steps\",\"allow_line_break\":\"$params.allow_line_break\",\"case_sensitive\":\"$params.case_sensitive\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"组装说明须按顺序标明“1 连接底座”“2 固定主体”“3 检查连接”。步骤缺失、重复编号或次序颠倒不符合。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+          "usage": {
+            "completion_tokens": 3388,
+            "completion_tokens_details": {
+              "reasoning_tokens": 2886
+            },
+            "prompt_cache_hit_tokens": 8704,
+            "prompt_cache_miss_tokens": 255,
+            "prompt_tokens": 8959,
+            "prompt_tokens_details": {
+              "cached_tokens": 8704
+            },
+            "total_tokens": 12347
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 17.734,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R033",
+      "rule_version": "3.0",
+      "source_sha256": "dc9812f6200cd0d92370b19e002ec12d29869779e224f69414630ce96a8bb3e5"
+    },
+    "reuse_seconds": 0.016,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R033",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-36f16c933b6b",
+  "rule_key": "R033@3.0",
+  "sop_changed": false
+}

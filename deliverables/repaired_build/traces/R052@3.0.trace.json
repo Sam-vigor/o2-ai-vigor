@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-4badfaed7640",
+  "model_calls": 0,
+  "operation": "capability_code_refresh",
+  "original_compile_trace": {
+    "artifact_sha256": "cd8f9ddd0b4e2fe76828c9e4cd2fcb16ed49359cade020a3a106c98e024fa008",
+    "build_seconds": 0.015,
+    "original_compile_seconds": 39.218,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 39218.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\"source_quotes\":[\"证明文件每个型号对应一个规格。\",\"declared_model 对应规格须等于包装规格，不得借用同文件另一型号的规格。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"certificate_model_spec_mapping\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"certificate_model_spec_pairs\",\"certificate_model_for_declared_spec\",\"certificate_model_for_declared_spec_unreadable\",\"declared_model_spec\"],\"visual_checks\":[]},{\"fact_id\":\"package_specification\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"package_specification\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"证明文件需保留型号与规格对应关系的可见证据\",\"包装规格需保留包装相关材料中的可见证据\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"型号字段按 cap.model_norm@1.0.0 归一化（忽略拉丁字母大小写、半角空格和半角连字符，不将 O/0、I/1 视为等价）\"],\"params\":{\"reject_wildcard\":true},\"checks\":[{\"step_id\":\"verify_certificate_row_model_is_declared_model\",\"phase\":\"compliance\",\"cap_id\":\"cap.model_norm\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"actual\":\"$facts.certificate_model_for_declared_spec\",\"declared\":\"$metadata.declared_model\",\"reject_wildcard\":\"$params.reject_wildcard\",\"actual_unreadable\":\"$facts.certificate_model_for_declared_spec_unreadable\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"不得借用同文件另一型号的规格。\"},{\"step_id\":\"verify_declared_model_spec_equals_package_spec\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"all_equal\",\"sources\":{\"declared_model_spec\":\"$facts.declared_model_spec\",\"package_specification\":\"$facts.package_specification\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"declared_model 对应规格须等于包装规格，不得借用同文件另一型号的规格。\"},{\"step_id\":\"verify_each_certificate_model_has_single_spec\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"detect_valid_conflicts\",\"sources\":{\"certificate_model_spec_pairs\":\"$facts.certificate_model_spec_pairs\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"证明文件每个型号对应一个规格。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+          "usage": {
+            "completion_tokens": 8678,
+            "completion_tokens_details": {
+              "reasoning_tokens": 7884
+            },
+            "prompt_cache_hit_tokens": 8831,
+            "prompt_cache_miss_tokens": 134,
+            "prompt_tokens": 8965,
+            "prompt_tokens_details": {
+              "cached_tokens": 8831
+            },
+            "total_tokens": 17643
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 39.218,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R052",
+      "rule_version": "3.0",
+      "source_sha256": "720d02c3e3a1615373635b889479288413b5f92c1b91fbdbf66735e72c6a4558"
+    },
+    "reuse_seconds": 0.015,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R052",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-6513fb74b3ca",
+  "rule_key": "R052@3.0",
+  "sop_changed": false
+}

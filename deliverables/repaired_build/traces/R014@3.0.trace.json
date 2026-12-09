@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-d9df08fc7829",
+  "model_calls": 0,
+  "operation": "reused_unchanged",
+  "original_compile_trace": {
+    "artifact_sha256": "696f69f5b2f4935fc9847af123974d1e296f945464d8671e7231f6ff5c942d2b",
+    "build_seconds": 0.0,
+    "original_compile_seconds": 11.859,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 11844.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\"source_quotes\":[\"包装“批次号”须为真实公历日期 YYYYMMDD、一个半角连字符、3 位数字流水号。\",\"非法日期或字段结构错误判为 reject。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"batch_number\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"batch_number\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"batch_pattern\":\"^[0-9]{8}-[0-9]{3}$\",\"require_exact_case\":true},\"checks\":[{\"step_id\":\"check_batch_number_format\",\"phase\":\"compliance\",\"cap_id\":\"cap.pattern_format\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"raw\":\"$facts.batch_number\",\"pattern\":\"$params.batch_pattern\",\"require_exact_case\":\"$params.require_exact_case\",\"date_prefix_fmt\":\"%Y%m%d\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装“批次号”须为真实公历日期 YYYYMMDD、一个半角连字符、3 位数字流水号。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+          "usage": {
+            "completion_tokens": 1612,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1184
+            },
+            "prompt_cache_hit_tokens": 8830,
+            "prompt_cache_miss_tokens": 134,
+            "prompt_tokens": 8964,
+            "prompt_tokens_details": {
+              "cached_tokens": 8830
+            },
+            "total_tokens": 10576
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 11.859,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R014",
+      "rule_version": "3.0",
+      "source_sha256": "855d5d555d213e9914f4d9bcfd7eed0930f40ea87d06bc64a49ca17119fc2399"
+    },
+    "reuse_seconds": 0.0,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R014",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-d9df08fc7829",
+  "rule_key": "R014@3.0",
+  "sop_changed": false
+}

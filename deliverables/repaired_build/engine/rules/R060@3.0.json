@@ -1,0 +1,246 @@
+{
+  "artifact": {
+    "dependencies": [
+      {
+        "cap_id": "cap.applicability_eval",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.evidence_builder",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.text_norm",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "version": "1.0.0"
+      }
+    ],
+    "source_hash": "c530c4fe516628b1c3f772d28b472d27e47e0c8aa653c72518c552c430f4f30d",
+    "version": "v1.0.0-b863c6d43ed6"
+  },
+  "build_policy": {
+    "atomic_capabilities": [
+      "cap.applicability_eval@1.0.0",
+      "cap.evidence_builder@1.0.0",
+      "cap.text_norm@1.0.0"
+    ],
+    "data_requirements": [
+      "product_photos",
+      "package_photos",
+      "tag_photos",
+      "declared_metadata"
+    ],
+    "evaluation_plugins": [
+      "conclusion_quality",
+      "evidence_grounding"
+    ],
+    "labeling_plan": {
+      "bbox_format": "normalized_xyxy",
+      "iou_threshold": 0.5,
+      "normalization": "unicode_nfkc_strip",
+      "unreadable_value_policy": "must_be_null",
+      "value_type": "string_or_null"
+    },
+    "model_and_tool_config": {
+      "deterministic_capabilities_first": true,
+      "model": "deepseek-v4-pro",
+      "provider": "deepseek",
+      "roles": {
+        "annotate": "deepseek-flash",
+        "binder": "deepseek-flash",
+        "build": "deepseek-flash",
+        "build_fallback": "deepseek-v4-pro",
+        "eval_vlm": "deepseek-flash",
+        "iterate": "deepseek-v4-pro",
+        "vlm": "deepseek-flash"
+      },
+      "temperature": 0.0
+    },
+    "promotion_conditions": [
+      "保护集新增联合错误为0",
+      "反馈集联合准确率不下降",
+      "无新增error/invalid/missing",
+      "四份对照输出均无missing/invalid"
+    ],
+    "quality_gates": {
+      "control_pairs_complete": true,
+      "new_execution_errors": 0,
+      "regression_new_errors": 0,
+      "repair_accuracy_non_decreasing": true
+    },
+    "resource_budget": {
+      "clock": "monotonic",
+      "pricing_version": "unpriced_self_report_diagnostic_only",
+      "unknown_cost_policy": "null_not_zero"
+    },
+    "reuse_decisions": [
+      {
+        "capability": "cap.applicability_eval@1.0.0",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"model_on_outer_package\", \"op\": \"eq\", \"value\": true}, \"metadata\": \"$facts.R060_model_placement\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "expr": {
+            "field": "model_on_outer_package",
+            "op": "eq",
+            "value": true
+          },
+          "metadata": "$facts.R060_model_placement"
+        }
+      },
+      {
+        "capability": "cap.evidence_builder@1.0.0",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "rationale": "复用版本化确定性能力 cap.evidence_builder@1.0.0（类别: evidence，构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.text_norm@1.0.0",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "rationale": "复用版本化确定性能力 cap.text_norm@1.0.0（类别: text，执行 Unicode NFKC 归一化并去除首尾空白，保留内部大小写、空格与标点），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      }
+    ],
+    "rollback_conditions": [
+      "候选未通过保护集回归门槛",
+      "检测到产物哈希或版本绑定不一致",
+      "人工或流程触发回滚至指定基线版本哈希"
+    ]
+  },
+  "rule_id": "R060",
+  "rule_version": "3.0",
+  "sop": {
+    "applicability": {
+      "field": "scenario.is_practice_box",
+      "op": "eq",
+      "value": true
+    },
+    "checks": [
+      {
+        "args": {
+          "expr": {
+            "children": [
+              {
+                "field": "model_on_attached_tag",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "field": "model_on_outer_package",
+                "op": "eq",
+                "value": true
+              }
+            ],
+            "op": "OR"
+          },
+          "metadata": "$facts.R060_model_placement"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "较小的练习盒可以把型号放在附签上，其他练习盒须把型号放在外包装。",
+        "step_id": "s01_applicability_eval"
+      },
+      {
+        "args": {
+          "expr": {
+            "field": "model_on_outer_package",
+            "op": "eq",
+            "value": true
+          },
+          "metadata": "$facts.R060_model_placement"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "ambiguous",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "其他练习盒须把型号放在外包装。",
+        "step_id": "s02_applicability_eval"
+      }
+    ],
+    "clarifications": [
+      {
+        "clarification_id": "clar_01_undefined_threshold",
+        "gap_type": "undefined_threshold",
+        "message": "规则未定义“较小”的尺寸范围或判别方法；练习盒使用附签承载型号时，无法确定其是否属于可放在附签上的较小练习盒。",
+        "non_gap_fallback": "continue_checks",
+        "reason_code": "R060_UNDEFINED_SMALL_PRACTICE_BOX_SIZE",
+        "result_label": "ambiguous",
+        "source_quotes": [
+          "较小的练习盒可以把型号放在附签上，其他练习盒须把型号放在外包装。",
+          "本规则及任务附件未定义“较小”的尺寸范围或判别方法。"
+        ],
+        "trigger_condition": {
+          "children": [
+            {
+              "field": "scenario.is_practice_box",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "field": "scenario.uses_tag",
+              "op": "eq",
+              "value": true
+            }
+          ],
+          "op": "AND"
+        }
+      }
+    ],
+    "decision_order": [
+      "applicability",
+      "special_conflict_or_clarification",
+      "proven_non_compliance_reject",
+      "decisive_unknown_ambiguous",
+      "all_passed_pass"
+    ],
+    "evidence_requirements": [
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
+      "分别记录型号是否出现在外包装与附签上；不可读时记录不可读原因，不得编造坐标"
+    ],
+    "facts_to_check": [
+      {
+        "fact_id": "f01",
+        "fields": [
+          "model_on_attached_tag",
+          "model_on_outer_package",
+          "model_text",
+          "model_text_readable"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "package_photos",
+          "tag_photos"
+        ],
+        "visual_checks": []
+      }
+    ],
+    "label_conditions": {
+      "ambiguous": [
+        "适用条件未知，或命中 R060 未定义“较小”的澄清项，或型号放置/可读性关键证据未知"
+      ],
+      "pass": [
+        "适用且全部 checks 通过，或明确不适用（scenario.is_practice_box 为 false）"
+      ],
+      "reject": [
+        "无优先澄清/冲突且 R060_model_present_on_allowed_carrier 明确不满足"
+      ]
+    },
+    "normalization": [
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
+      "型号文本比较遵循总则：忽略拉丁字母大小写、半角空格和半角连字符，不将 O/0、I/1 视为等价"
+    ],
+    "params": {}
+  },
+  "source_quotes": [
+    "较小的练习盒可以把型号放在附签上，其他练习盒须把型号放在外包装。",
+    "本规则及任务附件未定义“较小”的尺寸范围或判别方法。"
+  ]
+}

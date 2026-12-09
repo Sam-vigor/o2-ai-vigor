@@ -29,6 +29,7 @@ from runtime.guard_and_io import (
 from runtime.loader import load_and_verify_build_dir, validate_and_resolve_task
 from runtime.perception import extract_facts_for_task
 from runtime.preflight import run_metadata_preflight
+from runtime.provenance import execution_provenance
 from runtime.sop_executor import execute_rule_sop
 
 
@@ -56,13 +57,14 @@ def _process_one_task(
     fact_graph: dict[str, Any] | None = None
     visual_outputs: list[dict[str, Any]] = []
     verdict: dict[str, Any] | None = None
+    runtime_provenance = execution_provenance(vlm_client, binder_client)
 
     for attempt in range(2):
         try:
             task_ctx = validate_and_resolve_task(raw_task, input_dir, runtime_bundle)
             artifact_version = task_ctx["artifact_version"]
             artifact_sha256 = task_ctx["artifact_sha256"]
-            cache_key = task_ctx["cache_key"]
+            cache_key = task_ctx["cache_key"] + ":" + runtime_provenance["cache_namespace"]
             cap_resolver = runtime_bundle["capability_resolver"]
 
             cached = cache.get(cache_key)
@@ -79,8 +81,11 @@ def _process_one_task(
                     "artifact_version": artifact_version,
                     "artifact_sha256": artifact_sha256,
                     "cache_hit": True,
+                    "runtime_provenance": runtime_provenance,
                     "latency_ms": pred_row["latency_ms"],
                     "verdict": cached.get("verdict"),
+                    "fact_graph": cached.get("fact_graph"),
+                    "visual_outputs": cached.get("visual_outputs", []),
                     "error_envelope": None,
                 }
                 return pred_row, trace_rec
@@ -133,7 +138,8 @@ def _process_one_task(
 
             # Module 7: contracts.py exit gate + bounded self-repair
             pred_row = validate_and_repair_prediction(pred_row, raw_task, artifact_version, fact_graph)
-            cache.set(cache_key, {"prediction": pred_row, "verdict": verdict, "fact_graph": fact_graph})
+            cache.set(cache_key, {"prediction": pred_row, "verdict": verdict, "fact_graph": fact_graph,
+                                  "visual_outputs": visual_outputs})
 
             trace_rec = {
                 "trace_id": trace_id,
@@ -144,6 +150,7 @@ def _process_one_task(
                 "cache_hit": False,
                 "latency_ms": latency_ms,
                 "visual_outputs": visual_outputs,
+                "runtime_provenance": runtime_provenance,
                 "fact_graph": fact_graph,
                 "verdict": verdict,
                 "error_envelope": None,

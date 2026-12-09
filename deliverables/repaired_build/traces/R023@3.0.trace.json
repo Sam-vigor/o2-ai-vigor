@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-37d857484e02",
+  "model_calls": 0,
+  "operation": "reused_unchanged",
+  "original_compile_trace": {
+    "artifact_sha256": "21a72a7c8238c91f033f86bd842ab6f112370dc6f7a5259afb444221a66ab8a5",
+    "build_seconds": 0.015,
+    "original_compile_seconds": 33.25,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 33250.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\"source_quotes\":[\"标签同时承载型号和材料编号时，两字段都不得被任务标明的开封切线穿过。\",\"切线只穿过空白边缘可接受。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"label_cut_line_check\",\"target_roles\":[\"tag_photos\",\"package_photos\",\"product_photos\"],\"group_by_label_box\":true,\"fields\":[\"label_has_model\",\"label_has_material_number\",\"model_field_bbox\",\"material_number_field_bbox\",\"label_bbox\",\"blank_edge_regions\"],\"visual_checks\":[\"cap.spatial_visual@1.0.0: no_cut_line_cross 检查任务标明的开封切线是否穿过型号字段框或材料编号字段框；仅穿过空白边缘时放行\"]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"同一标签内的型号字段、材料编号字段、标签边框和开封切线应使用同一标签框事实进行空间核验\",\"切线仅穿过空白边缘的证据需保留标签空白区域与切线坐标关系\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"target_fields\":[\"model\",\"material_number\"],\"require_both_fields\":true,\"allow_blank_edge_cross\":true},\"checks\":[{\"step_id\":\"check_no_cut_line_cross_fields\",\"phase\":\"compliance\",\"cap_id\":\"cap.spatial_visual\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"no_cut_line_cross\",\"visual_facts\":\"$facts.label_cut_line_check\",\"params\":{\"target_fields\":\"$params.target_fields\",\"opening_cut_lines\":\"$metadata.opening_cut_lines\",\"require_both_fields\":\"$params.require_both_fields\",\"allow_blank_edge_cross\":\"$params.allow_blank_edge_cross\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"标签同时承载型号和材料编号时，两字段都不得被任务标明的开封切线穿过。切线只穿过空白边缘可接受。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或标签未同时承载型号和材料编号而不触发本规则要求\"],\"reject\":[\"标签同时承载型号和材料编号，且任务标明的开封切线明确穿过型号字段或材料编号字段\"],\"ambiguous\":[\"标签是否同时承载型号和材料编号无法确认，或字段框、开封切线位置等关键证据不可读\"]},\"clarifications\":[]}}",
+          "usage": {
+            "completion_tokens": 6633,
+            "completion_tokens_details": {
+              "reasoning_tokens": 6032
+            },
+            "prompt_cache_hit_tokens": 8832,
+            "prompt_cache_miss_tokens": 138,
+            "prompt_tokens": 8970,
+            "prompt_tokens_details": {
+              "cached_tokens": 8832
+            },
+            "total_tokens": 15603
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 33.25,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R023",
+      "rule_version": "3.0",
+      "source_sha256": "5f976c6903c66a5e1cac467b8c6deae90ef4ed7b060584677d221583c4b9150c"
+    },
+    "reuse_seconds": 0.015,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R023",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-37d857484e02",
+  "rule_key": "R023@3.0",
+  "sop_changed": false
+}

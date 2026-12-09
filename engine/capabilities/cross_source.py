@@ -146,30 +146,29 @@ def check_cross_source_consistency(
     if mode == "pair_map_exact":
         has_unreadable = bool(cfg.get("has_unreadable", False))
 
-        def _coerce_pair_map(raw: Any) -> dict[str, Any] | None:
-            if isinstance(raw, dict):
-                return raw
-            if isinstance(raw, list):
-                out_map: dict[str, Any] = {}
-                for item in raw:
-                    if not isinstance(item, dict):
-                        continue
-                    cid = (
-                        item.get("component_id")
-                        or item.get("id")
-                        or item.get("key")
-                        or item.get("component")
-                    )
-                    val = (
-                        item.get("model")
-                        or item.get("declared_model")
-                        or item.get("value")
-                        or item.get("code")
-                    )
-                    if cid is not None and str(cid).strip():
-                        out_map[str(cid).strip()] = val
-                return out_map if out_map else None
-            return None
+        def _pair_rows(raw: Any) -> tuple[list[tuple[str, str]], bool]:
+            # Preserve every row: a duplicate component must never overwrite a mismatch.
+            items = [{"component_id": k, "model": v} for k, v in raw.items()] if isinstance(raw, dict) else raw
+            if not isinstance(items, list):
+                return [], True
+            pairs: list[tuple[str, str]] = []
+            incomplete = False
+            for item in items:
+                if not isinstance(item, dict):
+                    incomplete = True
+                    continue
+                if item.get("is_voided") is True:
+                    continue
+                cid = next((item[k] for k in ("component_id", "id", "key", "component") if k in item), None)
+                val = next((item[k] for k in ("model", "declared_model", "value", "code") if k in item), None)
+                if cid is None or not normalize_text(str(cid)) or not isinstance(val, str) or not normalize_text(val):
+                    incomplete = True
+                    continue
+                if item.get("status") in ("unreadable", "occluded", "blurred"):
+                    incomplete = True
+                    continue
+                pairs.append((normalize_text(str(cid)), normalize_model(val)))
+            return pairs, incomplete
 
         raw_actual = (
             sources.get("actual_pairs")
@@ -187,43 +186,27 @@ def check_cross_source_consistency(
             if sources.get("declared_components") is not None
             else sources.get("declared")
         )
-        actual_map = _coerce_pair_map(raw_actual)
-        declared_map = _coerce_pair_map(raw_declared)
-        if not isinstance(declared_map, dict) or not declared_map:
-            return make_outcome("ambiguous", "declared_pairs_missing", "申报组件配对清单缺失", cap_ref, evidence)
-        if not isinstance(actual_map, dict):
-            return make_outcome("ambiguous", "actual_pairs_missing", "证明文件组件配对表不可确认", cap_ref, evidence)
-        norm_actual = {
-            normalize_text(str(k)): normalize_model(str(v))
-            for k, v in actual_map.items()
-            if isinstance(v, str) and normalize_text(v)
-        }
-        norm_declared = {
-            normalize_text(str(k)): normalize_model(str(v))
-            for k, v in declared_map.items()
-            if isinstance(v, str) and normalize_text(v)
-        }
-        # Confirmed contradiction / mismatch overrides partial unreadability
-        for k, v in norm_actual.items():
+        actual_rows, actual_incomplete = _pair_rows(raw_actual)
+        declared_rows, declared_incomplete = _pair_rows(raw_declared)
+        declared_groups: dict[str, set[str]] = {}
+        for cid, model in declared_rows:
+            declared_groups.setdefault(cid, set()).add(model)
+        if not declared_rows or declared_incomplete or any(len(v) != 1 for v in declared_groups.values()):
+            return make_outcome("ambiguous", "declared_pairs_missing", "申报组件配对清单缺失、不可读或同一ID的型号冲突", cap_ref, evidence)
+        norm_declared = {k: next(iter(v)) for k, v in declared_groups.items()}
+        # Known mismatches win over unreadability; inspect ALL rows, in stable order.
+        for k, v in sorted(set(actual_rows)):
             if k not in norm_declared or norm_declared[k] != v:
                 return make_outcome(
-                    "reject",
-                    "pair_map_mismatch",
-                    f"组件配对存在明确错配或多余项（{k}: 实际 {v} vs 申报 {norm_declared.get(k)}）：实际 {norm_actual} != 申报 {norm_declared}",
-                    cap_ref,
-                    evidence,
+                    "reject", "pair_map_mismatch",
+                    f"组件配对存在明确错配或多余项（{k}: 实际 {v} vs 申报 {norm_declared.get(k)}）",
+                    cap_ref, evidence,
                 )
-        if norm_actual == norm_declared:
+        if has_unreadable or actual_incomplete:
+            return make_outcome("ambiguous", "pair_map_partial_unreadable", "组件配对记录有不可读部分，已读记录未发现明确错配", cap_ref, evidence)
+        if set(actual_rows) == set(norm_declared.items()):
             return make_outcome("pass", "pair_map_exact_ok", "组件 ID 与型号逐项配对完全一致", cap_ref, evidence)
-        if has_unreadable:
-            return make_outcome(
-                "ambiguous",
-                "pair_map_partial_unreadable",
-                f"存在被遮挡或不可读的组件配对记录，且已读部分未见矛盾（已读 {norm_actual}，申报 {norm_declared}）",
-                cap_ref,
-                evidence,
-            )
-        return make_outcome("reject", "pair_map_mismatch", f"组件配对不一致：实际 {norm_actual} != 申报 {norm_declared}", cap_ref, evidence)
+        return make_outcome("reject", "pair_map_mismatch", f"组件配对不完整：实际 {sorted(set(actual_rows))}，申报 {norm_declared}", cap_ref, evidence)
 
     if mode == "member_in_list":
         target = sources.get("target_model")

@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-99f841b51ce4",
+  "model_calls": 0,
+  "operation": "reused_unchanged",
+  "original_compile_trace": {
+    "artifact_sha256": "3390dd59fe6dd2b03faedce6628d743de33868aedcdac7181aa23ac3b1cc8060",
+    "build_seconds": 0.0,
+    "original_compile_seconds": 26.547,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 26547.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\n  \"source_quotes\": [\n    \"序列号应直接标记或固定在商品本体上。\",\n    \"仅出现在外包装或可自由取下的说明纸上不满足要求。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"serial_number_body_location\",\n        \"target_roles\": [\n          \"product_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"serial_number_on_product_body\",\n          \"serial_number_location_readable\"\n        ],\n        \"visual_checks\": []\n      },\n      {\n        \"fact_id\": \"serial_number_external_location\",\n        \"target_roles\": [\n          \"package_photos\",\n          \"tag_photos\",\n          \"instruction_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"serial_number_on_outer_package\",\n          \"serial_number_on_removable_instruction\",\n          \"serial_number_on_attached_tag\",\n          \"serial_number_location_readable\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\n      \"记录序列号在商品本体、外包装、附签或说明纸上的可见位置与可读性\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {},\n    \"checks\": [\n      {\n        \"step_id\": \"check_serial_number_on_product_body\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.applicability_eval\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"expr\": {\n            \"op\": \"eq\",\n            \"field\": \"serial_number_on_product_body\",\n            \"value\": true\n          },\n          \"metadata\": \"$facts.serial_number_body_location\"\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"序列号应直接标记或固定在商品本体上。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
+          "usage": {
+            "completion_tokens": 5173,
+            "completion_tokens_details": {
+              "reasoning_tokens": 4526
+            },
+            "prompt_cache_hit_tokens": 8832,
+            "prompt_cache_miss_tokens": 135,
+            "prompt_tokens": 8967,
+            "prompt_tokens_details": {
+              "cached_tokens": 8832
+            },
+            "total_tokens": 14140
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 26.547,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R020",
+      "rule_version": "3.0",
+      "source_sha256": "13e4b39271d86bed336a5190829642c9956ff42e1d95fc970d6724b61686462c"
+    },
+    "reuse_seconds": 0.0,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R020",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-99f841b51ce4",
+  "rule_key": "R020@3.0",
+  "sop_changed": false
+}

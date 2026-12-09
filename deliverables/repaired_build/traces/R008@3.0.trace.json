@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-d47f33170246",
+  "model_calls": 0,
+  "operation": "capability_code_refresh",
+  "original_compile_trace": {
+    "artifact_sha256": "ec3833009002709db3ad532e891e142fad2f89bf1735265fc96a12805b996b6d",
+    "build_seconds": 0.031,
+    "original_compile_seconds": 50.547,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 50547.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\"source_quotes\":[\"套装外包装列出的组件型号集合须等于 declared_component_models，重复出现不增加覆盖。\",\"缺少或多出任何型号判为 reject；列表不完整可见时判为 ambiguous。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"package_component_model_listing\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"listed_component_models\",\"listing_complete\"],\"visual_checks\":[]},{\"fact_id\":\"declared_component_models\",\"target_roles\":[\"declared_metadata\"],\"group_by_label_box\":false,\"fields\":[\"declared_component_models\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留套装外包装组件型号列表及列表完整性判断所依据的 material_id、page_index、fact 和可选 bbox\",\"保留所有有效可见证据；列表不完整时记录不可见原因\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"型号比较按总则忽略拉丁字母大小写、半角空格和半角连字符，且不把 O/0、I/1 视为等价\"],\"params\":{},\"checks\":[{\"step_id\":\"S1_check_component_model_list_completeness\",\"phase\":\"special_conflict\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"listing_complete\",\"value\":true},\"metadata\":\"$facts.package_component_model_listing\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"列表不完整可见时判为 ambiguous。\"},{\"step_id\":\"S2_set_equal_component_models\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"args\":{\"mode\":\"set_equal_models\",\"sources\":{\"package_models\":\"$facts.package_component_model_listing.listed_component_models\",\"declared_models\":\"$metadata.declared_component_models\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"套装外包装列出的组件型号集合须等于 declared_component_models，重复出现不增加覆盖。缺少或多出任何型号判为 reject；列表不完整可见时判为 ambiguous。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或列表不完整可见，或关键证据不可读/缺失\"]},\"clarifications\":[]}}",
+          "usage": {
+            "completion_tokens": 11396,
+            "completion_tokens_details": {
+              "reasoning_tokens": 10759
+            },
+            "prompt_cache_hit_tokens": 8832,
+            "prompt_cache_miss_tokens": 142,
+            "prompt_tokens": 8974,
+            "prompt_tokens_details": {
+              "cached_tokens": 8832
+            },
+            "total_tokens": 20370
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 50.547,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R008",
+      "rule_version": "3.0",
+      "source_sha256": "41865e0e586640562f9f3d528f34e1e9d69922e855f1b03bd7a0b9d163d420d1"
+    },
+    "reuse_seconds": 0.031,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R008",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-9984364fc273",
+  "rule_key": "R008@3.0",
+  "sop_changed": false
+}

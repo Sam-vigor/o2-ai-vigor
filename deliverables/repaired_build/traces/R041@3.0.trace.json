@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-61d8afa6ed46",
+  "model_calls": 0,
+  "operation": "reused_unchanged",
+  "original_compile_trace": {
+    "artifact_sha256": "59f1f9b289a301d10c98030363acc0d54bf1e68a65e3434a8b3c0442b5c9eb81",
+    "build_seconds": 0.031,
+    "original_compile_seconds": 53.453,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 53438.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\n  \"source_quotes\": [\n    \"包装正面与背面标称重量换算为 g 后\",\n    \"相差不得超过较大值的 1%\",\n    \"两个值均须大于零，恰好 1% 允许。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"front_weight\",\n        \"target_roles\": [\n          \"package_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"weight_value\",\n          \"weight_unit\"\n        ],\n        \"visual_checks\": []\n      },\n      {\n        \"fact_id\": \"back_weight\",\n        \"target_roles\": [\n          \"package_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"weight_value\",\n          \"weight_unit\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\n      \"记录包装正面与背面标称重量的材料来源、页码、识别值、原始单位及不确定原因\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {\n      \"target_unit\": \"g\",\n      \"allowed_conversions\": {\n        \"kg->g\": \"1000\",\n        \"g->g\": \"1\",\n        \"mg->g\": \"0.001\"\n      },\n      \"tolerance\": \"0.01\"\n    },\n    \"checks\": [\n      {\n        \"step_id\": \"convert_front_to_g\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.unit_convert\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"value\": \"$facts.front_weight.weight_value\",\n          \"from_unit\": \"$facts.front_weight.weight_unit\",\n          \"to_unit\": \"$params.target_unit\",\n          \"allowed_conversions\": \"$params.allowed_conversions\"\n        },\n        \"on_fail\": \"ambiguous\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"换算为 g 后\"\n      },\n      {\n        \"step_id\": \"convert_back_to_g\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.unit_convert\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"value\": \"$facts.back_weight.weight_value\",\n          \"from_unit\": \"$facts.back_weight.weight_unit\",\n          \"to_unit\": \"$params.target_unit\",\n          \"allowed_conversions\": \"$params.allowed_conversions\"\n        },\n        \"on_fail\": \"ambiguous\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"换算为 g 后\"\n      },\n      {\n        \"step_id\": \"front_weight_positive\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.numeric_relation\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"operator\": \"le_positive\",\n          \"values\": {\n            \"a\": \"$step.convert_front_to_g.result\",\n            \"b\": \"$step.convert_front_to_g.result\"\n          },\n          \"params\": {}\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"两个值均须大于零\"\n      },\n      {\n        \"step_id\": \"back_weight_positive\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.numeric_relation\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"operator\": \"le_positive\",\n          \"values\": {\n            \"a\": \"$step.convert_back_to_g.result\",\n            \"b\": \"$step.convert_back_to_g.result\"\n          },\n          \"params\": {}\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"两个值均须大于零\"\n      },\n      {\n        \"step_id\": \"weight_relative_tolerance\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.numeric_relation\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"operator\": \"relative_tolerance\",\n          \"values\": {\n            \"a\": \"$step.convert_front_to_g.result\",\n            \"b\": \"$step.convert_back_to_g.result\"\n          },\n          \"params\": {\n            \"tolerance\": \"$params.tolerance\"\n          }\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"相差不得超过较大值的 1%\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
+          "usage": {
+            "completion_tokens": 12103,
+            "completion_tokens_details": {
+              "reasoning_tokens": 10840
+            },
+            "prompt_cache_hit_tokens": 8829,
+            "prompt_cache_miss_tokens": 134,
+            "prompt_tokens": 8963,
+            "prompt_tokens_details": {
+              "cached_tokens": 8829
+            },
+            "total_tokens": 21066
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 53.453,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R041",
+      "rule_version": "3.0",
+      "source_sha256": "c918f49f7daf3a89dd03545936ef8096e52f97b027d113725195d3dd1a9a24fc"
+    },
+    "reuse_seconds": 0.031,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R041",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-61d8afa6ed46",
+  "rule_key": "R041@3.0",
+  "sop_changed": false
+}

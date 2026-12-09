@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-854fedef8094",
+  "model_calls": 0,
+  "operation": "capability_code_refresh",
+  "original_compile_trace": {
+    "artifact_sha256": "8ba72c3404ac69821e6b8b03b7cc407b20325d5cb93d41884685deae1c9088cc",
+    "build_seconds": 0.015,
+    "original_compile_seconds": 13.984,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 13984.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\"source_quotes\":[\"包装、证明首页和商品申报的材料编号须三方一致。\",\"仅任意两方一致不能满足本条。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"package_material_number\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"材料编号\"],\"visual_checks\":[]},{\"fact_id\":\"certificate_first_page_material_number\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"证明首页材料编号\"],\"visual_checks\":[]},{\"fact_id\":\"declared_material_number\",\"target_roles\":[\"declared_metadata\"],\"group_by_label_box\":false,\"fields\":[\"declared_material_number\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"包装材料编号需来自包装图片的清晰可见内容\",\"证明首页材料编号需来自证明文件首页的清晰可见内容\",\"商品申报材料编号需来自任务申报元数据\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"材料编号比较仅执行 NFKC 和首尾去空白，内部字符必须一致\"],\"params\":{},\"checks\":[{\"step_id\":\"r049_three_way_material_number_match\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"all_equal\",\"sources\":{\"package\":\"$facts.package_material_number\",\"certificate_first_page\":\"$facts.certificate_first_page_material_number\",\"declared\":\"$metadata.declared_material_number\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装、证明首页和商品申报的材料编号须三方一致。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+          "usage": {
+            "completion_tokens": 1992,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1463
+            },
+            "prompt_cache_hit_tokens": 8704,
+            "prompt_cache_miss_tokens": 253,
+            "prompt_tokens": 8957,
+            "prompt_tokens_details": {
+              "cached_tokens": 8704
+            },
+            "total_tokens": 10949
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 13.984,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R049",
+      "rule_version": "3.0",
+      "source_sha256": "c0c95ca121dc626f259932e20922160b4d60af4ba0b66ff4ebdf56bb159916bb"
+    },
+    "reuse_seconds": 0.015,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R049",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-abf663843603",
+  "rule_key": "R049@3.0",
+  "sop_changed": false
+}

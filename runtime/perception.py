@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import copy
 import re
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,7 @@ from runtime.cross_verifier import (
     run_closed_verification_slot,
 )
 from runtime.exceptions import PerceptionToolError
+from runtime.attachment_relation import verify_attachment_relation, bind_verified_attachment
 from runtime.vision.media_io import load_material_image
 from runtime.vision.pipeline import run_visual_toolbox
 
@@ -45,7 +47,7 @@ _CAP_INPUT_HINTS: dict[str, str] = {
     ),
     "cap.pattern_format": '{"raw": str|null, "pattern": regex_str, "require_exact_case": bool, "date_prefix_fmt": "%Y%m%d"|"%Y-%m-%d"|null}',
     "cap.fixed_phrase": '{"texts": list[str], "required": list[str]|null, "forbidden_pairs": list[[str,str]]|null, "ordered_steps": list[str]|null, "allow_line_break": bool, "case_sensitive": bool}',
-    "cap.carrier_threshold": '{"size_mm": number|null, "threshold_mm": number, "on_outer_package": bool, "on_attached_tag": bool, "tag_connected": bool|null}',
+    "cap.carrier_threshold": '{"size_mm": number|null, "threshold_mm": number, "on_outer_package": bool, "on_attached_tag": bool, "tag_connected": bool|null, "attachment_ref": {"material_id": str, "tag_box_id": str, "body_box_id": str}|null}',
     "cap.spatial_visual": (
         '{"mode": "upper_half"|"left_of"|"min_height_ratio"|"no_cut_line_cross"|"icon_count_exact"|"same_label_box", '
         '"visual_facts": {'
@@ -63,7 +65,7 @@ _CAP_INPUT_HINTS: dict[str, str] = {
         'detect_valid_conflicts: {"records": [{"is_voided": bool, "<field>": val, ...}]}; '
         'all_equal: {"values": [str, str, ...]}; '
         'set_equal_models: {"actual_models": [str], "declared_models": [str]}; '
-        'pair_map_exact: {"actual_pairs": {"T1": "P1", ...}, "declared_pairs": {"T1": "P1", ...}}; '
+        'pair_map_exact: {"actual_pairs": [{"component_id": "T1", "model": "P1"|null, "status": "readable"|"unreadable"}], "declared_pairs": [{"component_id": "T1", "model": "P1"}]}; '
         'member_in_list: {"target_model": str, "covered_models": [str]}; '
         'unique_nonempty: {"serials": [str], "expected_count"?: int}; '
         'int_in_closed_range: {"value": str|int, "low": str|int, "high": str|int}'
@@ -292,6 +294,37 @@ def compute_supplementary_view_anchors(
     }
 
 
+def _synchronize_verified_fields(parsed_fields: dict, box_records: list[dict], ocr_lines: list[dict]) -> list[dict]:
+    """Expose one authoritative reading at page, label and line levels.
+
+    Original OCR candidates remain in visual_outputs for diagnostics, not as
+    competing readable facts in the binder's input.
+    """
+    by_line = {}
+    for entries in parsed_fields.values():
+        for entry in entries:
+            if entry.get("needs_verify") and not entry.get("verified"):
+                entry["status"] = "unreadable"
+                entry["verification_status"] = "not_run"
+            if entry["status"] in {"unreadable", "occluded"}:
+                entry["value"] = None
+                entry["raw_text"] = entry["key"] + ": [不可读]"
+            by_line[entry["line_id"]] = entry
+    canonical_lines = copy.deepcopy(ocr_lines)
+    for line in canonical_lines:
+        entry = by_line.get(line["line_id"])
+        if entry:
+            line["text"] = entry["raw_text"]
+            line["status"] = entry["status"]
+    lines_by_id = {line["line_id"]: line for line in canonical_lines}
+    for box in box_records:
+        ids = {line["line_id"] for line in box["ocr_lines"]}
+        box["ocr_lines"] = [copy.deepcopy(lines_by_id[line["line_id"]]) for line in box["ocr_lines"]]
+        box["parsed_fields"] = {key: [copy.deepcopy(e) for e in entries if e["line_id"] in ids]
+                                for key, entries in parsed_fields.items() if any(e["line_id"] in ids for e in entries)}
+    return canonical_lines
+
+
 def _build_fact_binder_prompt(
     task_ctx: dict[str, Any],
     fact_graph: dict[str, Any],
@@ -325,7 +358,12 @@ def _build_fact_binder_prompt(
         "1. 只做客观事实提取与入参对齐，严禁做日期/数值/型号计算，严禁输出 pass/reject/ambiguous 业务结论！\n"
         "1b. **严禁覆盖已冻结常量与元数据**：仅允许填充 args_template 中标记为 \"$facts.*\" 的动态观测槽位，严禁修改或覆写 threshold_mm、mode、operator、pattern、max_days、expr 等规则常量及 \"$metadata.*\" 字段！\n"
         "2. 必须严格遵守 expected_input_signature 中规定的每个子键名（例如 all_equal 必须填 sources.values 列表，pair_map_exact 必须填 sources.actual_pairs 与 sources.declared_pairs，same_label_box 必须填 visual_facts.label_box_ids，icon_count_exact 必须填 visual_facts.count）。\n"
+        "2b. 组件表 actual_pairs 必须逐行保留为列表，重复 component_id 不得覆盖；不可读行保留 ID（可读时）、model=null、status=unreadable，并设置 is_unreadable=true。\n"
+        "2c. 附签连接必须使用目标字段实际所在附签的 attachment_relation：在 carrier_threshold 的 inputs.attachment_ref 中给出 material_id、tag_box_id、body_box_id。不得把其他附签的连接借给当前字段；connected/detached/uncertain 分别对应 tag_connected=true/false/null，只有线段候选不能证明连接。\n"
+        "2d. spatial_visual 的 visual_facts 直接包含当前 mode 所需字段，禁止再以 mode 名称嵌套一层。例如同标签关系应为 visual_facts={label_box_ids:[box_id_for_field1,box_id_for_field2]}，不可把相同 box_id 去重。\n"
+        "2e. cut_line=null 仅表示在完整清晰区域中确认没有切线；无法观察或遮挡时必须设置 is_unreadable=true，不能将未观察等同于没有。\n"
         "3. 严格区分「清晰区域明确缺失」与「被斜纹遮挡/模糊不可读」：\n"
+        "   - 字段的 status/value 是已核验事实；unreadable/occluded 不得按缺失或旧OCR值填槽，未运行核验同样不得猜测。作废状态仅适用于其标明的页面或标签范围，voided_blurry 不是明确作废也不是明确有效。\n"
         "   - 若目标字段或矩阵格被遮挡/不可读（如 occlusions 重叠、status='occluded'/'unreadable'），且**同一任务的所有补充视图材料**中也均未清晰露出该目标字段，才在对应步骤设置 is_unreadable=true（切勿把不可读直接当成缺失）。\n"
         "   - 多视图补充锚点硬规则：当存在被遮挡主视图与补充视图时，必须先读取 objective_facts.supplementary_view_anchors：\n"
         "     * 若 anchor_status == 'matched'（同业务编号/锚点一致），对应补充同字段布尔项填 true；\n"
@@ -405,6 +443,7 @@ def bind_facts_to_sop_steps(
     if not isinstance(clarification_facts, dict):
         clarification_facts = {}
 
+    bind_verified_attachment(task_ctx["compiled_rule"]["sop"], fact_graph["materials"], bound_steps)
     return {
         "bound_steps": bound_steps,
         "clarification_facts": clarification_facts,
@@ -467,7 +506,7 @@ def extract_facts_for_task(
             void_cand = box["void_mark_candidate"]
             is_voided = "not_voided"
             if void_cand.get("detected"):
-                is_voided = "voided_clear"
+                is_voided = "voided_blurry"
                 if vlm_client is not None and vlm_calls < max_vlm_slots_per_task:
                     vlm_calls += 1
                     vlm_res = run_closed_verification_slot(
@@ -487,6 +526,21 @@ def extract_facts_for_task(
                     "ocr_lines": box["ocr_lines"],
                 }
             )
+
+        page_is_voided = "not_voided"
+        page_void_scope = "no_candidate"
+        if v_out["page_void_candidate"].get("detected"):
+            page_is_voided, page_void_scope = "voided_blurry", "unverified"
+            if vlm_client is not None and vlm_calls < max_vlm_slots_per_task:
+                vlm_calls += 1
+                rec = run_closed_verification_slot(
+                    "verify_page_void_mark", _get_img(), None, v_out["page_void_candidate"], vlm_client,
+                    extra_context={"label_boxes": [{"id": b["label_box_id"], "bbox": b["bbox"], "is_voided": b["is_voided"]} for b in box_records]},
+                )
+                page_void_scope = rec["scope"]
+                page_is_voided = (rec["verdict"] if page_void_scope == "whole_page" else
+                                  "not_voided" if page_void_scope == "local_mark" else "voided_blurry")
+                cross_verify_logs.append({"material_id": mat_id, "slot": "verify_page_void_mark", "result": rec})
 
         # Trigger L2 VLM on field occlusion or low-confidence confusable chars
         if vlm_client is not None:
@@ -520,6 +574,8 @@ def extract_facts_for_task(
                         cross_verify_logs.append(
                             {"material_id": mat_id, "line_id": entry["line_id"], "slot": slot, "result": rec}
                         )
+                        entry["verified"] = True
+                        entry["verification_status"] = "verified"
                         if slot == "verify_occlusion_impact":
                             if rec["verdict"] == "clear" and not entry.get("value"):
                                 entry["status"] = "absent"
@@ -534,35 +590,40 @@ def extract_facts_for_task(
                                 m = _KV_LINE_RE.match(rec["text"])
                                 entry["value"] = m.group(2).strip() if m else rec["text"]
 
-            # Trigger L2 VLM for thin connector attachment verification if connectors detected
-            if v_out["attachments"] and vlm_calls < max_vlm_slots_per_task:
+            _synchronize_verified_fields(parsed_fields, box_records, v_out["ocr_lines"])
+            # A CV miss is not proof of detachment. Inspect relevant multi-object
+            # materials even when no straight line survived Hough detection.
+            if ("connector" in tool_plan.get(mat_id, set())
+                    and (v_out["attachments"] or len(box_records) >= 2)
+                    and vlm_calls < max_vlm_slots_per_task):
                 vlm_calls += 1
-                vlm_res = run_closed_verification_slot(
-                    "verify_attachment_relation",
-                    _get_img(),
-                    None,
-                    {"connector_count": len(v_out["attachments"])},
-                    vlm_client,
+                rec = verify_attachment_relation(
+                    _get_img(), box_records, v_out["attachments"], vlm_client, v_out["occlusions"],
                 )
-                rec = reconcile_cv_and_vlm({}, vlm_res, "verify_attachment_relation")
                 cross_verify_logs.append(
                     {"material_id": mat_id, "slot": "verify_attachment_relation", "result": rec}
                 )
                 v_out["attachment_verified"] = rec["verdict"]
+                v_out["attachment_relation"] = rec
 
+        canonical_lines = _synchronize_verified_fields(parsed_fields, box_records, v_out["ocr_lines"])
+        v_out["verified_fields"] = copy.deepcopy(parsed_fields)
+        v_out["verified_ocr_lines"] = copy.deepcopy(canonical_lines)
         material_facts.append(
             {
                 "material_id": mat_id,
                 "page_index": mat["page_index"],
                 "role": mat["role"],
                 "context": hints,
-                "is_voided": "voided_clear" if v_out["page_void_candidate"].get("detected") else "not_voided",
+                "is_voided": page_is_voided,
+                "page_void_scope": page_void_scope,
                 "label_boxes": box_records,
                 "parsed_fields": parsed_fields,
-                "ocr_lines": v_out["ocr_lines"],
+                "ocr_lines": canonical_lines,
                 "occlusions": v_out["occlusions"],
                 "attachments": v_out["attachments"],
                 "attachment_verified": v_out.get("attachment_verified"),
+                "attachment_relation": v_out.get("attachment_relation"),
                 "geometry_shapes": v_out["geometry_shapes"],
                 "is_grayscale": v_out["is_grayscale"],
                 "spatial_relations": v_out["spatial_relations"],

@@ -1,0 +1,251 @@
+{
+  "artifact": {
+    "dependencies": [
+      {
+        "cap_id": "cap.applicability_eval",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.evidence_builder",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.model_norm",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.text_norm",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "version": "1.0.0"
+      }
+    ],
+    "source_hash": "b119a3ed7d7800c496ccf9bcb5b72cb1a3726c08f901e797588ce82760d66259",
+    "version": "v1.0.0-b2b46d271740"
+  },
+  "build_policy": {
+    "atomic_capabilities": [
+      "cap.applicability_eval@1.0.0",
+      "cap.evidence_builder@1.0.0",
+      "cap.model_norm@1.0.0",
+      "cap.text_norm@1.0.0"
+    ],
+    "data_requirements": [
+      "product_photos",
+      "package_photos",
+      "certificate_pages",
+      "declared_metadata"
+    ],
+    "evaluation_plugins": [
+      "conclusion_quality",
+      "evidence_grounding"
+    ],
+    "labeling_plan": {
+      "bbox_format": "normalized_xyxy",
+      "iou_threshold": 0.5,
+      "normalization": "unicode_nfkc_strip",
+      "unreadable_value_policy": "must_be_null",
+      "value_type": "string_or_null"
+    },
+    "model_and_tool_config": {
+      "deterministic_capabilities_first": true,
+      "model": "deepseek-v4-pro",
+      "provider": "deepseek",
+      "roles": {
+        "annotate": "deepseek-flash",
+        "binder": "deepseek-flash",
+        "build": "deepseek-flash",
+        "build_fallback": "deepseek-v4-pro",
+        "eval_vlm": "deepseek-flash",
+        "iterate": "deepseek-v4-pro",
+        "vlm": "deepseek-flash"
+      },
+      "temperature": 0.0
+    },
+    "promotion_conditions": [
+      "保护集新增联合错误为0",
+      "反馈集联合准确率不下降",
+      "无新增error/invalid/missing",
+      "四份对照输出均无missing/invalid"
+    ],
+    "quality_gates": {
+      "control_pairs_complete": true,
+      "new_execution_errors": 0,
+      "regression_new_errors": 0,
+      "repair_accuracy_non_decreasing": true
+    },
+    "resource_budget": {
+      "clock": "monotonic",
+      "pricing_version": "unpriced_self_report_diagnostic_only",
+      "unknown_cost_policy": "null_not_zero"
+    },
+    "reuse_decisions": [
+      {
+        "capability": "cap.applicability_eval@1.0.0",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"children\": [{\"child\": {\"field\": \"package_model_area_complete\", \"op\": \"eq\", \"value\": true}, \"op\": \"NOT\"}, {\"field\": \"package_model_present\", \"op\": \"eq\", \"value\": true}], \"op\": \"OR\"}, \"metadata\": \"$facts.package_model_evidence\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "expr": {
+            "children": [
+              {
+                "child": {
+                  "field": "package_model_area_complete",
+                  "op": "eq",
+                  "value": true
+                },
+                "op": "NOT"
+              },
+              {
+                "field": "package_model_present",
+                "op": "eq",
+                "value": true
+              }
+            ],
+            "op": "OR"
+          },
+          "metadata": "$facts.package_model_evidence"
+        }
+      },
+      {
+        "capability": "cap.evidence_builder@1.0.0",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "rationale": "复用版本化确定性能力 cap.evidence_builder@1.0.0（类别: evidence，构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.model_norm@1.0.0",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "rationale": "复用版本化确定性能力 cap.model_norm@1.0.0（类别: model，按总则型号规则归一化并比较实际型号与申报型号，严禁 O/0 与 I/1 等价，可选拦截通配符/系列简称），规则特有参数 {\"actual\": \"$facts.package_model\", \"actual_unreadable\": \"$facts.package_model_unreadable\", \"declared\": \"$metadata.declared_model\", \"reject_wildcard\": true} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "actual": "$facts.package_model",
+          "actual_unreadable": "$facts.package_model_unreadable",
+          "declared": "$metadata.declared_model",
+          "reject_wildcard": true
+        }
+      },
+      {
+        "capability": "cap.text_norm@1.0.0",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "rationale": "复用版本化确定性能力 cap.text_norm@1.0.0（类别: text，执行 Unicode NFKC 归一化并去除首尾空白，保留内部大小写、空格与标点），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      }
+    ],
+    "rollback_conditions": [
+      "候选未通过保护集回归门槛",
+      "检测到产物哈希或版本绑定不一致",
+      "人工或流程触发回滚至指定基线版本哈希"
+    ]
+  },
+  "rule_id": "R007",
+  "rule_version": "3.0",
+  "sop": {
+    "applicability": {
+      "op": "always_true"
+    },
+    "checks": [
+      {
+        "args": {
+          "expr": {
+            "children": [
+              {
+                "child": {
+                  "field": "package_model_area_complete",
+                  "op": "eq",
+                  "value": true
+                },
+                "op": "NOT"
+              },
+              {
+                "field": "package_model_present",
+                "op": "eq",
+                "value": true
+              }
+            ],
+            "op": "OR"
+          },
+          "metadata": "$facts.package_model_evidence"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "完整型号区域内明确缺失或不一致判为 reject",
+        "step_id": "s01_applicability_eval"
+      },
+      {
+        "args": {
+          "actual": "$facts.package_model",
+          "actual_unreadable": "$facts.package_model_unreadable",
+          "declared": "$metadata.declared_model",
+          "reject_wildcard": "$params.reject_wildcard"
+        },
+        "cap_id": "cap.model_norm",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "包装中标为“型号”的字段须与 declared_model 按总则型号规则一致。",
+        "step_id": "s02_model_norm"
+      }
+    ],
+    "clarifications": [],
+    "decision_order": [
+      "applicability",
+      "special_conflict_or_clarification",
+      "proven_non_compliance_reject",
+      "decisive_unknown_ambiguous",
+      "all_passed_pass"
+    ],
+    "evidence_requirements": [
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
+      "保留包装上标为“型号”的字段所在区域证据，并说明该区域是否完整可见",
+      "若型号不可读，保留不可读原因及定位信息"
+    ],
+    "facts_to_check": [
+      {
+        "fact_id": "f01",
+        "fields": [
+          "package_model",
+          "package_model_area_complete",
+          "package_model_present",
+          "package_model_unreadable",
+          "型号"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "package_photos"
+        ],
+        "visual_checks": []
+      }
+    ],
+    "label_conditions": {
+      "ambiguous": [
+        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+      ],
+      "pass": [
+        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+      ],
+      "reject": [
+        "无优先冲突/缺口且任一 compliance check 明确不满足"
+      ]
+    },
+    "normalization": [
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
+      "型号比较按 cap.model_norm@1.0.0 执行：忽略拉丁字母大小写、半角空格和半角连字符，不把 O/0、I/1 视为等价"
+    ],
+    "params": {
+      "reject_wildcard": true
+    }
+  },
+  "source_quotes": [
+    "包装中标为“型号”的字段须与 declared_model 按总则型号规则一致。",
+    "完整型号区域内明确缺失或不一致判为 reject；读不清判为 ambiguous。"
+  ]
+}

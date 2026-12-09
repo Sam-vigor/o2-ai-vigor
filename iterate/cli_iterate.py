@@ -185,6 +185,23 @@ def run_iterate(
             baseline_summary=baseline_summary,
             regression_result=reg_check,
         )
+        # Preserve the exact run used for this decision before temporary work is removed.
+        evidence_dir = cand_out / "iteration_evidence"
+        evidence_dir.mkdir(exist_ok=True)
+        prediction_snapshot = evidence_dir / "baseline_predictions.jsonl"
+        prediction_snapshot.write_text(
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for _, row in sorted(baseline_preds.items())),
+            encoding="utf-8",
+        )
+        input_snapshot = evidence_dir / "repair_inputs.jsonl"
+        shutil.copy2(req.input_path, input_snapshot)
+        report.summary["baseline_prediction_snapshot"] = {
+            "path": "iteration_evidence/baseline_predictions.jsonl",
+            "sha256": path_digest(prediction_snapshot), "rows": len(baseline_preds),
+        }
+        report.summary["repair_input_snapshot"] = {
+            "path": "iteration_evidence/repair_inputs.jsonl", "sha256": path_digest(input_snapshot),
+        }
         badcases = build_badcase_records(dossiers, decisions)
         reg_file = Path(registry_path) if registry_path is not None else (req.out_dir.parent / "version_registry.json")
         write_audit_artifacts_and_register(

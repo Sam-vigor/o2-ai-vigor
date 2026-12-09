@@ -1,5 +1,9 @@
 """Unified config-driven model resolver for all O2 pipeline roles.
 
+Visual roles (vlm, annotate, eval_vlm) use role-specific configuration only:
+explicit > role environment > frozen role > dotenv role > governance role.
+A generic text-model override must never silently replace a visual role.
+
 Priority order for `resolve_role_model(role, runtime_config, explicit_model)`:
 1. Explicit caller override (`explicit_model`, when non-empty)
 2. Role-specific environment variable (`os.environ["DEEPSEEK_<ROLE>_MODEL"]`)
@@ -78,6 +82,17 @@ def resolve_role_model(
     role_env = os.environ.get(role_env_name)
     if isinstance(role_env, str) and role_env.strip():
         return role_env.strip()
+
+    if role_key in {"vlm", "annotate", "eval_vlm"}:
+        mtc = (runtime_config or {}).get("model_and_tool_config", runtime_config or {})
+        role_model = (mtc.get("roles") or {}).get(role_key) if isinstance(mtc, dict) else None
+        if isinstance(role_model, str) and role_model.strip():
+            return role_model.strip()
+        dotenv_role = dotenv.get(role_env_name)
+        if isinstance(dotenv_role, str) and dotenv_role.strip():
+            return dotenv_role.strip()
+        gov_roles = (_load_default_governance().get("model_and_tool_config") or {}).get("roles") or {}
+        return gov_roles.get(role_key) or _BUILTIN_ROLE_DEFAULTS[role_key]
 
     global_env = os.environ.get("DEEPSEEK_MODEL")
     if isinstance(global_env, str) and global_env.strip():

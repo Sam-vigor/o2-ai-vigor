@@ -17,6 +17,7 @@ import re
 from typing import Any, Callable
 
 from runtime.exceptions import ArtifactBindingError, SopExecutionError
+from runtime.pair_evidence import occluded_pair_table_evidence
 
 _PARAM_REF_RE = re.compile(r"^\$params\.([A-Za-z_][A-Za-z0-9_]*)$")
 _STEP_REF_RE = re.compile(r"^\$step\.([A-Za-z0-9_\-]+)\.result$")
@@ -41,6 +42,31 @@ _RESERVED_CONSTANT_KEYS = {
     "max_rel_diff",
     "date_prefix_fmt",
 }
+
+
+def _canonical_cross_source_inputs(inputs: dict[str, Any], mode: str) -> dict[str, Any]:
+    """Normalize legacy source names BEFORE freezing metadata and binding facts."""
+    out = copy.deepcopy(inputs)
+    src = out.get("sources")
+    if not isinstance(src, dict):
+        return out
+    aliases = {
+        "member_in_list": {
+            "target_model": ("member", "item", "target", "actual", "model"),
+            "covered_models": ("list", "candidates", "models", "covered"),
+        },
+        "pair_map_exact": {
+            "actual_pairs": ("certificate", "certificate_pairs", "observed_pairs", "actual"),
+            "declared_pairs": ("declared", "declared_components"),
+        },
+    }.get(mode, {})
+    for standard, names in aliases.items():
+        for name in names:
+            if name in src:
+                if standard not in src:
+                    src[standard] = src[name]
+                del src[name]
+    return out
 
 
 def _resolve_step_refs(obj: Any, step_results: dict[str, Any]) -> Any:
@@ -453,9 +479,18 @@ def _invoke_capability(
             )
 
         if cap_id == "cap.spatial_visual":
+            mode = str(inputs["mode"])
+            visual_facts = dict(inputs.get("visual_facts", {}))
+            # Accept an unambiguous mode wrapper without inventing missing facts.
+            # Some binders render the per-mode schema as {mode: {fields...}}.
+            if set(visual_facts) == {mode} and isinstance(visual_facts[mode], dict):
+                visual_facts = dict(visual_facts[mode])
+            if mode == "no_cut_line_cross" and "cut_line" not in visual_facts:
+                return {"status": "ambiguous", "reason_code": "spatial_cut_line_unobserved",
+                        "reason": "未提供切线观察结果，不能视为已确认无切线", "evidence": evidence, "capability_ref": cap_ref}
             return cap_fn(
-                visual_facts=dict(inputs.get("visual_facts", {})),
-                mode=str(inputs["mode"]),
+                visual_facts=visual_facts,
+                mode=mode,
                 params=inputs.get("params") or {k: v for k, v in inputs.items() if k not in ("mode", "visual_facts")},
                 evidence=evidence,
             )
@@ -717,9 +752,16 @@ def execute_check_phase(
             artifact_sha256=art_sha,
         )
 
+        if cap_id == "cap.cross_source_match":
+            source_mode = str(resolved_args.get("mode", ""))
+            raw_args = _canonical_cross_source_inputs(raw_args, source_mode)
+            resolved_args = _canonical_cross_source_inputs(resolved_args, source_mode)
+
         # F01: Freeze SOP constants & $metadata.*, allow Fact-Binder ONLY to fill $facts.* slots
         step_binding = bound_steps.get(step_id, {})
         bound_inputs = step_binding.get("inputs", {})
+        if cap_id == "cap.cross_source_match":
+            bound_inputs = _canonical_cross_source_inputs(bound_inputs, str(resolved_args.get("mode", "")))
         blocked_overrides: list[str] = []
         merged_inputs = _bind_facts_preserving_constants(
             raw_args=raw_args,
@@ -732,6 +774,13 @@ def execute_check_phase(
 
         step_evidence = list(step_binding.get("evidence_refs", []))
         is_pair_map = cap_id == "cap.cross_source_match" and str(merged_inputs.get("mode", "")) == "pair_map_exact"
+        if is_pair_map:
+            occluded_refs = occluded_pair_table_evidence(
+                fact_graph or {}, merged_inputs.get("sources") or {}, step_evidence,
+            )
+            if occluded_refs:
+                merged_inputs["params"] = {**(merged_inputs.get("params") or {}), "has_unreadable": True}
+                step_evidence.extend(occluded_refs)
         is_app_eval = cap_id == "cap.applicability_eval" and isinstance(merged_inputs.get("expr"), dict)
         expr_handles_unreadable = False
         if is_app_eval:

@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-4bc49be67e95",
+  "model_calls": 0,
+  "operation": "reused_unchanged",
+  "original_compile_trace": {
+    "artifact_sha256": "c495a59d1161f218d113bef3d204135941844de1d27428dbec535f69a2a71a6b",
+    "build_seconds": 0.0,
+    "original_compile_seconds": 18.656,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 18656.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\"source_quotes\":[\"“三角点标”由闭合三角形边框与框内一个实心点组成。\",\"缺少任一元素、点在框外或有多个点不符合。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"triangle_dot_mark\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"has_closed_triangle_border\",\"solid_dot_count\",\"dot_inside_triangle\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"expected_dot_count\":1},\"checks\":[{\"step_id\":\"r026_triangle_dot_mark_structure\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"has_closed_triangle_border\",\"value\":true},{\"op\":\"eq\",\"field\":\"solid_dot_count\",\"value\":\"$params.expected_dot_count\"},{\"op\":\"eq\",\"field\":\"dot_inside_triangle\",\"value\":true}]},\"metadata\":\"$facts.triangle_dot_mark\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"“三角点标”由闭合三角形边框与框内一个实心点组成。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+          "usage": {
+            "completion_tokens": 3317,
+            "completion_tokens_details": {
+              "reasoning_tokens": 2866
+            },
+            "prompt_cache_hit_tokens": 8704,
+            "prompt_cache_miss_tokens": 248,
+            "prompt_tokens": 8952,
+            "prompt_tokens_details": {
+              "cached_tokens": 8704
+            },
+            "total_tokens": 12269
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 18.656,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R026",
+      "rule_version": "3.0",
+      "source_sha256": "185947d7754f09f19a095847ef1b5650b8edb9666c285f8bfe08ea060f68db4a"
+    },
+    "reuse_seconds": 0.0,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R026",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-4bc49be67e95",
+  "rule_key": "R026@3.0",
+  "sop_changed": false
+}

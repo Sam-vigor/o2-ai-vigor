@@ -194,6 +194,7 @@ def create_app(
             store.sync_plugins_from_manifest(manifest_src)
 
         if seed_defaults:
+            fresh_install = not store.list_versions()
             # Seed existing VersionRegistry if present in runs/
             runs_reg = root / "runs" / "version_registry.json"
             if runs_reg.is_file():
@@ -210,13 +211,14 @@ def create_app(
             base_ver_rec = None
             if base_build.is_dir():
                 try:
-                    if not store.list_versions():
+                    existing_dirs = {str(Path(v["artifact_dir"]).resolve()) for v in store.list_versions()}
+                    if str(base_build.resolve()) not in existing_dirs:
                         base_ver_rec = register_build_dir_as_version(
                             build_dir=base_build,
                             store=store,
                             version_label=base_label,
                             source_type="build",
-                            activate=True,
+                            activate=store.get_active_version() is None,
                             registry_path=registry_path,
                         )
                     elif store.get_active_version() is None:
@@ -242,6 +244,19 @@ def create_app(
                         )
                 except Exception:
                     pass
+
+            # Maintenance releases preserve the old baseline and its historical predictions.
+            repaired_build = root / "deliverables" / "repaired_build"
+            if (repaired_build / "artifact_manifest.json").is_file():
+                existing_dirs = {str(Path(v["artifact_dir"]).resolve()) for v in store.list_versions()}
+                if str(repaired_build.resolve()) not in existing_dirs:
+                    register_build_dir_as_version(
+                        build_dir=repaired_build, store=store,
+                        version_label="repaired_build (版本绑定与判断修复)", source_type="build",
+                        activate=fresh_install,
+                        parent_sha256=base_ver_rec["artifact_sha256"] if base_ver_rec else None,
+                        registry_path=registry_path,
+                    )
 
             # Seed baseline infer run if present and matching dev inputs exist
             base_pred = root / "deliverables" / "dev_predictions.jsonl"

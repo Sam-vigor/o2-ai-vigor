@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-ea4e18f82efc",
+  "model_calls": 0,
+  "operation": "reused_unchanged",
+  "original_compile_trace": {
+    "artifact_sha256": "2ef3e8a9ed8d5f95503d3c0362d0ce1f67b47a5170af9c6f77dc1ef994a7471f",
+    "build_seconds": 0.016,
+    "original_compile_seconds": 35.328,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 35328.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\"source_quotes\":[\"包装声明的三类练习填充物百分比须均在 0 至 100 之间，且合计恰好为 100%。\",\"不允许把缺失值当作零。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"filler_percentages\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"filler_1_percent\",\"filler_2_percent\",\"filler_3_percent\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留包装照片中三类练习填充物百分比字段的 material_id、page_index、fact 及可选 bbox；缺失或不可读不得以 0 替代。\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"min_percent\":0,\"max_percent\":100,\"required_total\":100},\"checks\":[{\"step_id\":\"R040_range_filler_1\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"operator\":\"in_closed_range\",\"values\":{\"value\":\"$facts.filler_percentages.filler_1_percent\"},\"params\":{\"min\":\"$params.min_percent\",\"max\":\"$params.max_percent\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"三类练习填充物百分比须均在 0 至 100 之间\"},{\"step_id\":\"R040_range_filler_2\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"operator\":\"in_closed_range\",\"values\":{\"value\":\"$facts.filler_percentages.filler_2_percent\"},\"params\":{\"min\":\"$params.min_percent\",\"max\":\"$params.max_percent\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"三类练习填充物百分比须均在 0 至 100 之间\"},{\"step_id\":\"R040_range_filler_3\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"operator\":\"in_closed_range\",\"values\":{\"value\":\"$facts.filler_percentages.filler_3_percent\"},\"params\":{\"min\":\"$params.min_percent\",\"max\":\"$params.max_percent\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"三类练习填充物百分比须均在 0 至 100 之间\"},{\"step_id\":\"R040_sum_percent_100\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"operator\":\"sum_percent_100\",\"values\":{\"items\":[\"$facts.filler_percentages.filler_1_percent\",\"$facts.filler_percentages.filler_2_percent\",\"$facts.filler_percentages.filler_3_percent\"]},\"params\":{\"target\":\"$params.required_total\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"且合计恰好为 100%。不允许把缺失值当作零。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且三项百分比均在 0 至 100 之间且合计恰好为 100%，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一项百分比明确不在 0 至 100 之间，或三项合计明确不等于 100%\"],\"ambiguous\":[\"适用条件未知，或任一项百分比缺失/不可读导致无法确认范围或合计，或命中优先冲突/缺口\"]},\"clarifications\":[]}}",
+          "usage": {
+            "completion_tokens": 7967,
+            "completion_tokens_details": {
+              "reasoning_tokens": 7094
+            },
+            "prompt_cache_hit_tokens": 8704,
+            "prompt_cache_miss_tokens": 256,
+            "prompt_tokens": 8960,
+            "prompt_tokens_details": {
+              "cached_tokens": 8704
+            },
+            "total_tokens": 16927
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 35.328,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R040",
+      "rule_version": "3.0",
+      "source_sha256": "eb1305a9fb414683484e0dee89e107e7ee4ec6ce71ebc1fca2c261bdccdbd1a2"
+    },
+    "reuse_seconds": 0.016,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R040",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-ea4e18f82efc",
+  "rule_key": "R040@3.0",
+  "sop_changed": false
+}

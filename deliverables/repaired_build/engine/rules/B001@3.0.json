@@ -1,0 +1,741 @@
+{
+  "artifact": {
+    "dependencies": [
+      {
+        "cap_id": "cap.applicability_eval",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.carrier_threshold",
+        "code_sha256": "364339b7a53eb787560e1d639361b583f2c0de1ae8805c856bd70f65ddb44bc1",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.cross_source_match",
+        "code_sha256": "ca07fa24e194c4c9428c247a65dd4e40043140da3dd72140016f29ffcb62668e",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.date_interval",
+        "code_sha256": "dcf96e0639c12b54ec61dffcbc6539a2a2639df296b364b48156af2f3d1940bb",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.evidence_builder",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.model_norm",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.pattern_format",
+        "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.spatial_visual",
+        "code_sha256": "364339b7a53eb787560e1d639361b583f2c0de1ae8805c856bd70f65ddb44bc1",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.text_norm",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "version": "1.0.0"
+      }
+    ],
+    "source_hash": "250c2755966b738a5afa5dee5405706e88abdc7dd1485476b2f754f22621d1b5",
+    "version": "v1.0.0-01efa02f10ee"
+  },
+  "build_policy": {
+    "atomic_capabilities": [
+      "cap.applicability_eval@1.0.0",
+      "cap.carrier_threshold@1.0.0",
+      "cap.cross_source_match@1.0.0",
+      "cap.date_interval@1.0.0",
+      "cap.evidence_builder@1.0.0",
+      "cap.model_norm@1.0.0",
+      "cap.pattern_format@1.0.0",
+      "cap.spatial_visual@1.0.0",
+      "cap.text_norm@1.0.0"
+    ],
+    "data_requirements": [
+      "package_photos",
+      "tag_photos",
+      "certificate_pages"
+    ],
+    "evaluation_plugins": [
+      "conclusion_quality",
+      "evidence_grounding"
+    ],
+    "labeling_plan": {
+      "bbox_format": "normalized_xyxy",
+      "iou_threshold": 0.5,
+      "normalization": "unicode_nfkc_strip",
+      "unreadable_value_policy": "must_be_null",
+      "value_type": "string_or_null"
+    },
+    "model_and_tool_config": {
+      "deterministic_capabilities_first": true,
+      "model": "deepseek-v4-pro",
+      "provider": "deepseek",
+      "roles": {
+        "annotate": "deepseek-flash",
+        "binder": "deepseek-flash",
+        "build": "deepseek-flash",
+        "build_fallback": "deepseek-v4-pro",
+        "eval_vlm": "deepseek-flash",
+        "iterate": "deepseek-v4-pro",
+        "vlm": "deepseek-flash"
+      },
+      "temperature": 0.0
+    },
+    "promotion_conditions": [
+      "保护集新增联合错误为0",
+      "反馈集联合准确率不下降",
+      "无新增error/invalid/missing",
+      "四份对照输出均无missing/invalid"
+    ],
+    "quality_gates": {
+      "control_pairs_complete": true,
+      "new_execution_errors": 0,
+      "regression_new_errors": 0,
+      "repair_accuracy_non_decreasing": true
+    },
+    "resource_budget": {
+      "clock": "monotonic",
+      "pricing_version": "unpriced_self_report_diagnostic_only",
+      "unknown_cost_policy": "null_not_zero"
+    },
+    "reuse_decisions": [
+      {
+        "capability": "cap.applicability_eval@1.0.0",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"submitted\", \"op\": \"eq\", \"value\": true}, \"metadata\": \"$facts.certificate_submission\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "expr": {
+            "field": "submitted",
+            "op": "eq",
+            "value": true
+          },
+          "metadata": "$facts.certificate_submission"
+        }
+      },
+      {
+        "capability": "cap.carrier_threshold@1.0.0",
+        "code_sha256": "364339b7a53eb787560e1d639361b583f2c0de1ae8805c856bd70f65ddb44bc1",
+        "rationale": "复用版本化确定性能力 cap.carrier_threshold@1.0.0（类别: carrier，按申报包装尺寸与显式阈值参数裁决标签载体（外包装 vs 附签及连接关系）），规则特有参数 {\"carrier_threshold_mm\": 100, \"on_attached_tag\": \"$facts.on_attached_tag\", \"on_outer_package\": \"$facts.on_outer_package\", \"size_mm\": \"$metadata.package_longest_edge_mm\", \"tag_connected\": \"$facts.tag_connected\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "carrier_threshold_mm": 100,
+          "on_attached_tag": "$facts.on_attached_tag",
+          "on_outer_package": "$facts.on_outer_package",
+          "size_mm": "$metadata.package_longest_edge_mm",
+          "tag_connected": "$facts.tag_connected"
+        }
+      },
+      {
+        "capability": "cap.cross_source_match@1.0.0",
+        "code_sha256": "ca07fa24e194c4c9428c247a65dd4e40043140da3dd72140016f29ffcb62668e",
+        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {\"normalization\": \"$params.model_normalization\", \"reject_wildcard\": \"$params.reject_wildcard\"}, \"sources\": {\"list\": \"$facts.certificate_covered_models\", \"member\": \"$metadata.declared_model\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "params": {
+            "normalization": "$params.model_normalization",
+            "reject_wildcard": "$params.reject_wildcard"
+          },
+          "sources": {
+            "list": "$facts.certificate_covered_models",
+            "member": "$metadata.declared_model"
+          }
+        }
+      },
+      {
+        "capability": "cap.date_interval@1.0.0",
+        "code_sha256": "dcf96e0639c12b54ec61dffcbc6539a2a2639df296b364b48156af2f3d1940bb",
+        "rationale": "复用版本化确定性能力 cap.date_interval@1.0.0（类别: date，严格公历日期解析与闭区间/有效期/撤回日边界校验，严禁使用系统当前时间），规则特有参数 {\"end_date\": \"$facts.certificate_valid_end\", \"start_date\": \"$facts.certificate_valid_start\", \"target_date\": \"$metadata.review_date\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "end_date": "$facts.certificate_valid_end",
+          "start_date": "$facts.certificate_valid_start",
+          "target_date": "$metadata.review_date"
+        }
+      },
+      {
+        "capability": "cap.evidence_builder@1.0.0",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "rationale": "复用版本化确定性能力 cap.evidence_builder@1.0.0（类别: evidence，构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.model_norm@1.0.0",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "rationale": "复用版本化确定性能力 cap.model_norm@1.0.0（类别: model，按总则型号规则归一化并比较实际型号与申报型号，严禁 O/0 与 I/1 等价，可选拦截通配符/系列简称），规则特有参数 {\"actual\": \"$facts.package_model_value\", \"actual_unreadable\": \"$facts.package_model_unreadable\", \"declared\": \"$metadata.declared_model\", \"reject_wildcard\": true} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "actual": "$facts.package_model_value",
+          "actual_unreadable": "$facts.package_model_unreadable",
+          "declared": "$metadata.declared_model",
+          "reject_wildcard": true
+        }
+      },
+      {
+        "capability": "cap.pattern_format@1.0.0",
+        "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
+        "rationale": "复用版本化确定性能力 cap.pattern_format@1.0.0（类别: format，先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式），规则特有参数 {\"date_prefix_fmt\": null, \"material_number_pattern\": \"^QLAB-[0-9]{6}$\", \"material_number_require_exact_case\": true, \"raw\": \"$facts.package_material_number_value\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "date_prefix_fmt": null,
+          "material_number_pattern": "^QLAB-[0-9]{6}$",
+          "material_number_require_exact_case": true,
+          "raw": "$facts.package_material_number_value"
+        }
+      },
+      {
+        "capability": "cap.spatial_visual@1.0.0",
+        "code_sha256": "364339b7a53eb787560e1d639361b583f2c0de1ae8805c856bd70f65ddb44bc1",
+        "rationale": "复用版本化确定性能力 cap.spatial_visual@1.0.0（类别: spatial，基于结构化视觉坐标与属性的确定性几何裁决（upper_half / left_of / min_height_ratio / no_cut_line_cross / icon_count_exact / same_label_box）），规则特有参数 {\"params\": {\"required_fields\": [\"model\", \"material_number\"]}, \"visual_facts\": \"$facts.package_label_visual\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "params": {
+            "required_fields": [
+              "model",
+              "material_number"
+            ]
+          },
+          "visual_facts": "$facts.package_label_visual"
+        }
+      },
+      {
+        "capability": "cap.text_norm@1.0.0",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "rationale": "复用版本化确定性能力 cap.text_norm@1.0.0（类别: text，执行 Unicode NFKC 归一化并去除首尾空白，保留内部大小写、空格与标点），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      }
+    ],
+    "rollback_conditions": [
+      "候选未通过保护集回归门槛",
+      "检测到产物哈希或版本绑定不一致",
+      "人工或流程触发回滚至指定基线版本哈希"
+    ]
+  },
+  "rule_id": "B001",
+  "rule_version": "3.0",
+  "sop": {
+    "applicability": {
+      "children": [
+        {
+          "field": "category",
+          "op": "eq",
+          "value": "桌面灯"
+        },
+        {
+          "field": "market",
+          "op": "eq",
+          "value": "Q"
+        },
+        {
+          "field": "power_mode",
+          "op": "eq",
+          "value": "可充电"
+        }
+      ],
+      "op": "AND"
+    },
+    "checks": [
+      {
+        "args": {
+          "mode": "detect_valid_conflicts",
+          "params": {
+            "conflict_type": "different_material_number_on_same_package",
+            "value_field": "material_number",
+            "void_field": "voided"
+          },
+          "sources": "$facts.package_label_conflict_sources"
+        },
+        "cap_id": "cap.cross_source_match",
+        "cap_version": "1.0.0",
+        "on_fail": "ambiguous",
+        "on_unknown": "ambiguous",
+        "phase": "special_conflict",
+        "source_quote": "同一包装的多份未作废标签存在不同的“材料编号”值，或两份未标注作废的同号证明文件有效期不同，视为材料冲突，判为 ambiguous。",
+        "step_id": "s01_cross_source_match"
+      },
+      {
+        "args": {
+          "mode": "detect_valid_conflicts",
+          "params": {
+            "conflict_type": "same_material_number_different_validity",
+            "document_number_field": "material_number",
+            "validity_fields": [
+              "valid_start",
+              "valid_end"
+            ],
+            "void_field": "voided"
+          },
+          "sources": "$facts.certificate_conflict_sources"
+        },
+        "cap_id": "cap.cross_source_match",
+        "cap_version": "1.0.0",
+        "on_fail": "ambiguous",
+        "on_unknown": "ambiguous",
+        "phase": "special_conflict",
+        "source_quote": "或两份未标注作废的同号证明文件有效期不同，视为材料冲突，判为 ambiguous。",
+        "step_id": "s02_cross_source_match"
+      },
+      {
+        "args": {
+          "expr": {
+            "children": [
+              {
+                "field": "certificate_valid_non_void",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "field": "label_valid_non_void",
+                "op": "eq",
+                "value": true
+              }
+            ],
+            "op": "AND"
+          },
+          "metadata": "$facts.evidence_validity"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。",
+        "step_id": "s03_applicability_eval"
+      },
+      {
+        "args": {
+          "expr": {
+            "children": [
+              {
+                "field": "covered_models_present",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "field": "material_number_present",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "field": "valid_end_present",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "field": "valid_start_present",
+                "op": "eq",
+                "value": true
+              }
+            ],
+            "op": "AND"
+          },
+          "metadata": "$facts.certificate_fields_presence"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "证明文件应具有“材料编号”“覆盖型号”“有效起始日”“有效截止日”四个字段。",
+        "step_id": "s04_applicability_eval"
+      },
+      {
+        "args": {
+          "expr": {
+            "children": [
+              {
+                "field": "package_material_number_present",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "field": "package_model_present",
+                "op": "eq",
+                "value": true
+              }
+            ],
+            "op": "AND"
+          },
+          "metadata": "$facts.package_fields_presence"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "包装上应清晰展示一个“型号”字段和一个“材料编号”字段。",
+        "step_id": "s05_applicability_eval"
+      },
+      {
+        "args": {
+          "expr": {
+            "field": "submitted",
+            "op": "eq",
+            "value": true
+          },
+          "metadata": "$facts.certificate_submission"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "应按以下要求提交包装实拍图和一份关联证明文件。",
+        "step_id": "s06_applicability_eval"
+      },
+      {
+        "args": {
+          "on_attached_tag": "$facts.on_attached_tag",
+          "on_outer_package": "$facts.on_outer_package",
+          "size_mm": "$metadata.package_longest_edge_mm",
+          "tag_connected": "$facts.tag_connected",
+          "threshold_mm": "$params.carrier_threshold_mm"
+        },
+        "cap_id": "cap.carrier_threshold",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "包装最长边不小于 100 毫米时，标签应印制或粘贴在外包装上。包装最长边小于 100 毫米时，可使用固定在包装上的附签；实拍图必须同时显示附签与该包装的连接关系。不能仅凭单独附签照片确认符合。包装尺寸只读取申报值，不从照片测量。",
+        "step_id": "s07_carrier_threshold"
+      },
+      {
+        "args": {
+          "mode": "all_equal",
+          "params": {},
+          "sources": {
+            "certificate": "$facts.certificate_material_number",
+            "label": "$facts.effective_label_material_number"
+          }
+        },
+        "cap_id": "cap.cross_source_match",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "材料编号应与包装或符合第 2 项要求的附签上的编号一致。",
+        "step_id": "s08_cross_source_match"
+      },
+      {
+        "args": {
+          "mode": "member_in_list",
+          "params": {
+            "normalization": "$params.model_normalization",
+            "reject_wildcard": "$params.reject_wildcard"
+          },
+          "sources": {
+            "list": "$facts.certificate_covered_models",
+            "member": "$metadata.declared_model"
+          }
+        },
+        "cap_id": "cap.cross_source_match",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "覆盖型号可以列出多个完整型号，必须包含申报型号；不接受通配符、系列简称或外观相似替代。型号比较按总则执行。",
+        "step_id": "s09_cross_source_match"
+      },
+      {
+        "args": {
+          "end_date": "$facts.certificate_valid_end",
+          "mode": "closed_interval",
+          "start_date": "$facts.certificate_valid_start",
+          "target_date": "$metadata.review_date"
+        },
+        "cap_id": "cap.date_interval",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "有效起始日不得晚于有效截止日，审核基准日期应位于该有效期间内，包含起止日。缺失日期、非法日期或已经明确超出有效期间，均属于不符合要求；已提交文件中的日期因图像质量无法读清时，按证据不足处理。",
+        "step_id": "s10_date_interval"
+      },
+      {
+        "args": {
+          "actual": "$facts.package_model_value",
+          "actual_unreadable": "$facts.package_model_unreadable",
+          "declared": "$metadata.declared_model",
+          "reject_wildcard": "$params.reject_wildcard"
+        },
+        "cap_id": "cap.model_norm",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "型号经总则规定的型号归一化后，应与商品申报型号一致。",
+        "step_id": "s11_model_norm"
+      },
+      {
+        "args": {
+          "date_prefix_fmt": null,
+          "pattern": "$params.material_number_pattern",
+          "raw": "$facts.package_material_number_value",
+          "require_exact_case": "$params.material_number_require_exact_case"
+        },
+        "cap_id": "cap.pattern_format",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "材料编号应采用 QLAB- 后接 6 位十进制数字的形式，前缀必须大写；不得缺位、多位或使用相似字母代替数字。",
+        "step_id": "s12_pattern_format"
+      },
+      {
+        "args": {
+          "mode": "same_label_box",
+          "params": {
+            "required_fields": [
+              "model",
+              "material_number"
+            ]
+          },
+          "visual_facts": "$facts.package_label_visual"
+        },
+        "cap_id": "cap.spatial_visual",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "上述两个字段应出现在同一张标签上。",
+        "step_id": "s13_spatial_visual"
+      }
+    ],
+    "clarifications": [],
+    "decision_order": [
+      "applicability",
+      "special_conflict_or_clarification",
+      "proven_non_compliance_reject",
+      "decisive_unknown_ambiguous",
+      "all_passed_pass"
+    ],
+    "evidence_requirements": [
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox。",
+      "同一材料存在多份重复标签或多页证明文件时，保留全部有效可见证据；清楚标注“作废”的旧标签或旧文件可作为证据保留，但不作为有效证据单独满足要求。",
+      "标签字段、材料编号、覆盖型号、有效期及附签连接关系均需记录来源材料与页定位。",
+      "无法确定区域不得编造坐标；可用整页引用并说明定位限制。"
+    ],
+    "facts_to_check": [
+      {
+        "fact_id": "f01",
+        "fields": [
+          "certificate_covered_models",
+          "certificate_fields_unreadable",
+          "certificate_material_number",
+          "certificate_valid_end",
+          "certificate_valid_start",
+          "document_id",
+          "voided"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "certificate_pages"
+        ],
+        "visual_checks": []
+      },
+      {
+        "fact_id": "f02",
+        "fields": [
+          "certificate_valid_non_void",
+          "label_valid_non_void"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "certificate_pages",
+          "package_photos",
+          "tag_photos"
+        ],
+        "visual_checks": []
+      },
+      {
+        "fact_id": "f03",
+        "fields": [
+          "covered_models_present",
+          "material_number_present",
+          "valid_end_present",
+          "valid_start_present"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "certificate_pages"
+        ],
+        "visual_checks": []
+      },
+      {
+        "fact_id": "f04",
+        "fields": [
+          "document_id",
+          "material_number",
+          "valid_end",
+          "valid_start",
+          "voided"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "certificate_pages"
+        ],
+        "visual_checks": []
+      },
+      {
+        "fact_id": "f05",
+        "fields": [
+          "effective_label_material_number",
+          "package_model_unreadable",
+          "package_model_value"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "package_photos",
+          "tag_photos"
+        ],
+        "visual_checks": []
+      },
+      {
+        "fact_id": "f06",
+        "fields": [
+          "field_locations",
+          "label_boxes"
+        ],
+        "group_by_label_box": true,
+        "target_roles": [
+          "package_photos",
+          "tag_photos"
+        ],
+        "visual_checks": [
+          "same_label_box：型号字段与材料编号字段位于同一可辨认标签边框内"
+        ]
+      },
+      {
+        "fact_id": "f07",
+        "fields": [
+          "label_box_id",
+          "material_number",
+          "voided"
+        ],
+        "group_by_label_box": true,
+        "target_roles": [
+          "package_photos",
+          "tag_photos"
+        ],
+        "visual_checks": []
+      },
+      {
+        "fact_id": "f08",
+        "fields": [
+          "label_box_id",
+          "on_attached_tag",
+          "on_outer_package",
+          "package_material_number_unreadable",
+          "package_material_number_value",
+          "package_model_unreadable",
+          "package_model_value",
+          "tag_connected",
+          "voided"
+        ],
+        "group_by_label_box": true,
+        "target_roles": [
+          "package_photos",
+          "tag_photos"
+        ],
+        "visual_checks": [
+          "同一可辨认标签边框内同时存在“型号”字段与“材料编号”字段",
+          "附签与包装的连接关系必须在同一实拍图中可见"
+        ]
+      },
+      {
+        "fact_id": "f09",
+        "fields": [
+          "on_attached_tag",
+          "on_outer_package",
+          "tag_connected"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "package_photos",
+          "tag_photos"
+        ],
+        "visual_checks": [
+          "不能仅凭单独附签照片确认符合，必须显示附签与包装连接关系"
+        ]
+      },
+      {
+        "fact_id": "f10",
+        "fields": [
+          "package_material_number_present",
+          "package_model_present"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "package_photos",
+          "tag_photos"
+        ],
+        "visual_checks": []
+      },
+      {
+        "fact_id": "f11",
+        "fields": [
+          "submitted"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "certificate_pages"
+        ],
+        "visual_checks": []
+      }
+    ],
+    "label_conditions": {
+      "ambiguous": [
+        "适用条件未知，或命中第 5 项材料冲突，或关键证据不可读/包装与附签连接关系不确定"
+      ],
+      "pass": [
+        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+      ],
+      "reject": [
+        "无优先冲突/缺口且任一 compliance check 明确不满足"
+      ]
+    },
+    "normalization": [
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
+      "型号比较：按总则忽略拉丁字母大小写、半角空格和半角连字符，不将 O/0、I/1 视为等价",
+      "编号比较：仅执行 Unicode NFKC + 首尾去空白，内部字符严格一致"
+    ],
+    "params": {
+      "carrier_threshold_mm": 100,
+      "material_number_pattern": "^QLAB-[0-9]{6}$",
+      "material_number_require_exact_case": true,
+      "model_normalization": "model_norm",
+      "reject_wildcard": true
+    }
+  },
+  "source_quotes": [
+    "包装上应清晰展示一个“型号”字段和一个“材料编号”字段。",
+    "上述两个字段应出现在同一张标签上。",
+    "包装最长边不小于 100 毫米时，标签应印制或粘贴在外包装上。包装最长边小于 100 毫米时，可使用固定在包装上的附签；实拍图必须同时显示附签与该包装的连接关系。不能仅凭单独附签照片确认符合。包装尺寸只读取申报值，不从照片测量。",
+    "型号经总则规定的型号归一化后，应与商品申报型号一致。",
+    "材料编号应采用 QLAB- 后接 6 位十进制数字的形式，前缀必须大写；不得缺位、多位或使用相似字母代替数字。",
+    "应按以下要求提交包装实拍图和一份关联证明文件。",
+    "证明文件应具有“材料编号”“覆盖型号”“有效起始日”“有效截止日”四个字段。",
+    "材料编号应与包装或符合第 2 项要求的附签上的编号一致。",
+    "覆盖型号可以列出多个完整型号，必须包含申报型号；不接受通配符、系列简称或外观相似替代。型号比较按总则执行。",
+    "有效起始日不得晚于有效截止日，审核基准日期应位于该有效期间内，包含起止日。缺失日期、非法日期或已经明确超出有效期间，均属于不符合要求；已提交文件中的日期因图像质量无法读清时，按证据不足处理。",
+    "同一包装的多份未作废标签存在不同的“材料编号”值，或两份未标注作废的同号证明文件有效期不同，视为材料冲突，判为 ambiguous。",
+    "或两份未标注作废的同号证明文件有效期不同，视为材料冲突，判为 ambiguous。",
+    "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。",
+    "同一材料中若存在多份重复标签或多页证明文件，应保留全部有效可见证据。",
+    "适用性无法确定时，判为 ambiguous 并列出缺失条件，不得依据图片猜测。"
+  ]
+}

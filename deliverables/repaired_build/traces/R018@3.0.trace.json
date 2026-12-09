@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-95d695d47990",
+  "model_calls": 0,
+  "operation": "reused_unchanged",
+  "original_compile_trace": {
+    "artifact_sha256": "8bde94ebde239af0a8f1d9d9641d0366d3e852d9d78349c8cb8d4b41c270326c",
+    "build_seconds": 0.015,
+    "original_compile_seconds": 53.218,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 53218.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\"source_quotes\":[\"标为双语版的包装须同时提供“产品名称”和“Product Name”两个非空字段。\",\"只判断字段存在与非空，不要求两个名称逐字翻译一致。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"bilingual_name_fields\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"产品名称\",\"Product Name\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"check_bilingual_name_fields_nonempty\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"eq\",\"field\":\"language_mode\",\"value\":\"双语\"},\"args\":{\"expr\":{\"op\":\"AND\",\"children\":[{\"op\":\"exists\",\"field\":\"产品名称\"},{\"op\":\"ne\",\"field\":\"产品名称\",\"value\":\"\"},{\"op\":\"exists\",\"field\":\"Product Name\"},{\"op\":\"ne\",\"field\":\"Product Name\",\"value\":\"\"}]},\"metadata\":\"$facts.bilingual_name_fields\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"标为双语版的包装须同时提供“产品名称”和“Product Name”两个非空字段。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+          "usage": {
+            "completion_tokens": 12371,
+            "completion_tokens_details": {
+              "reasoning_tokens": 11935
+            },
+            "prompt_cache_hit_tokens": 8704,
+            "prompt_cache_miss_tokens": 256,
+            "prompt_tokens": 8960,
+            "prompt_tokens_details": {
+              "cached_tokens": 8704
+            },
+            "total_tokens": 21331
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 53.218,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R018",
+      "rule_version": "3.0",
+      "source_sha256": "c98e10fd0538ec80c30686e41ab791f8dd8d7dc5e08eb1f10f39e33d135178ac"
+    },
+    "reuse_seconds": 0.015,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R018",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-95d695d47990",
+  "rule_key": "R018@3.0",
+  "sop_changed": false
+}

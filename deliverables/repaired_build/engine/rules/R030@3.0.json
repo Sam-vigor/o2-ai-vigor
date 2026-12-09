@@ -1,0 +1,199 @@
+{
+  "artifact": {
+    "dependencies": [
+      {
+        "cap_id": "cap.applicability_eval",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.evidence_builder",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.spatial_visual",
+        "code_sha256": "364339b7a53eb787560e1d639361b583f2c0de1ae8805c856bd70f65ddb44bc1",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.text_norm",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "version": "1.0.0"
+      }
+    ],
+    "source_hash": "772397a1f2a9ae0c0ad6201c8ba2c2f642775fae98157e7853d4376a7b1541a6",
+    "version": "v1.0.0-c10323fcf309"
+  },
+  "build_policy": {
+    "atomic_capabilities": [
+      "cap.applicability_eval@1.0.0",
+      "cap.evidence_builder@1.0.0",
+      "cap.spatial_visual@1.0.0",
+      "cap.text_norm@1.0.0"
+    ],
+    "data_requirements": [
+      "package_photos",
+      "declared_metadata"
+    ],
+    "evaluation_plugins": [
+      "conclusion_quality",
+      "evidence_grounding"
+    ],
+    "labeling_plan": {
+      "bbox_format": "normalized_xyxy",
+      "iou_threshold": 0.5,
+      "normalization": "unicode_nfkc_strip",
+      "unreadable_value_policy": "must_be_null",
+      "value_type": "string_or_null"
+    },
+    "model_and_tool_config": {
+      "deterministic_capabilities_first": true,
+      "model": "deepseek-v4-pro",
+      "provider": "deepseek",
+      "roles": {
+        "annotate": "deepseek-flash",
+        "binder": "deepseek-flash",
+        "build": "deepseek-flash",
+        "build_fallback": "deepseek-v4-pro",
+        "eval_vlm": "deepseek-flash",
+        "iterate": "deepseek-v4-pro",
+        "vlm": "deepseek-flash"
+      },
+      "temperature": 0.0
+    },
+    "promotion_conditions": [
+      "保护集新增联合错误为0",
+      "反馈集联合准确率不下降",
+      "无新增error/invalid/missing",
+      "四份对照输出均无missing/invalid"
+    ],
+    "quality_gates": {
+      "control_pairs_complete": true,
+      "new_execution_errors": 0,
+      "regression_new_errors": 0,
+      "repair_accuracy_non_decreasing": true
+    },
+    "resource_budget": {
+      "clock": "monotonic",
+      "pricing_version": "unpriced_self_report_diagnostic_only",
+      "unknown_cost_policy": "null_not_zero"
+    },
+    "reuse_decisions": [
+      {
+        "capability": "cap.applicability_eval@1.0.0",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.evidence_builder@1.0.0",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "rationale": "复用版本化确定性能力 cap.evidence_builder@1.0.0（类别: evidence，构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.spatial_visual@1.0.0",
+        "code_sha256": "364339b7a53eb787560e1d639361b583f2c0de1ae8805c856bd70f65ddb44bc1",
+        "rationale": "复用版本化确定性能力 cap.spatial_visual@1.0.0（类别: spatial，基于结构化视觉坐标与属性的确定性几何裁决（upper_half / left_of / min_height_ratio / no_cut_line_cross / icon_count_exact / same_label_box）），规则特有参数 {\"params\": {\"ratio\": \"$params.min_height_ratio\"}, \"visual_facts\": \"$facts.standard_front_view_measure\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "params": {
+            "ratio": "$params.min_height_ratio"
+          },
+          "visual_facts": "$facts.standard_front_view_measure"
+        }
+      },
+      {
+        "capability": "cap.text_norm@1.0.0",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "rationale": "复用版本化确定性能力 cap.text_norm@1.0.0（类别: text，执行 Unicode NFKC 归一化并去除首尾空白，保留内部大小写、空格与标点），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      }
+    ],
+    "rollback_conditions": [
+      "候选未通过保护集回归门槛",
+      "检测到产物哈希或版本绑定不一致",
+      "人工或流程触发回滚至指定基线版本哈希"
+    ]
+  },
+  "rule_id": "R030",
+  "rule_version": "3.0",
+  "sop": {
+    "applicability": {
+      "op": "always_true"
+    },
+    "checks": [
+      {
+        "args": {
+          "mode": "min_height_ratio",
+          "params": {
+            "ratio": "$params.min_height_ratio"
+          },
+          "visual_facts": "$facts.standard_front_view_measure"
+        },
+        "cap_id": "cap.spatial_visual",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "在指定标准正视图中，练习标志高度须不小于同组型号文字字符高度的 1.5 倍。",
+        "step_id": "s01_spatial_visual"
+      }
+    ],
+    "clarifications": [],
+    "decision_order": [
+      "applicability",
+      "special_conflict_or_clarification",
+      "proven_non_compliance_reject",
+      "decisive_unknown_ambiguous",
+      "all_passed_pass"
+    ],
+    "evidence_requirements": [
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
+      "保留指定标准正视图的视图身份、练习标志高度、同组型号文字字符高度，以及透视或遮挡是否影响测量的说明"
+    ],
+    "facts_to_check": [
+      {
+        "fact_id": "f01",
+        "fields": [
+          "is_standard_front_view",
+          "model_text_char_height",
+          "perspective_or_occlusion_affects_measurement",
+          "practice_mark_height"
+        ],
+        "group_by_label_box": true,
+        "target_roles": [
+          "package_photos"
+        ],
+        "visual_checks": [
+          "在同一指定标准正视图的同一组内，测量练习标志高度与同组型号文字字符高度，判断练习标志高度是否不小于型号文字字符高度的 1.5 倍；若透视或遮挡影响测量，则标记为不可判定。"
+        ]
+      }
+    ],
+    "label_conditions": {
+      "ambiguous": [
+        "适用性未知，或透视、遮挡影响测量，或关键视觉事实不可读、不可测量"
+      ],
+      "pass": [
+        "适用且练习标志高度不小于同组型号文字字符高度的 params.min_height_ratio 倍，或规则明确不适用"
+      ],
+      "reject": [
+        "适用且证据充分证明练习标志高度小于同组型号文字字符高度的 params.min_height_ratio 倍"
+      ]
+    },
+    "normalization": [
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
+    ],
+    "params": {
+      "min_height_ratio": 1.5
+    }
+  },
+  "source_quotes": [
+    "在指定标准正视图中，练习标志高度须不小于同组型号文字字符高度的 1.5 倍。",
+    "恰好等于允许；透视或遮挡影响测量时判为 ambiguous。"
+  ]
+}

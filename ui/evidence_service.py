@@ -26,6 +26,8 @@ from engine.official import contracts
 from engine.official.artifact_hash import path_digest
 from ui.schemas import EvidenceDetailPayload, EvidenceItem
 from ui.state_store import StateStore
+from ui.prediction_provenance import verify_prediction_provenance
+from runtime.exceptions import AuditRuntimeError
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -35,6 +37,15 @@ def _load_infer_run_records(run: dict[str, Any]) -> tuple[list[dict[str, Any]], 
     if not pred_path.is_file():
         raise FileNotFoundError(f"预测结果文件不存在: {pred_path}")
     preds = contracts.read_rows(pred_path, missing_ok=False)
+    if run.get("artifact_sha256") not in (None, "", "unverified"):
+        try:
+            verify_prediction_provenance(
+                pred_path, Path(run["artifact_dir"]), expected_root=run["artifact_sha256"],
+                input_path=Path(run["input_path"]),
+            )
+        except (ValueError, OSError, RuntimeError, AuditRuntimeError):
+            run["artifact_sha256"] = "unverified"
+            run["artifact_version"] = "unverified"
 
     tasks_by_id: dict[str, dict[str, Any]] = {}
     in_path = Path(run["input_path"])
@@ -83,39 +94,15 @@ def register_existing_infer_run(
     preds = contracts.read_rows(pred_p, missing_ok=False)
     completed = sum(1 for p in preds if p.get("execution_status") == "completed")
 
-    # C02: Only bind artifact_sha256 when trace/manifest provenance is actually verified
-    provenance_verified = False
     art_sha = "unverified"
     art_ver = "unverified"
-    if trace_p.is_file() and art_p.is_dir():
-        try:
-            traces = contracts.read_rows(trace_p, missing_ok=True)
-            trace_ids = {str(t.get("audit_unit_id")) for t in traces if isinstance(t, dict) and t.get("audit_unit_id")}
-            pred_ids = {str(p.get("audit_unit_id")) for p in preds if isinstance(p, dict) and p.get("audit_unit_id")}
-            if pred_ids and pred_ids.issubset(trace_ids):
-                # Check rule artifact_version consistency against art_p
-                rules_dir = art_p / "engine" / "rules"
-                ver_ok = True
-                for p in preds:
-                    if not isinstance(p, dict):
-                        continue
-                    rk = f"{p.get('rule_id')}@{p.get('rule_version')}"
-                    rf = rules_dir / f"{rk}.json"
-                    if rf.is_file():
-                        rf_ver = str(json.loads(rf.read_text(encoding="utf-8")).get("artifact_version") or "")
-                        p_ver = str(p.get("artifact_version") or "")
-                        if p_ver and p_ver != "unloaded" and rf_ver and p_ver != rf_ver:
-                            ver_ok = False
-                            break
-                if ver_ok:
-                    provenance_verified = True
-        except Exception:
-            provenance_verified = False
-
-    if provenance_verified:
-        art_sha = path_digest(art_p)
-        ver = store.get_version(art_sha)
-        art_ver = ver["version_id"] if ver else f"rel-{art_sha[:12]}"
+    try:
+        bundle = verify_prediction_provenance(pred_p, art_p, input_path=in_p)
+        art_sha = bundle["root_sha256"]
+        art_ver = f"rel-{art_sha[:12]}"
+    except (ValueError, OSError, RuntimeError, AuditRuntimeError):
+        # Keep orphaned history viewable, but never certify its source.
+        pass
 
     return store.save_infer_run(
         run_id=run_id,
@@ -483,7 +470,8 @@ def get_evidence_detail(
         )
 
     art_ver = str(pred.get("artifact_version") or run.get("artifact_version") or "")
-    art_sha = str(trace.get("artifact_sha256") or run.get("artifact_sha256") or "unverified")
+    art_sha = (str(trace.get("artifact_sha256") or run["artifact_sha256"])
+               if run.get("artifact_sha256") not in (None, "", "unverified") else "unverified")
 
     return EvidenceDetailPayload(
         audit_unit_id=str(audit_unit_id),
@@ -534,7 +522,8 @@ def export_results(
                 "reason_code": str(p.get("reason_code") or ""),
                 "reason": str(p.get("reason") or ""),
                 "artifact_version": str(p.get("artifact_version") or run.get("artifact_version") or ""),
-                "artifact_sha256": str(tr.get("artifact_sha256") or run.get("artifact_sha256") or "unverified"),
+                "artifact_sha256": (str(tr.get("artifact_sha256") or run["artifact_sha256"])
+                                    if run.get("artifact_sha256") not in (None, "", "unverified") else "unverified"),
                 "trace_id": str(p.get("trace_id") or ""),
             }
         )

@@ -20,7 +20,9 @@ pip install -r requirements.txt
 DEEPSEEK_API_KEY=your_api_key_here
 DEEPSEEK_BASE_URL=https://api.deepseek.com
 # 可选：覆盖全局默认模型或按角色配置（build/vlm/binder/annotate/iterate/eval_vlm）
+# 文本角色的全局覆盖（不覆盖视觉角色）
 # DEEPSEEK_MODEL=deepseek-v4-pro
+# 图片核验必须使用支持视觉的模型
 # DEEPSEEK_VLM_MODEL=deepseek-flash
 ```
 
@@ -83,3 +85,8 @@ python app.py iterate --base <BASE_BUILD_DIR> --feedback <FEEDBACK_JSON> --input
 ```
 
 > 说明：干净检出（不含 `runs/` 与外部资料包）时，纯核心/单测可直接全部通过，依赖外部赛题资料或已封存基线的集成测试会按需自动跳过；如需指定自定义路径，可设置环境变量 `O2_DATA_PACK_DIR`、`O2_BASELINE_BUILD_DIR`、`O2_BASE_PREDS_PATH`、`O2_CAND_PREDS_PATH`。
+# aef6972 核心修复版
+
+当前维护构建为 `deliverables/repaired_build`。新工作台状态首次启动自动使用它；已有状态请在“版本比较”页激活 `repaired_build (版本绑定与判断修复)`。原 `baseline_build` 保留为历史基线，旧预测不会被标记为新构建结果。
+
+详情与必要验证记录见 [docs/remediation_aef6972.md](docs/remediation_aef6972.md)。CLI 审核请使用 `--artifacts deliverables/repaired_build`。

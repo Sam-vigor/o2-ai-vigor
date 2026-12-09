@@ -1,0 +1,261 @@
+{
+  "artifact": {
+    "dependencies": [
+      {
+        "cap_id": "cap.applicability_eval",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.cross_source_match",
+        "code_sha256": "ca07fa24e194c4c9428c247a65dd4e40043140da3dd72140016f29ffcb62668e",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.evidence_builder",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.model_norm",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.pattern_format",
+        "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.text_norm",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "version": "1.0.0"
+      }
+    ],
+    "source_hash": "a8b7692404437573c1db575731aa1a8f0f64438971aba323ce1928cc302015b4",
+    "version": "v1.0.0-822eb074bc79"
+  },
+  "build_policy": {
+    "atomic_capabilities": [
+      "cap.applicability_eval@1.0.0",
+      "cap.cross_source_match@1.0.0",
+      "cap.evidence_builder@1.0.0",
+      "cap.model_norm@1.0.0",
+      "cap.pattern_format@1.0.0",
+      "cap.text_norm@1.0.0"
+    ],
+    "data_requirements": [
+      "certificate_pages",
+      "declared_metadata"
+    ],
+    "evaluation_plugins": [
+      "conclusion_quality",
+      "evidence_grounding"
+    ],
+    "labeling_plan": {
+      "bbox_format": "normalized_xyxy",
+      "iou_threshold": 0.5,
+      "normalization": "unicode_nfkc_strip",
+      "unreadable_value_policy": "must_be_null",
+      "value_type": "string_or_null"
+    },
+    "model_and_tool_config": {
+      "deterministic_capabilities_first": true,
+      "model": "deepseek-v4-pro",
+      "provider": "deepseek",
+      "roles": {
+        "annotate": "deepseek-flash",
+        "binder": "deepseek-flash",
+        "build": "deepseek-flash",
+        "build_fallback": "deepseek-v4-pro",
+        "eval_vlm": "deepseek-flash",
+        "iterate": "deepseek-v4-pro",
+        "vlm": "deepseek-flash"
+      },
+      "temperature": 0.0
+    },
+    "promotion_conditions": [
+      "保护集新增联合错误为0",
+      "反馈集联合准确率不下降",
+      "无新增error/invalid/missing",
+      "四份对照输出均无missing/invalid"
+    ],
+    "quality_gates": {
+      "control_pairs_complete": true,
+      "new_execution_errors": 0,
+      "regression_new_errors": 0,
+      "repair_accuracy_non_decreasing": true
+    },
+    "resource_budget": {
+      "clock": "monotonic",
+      "pricing_version": "unpriced_self_report_diagnostic_only",
+      "unknown_cost_policy": "null_not_zero"
+    },
+    "reuse_decisions": [
+      {
+        "capability": "cap.applicability_eval@1.0.0",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.cross_source_match@1.0.0",
+        "code_sha256": "ca07fa24e194c4c9428c247a65dd4e40043140da3dd72140016f29ffcb62668e",
+        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {\"all_models_phrase\": \"$params.all_models_phrase\", \"normalize\": \"model\", \"reject_all_models\": \"$params.reject_all_models\", \"reject_series\": \"$params.reject_series\", \"reject_wildcard\": \"$params.reject_wildcard\"}, \"sources\": {\"list\": \"$facts.coverage_models\", \"member\": \"$metadata.declared_model\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "params": {
+            "all_models_phrase": "$params.all_models_phrase",
+            "normalize": "model",
+            "reject_all_models": "$params.reject_all_models",
+            "reject_series": "$params.reject_series",
+            "reject_wildcard": "$params.reject_wildcard"
+          },
+          "sources": {
+            "list": "$facts.coverage_models",
+            "member": "$metadata.declared_model"
+          }
+        }
+      },
+      {
+        "capability": "cap.evidence_builder@1.0.0",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "rationale": "复用版本化确定性能力 cap.evidence_builder@1.0.0（类别: evidence，构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.model_norm@1.0.0",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "rationale": "复用版本化确定性能力 cap.model_norm@1.0.0（类别: model，按总则型号规则归一化并比较实际型号与申报型号，严禁 O/0 与 I/1 等价，可选拦截通配符/系列简称），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.pattern_format@1.0.0",
+        "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
+        "rationale": "复用版本化确定性能力 cap.pattern_format@1.0.0（类别: format，先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式），规则特有参数 {\"coverage_model_list_pattern\": \"(?s)^(?!.*(?:全部型号|系列|[*?×✕✖])).+$\", \"date_prefix_fmt\": null, \"raw\": \"$facts.coverage_models_text\", \"require_exact_case\": false} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "coverage_model_list_pattern": "(?s)^(?!.*(?:全部型号|系列|[*?×✕✖])).+$",
+          "date_prefix_fmt": null,
+          "raw": "$facts.coverage_models_text",
+          "require_exact_case": false
+        }
+      },
+      {
+        "capability": "cap.text_norm@1.0.0",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "rationale": "复用版本化确定性能力 cap.text_norm@1.0.0（类别: text，执行 Unicode NFKC 归一化并去除首尾空白，保留内部大小写、空格与标点），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      }
+    ],
+    "rollback_conditions": [
+      "候选未通过保护集回归门槛",
+      "检测到产物哈希或版本绑定不一致",
+      "人工或流程触发回滚至指定基线版本哈希"
+    ]
+  },
+  "rule_id": "R045",
+  "rule_version": "3.0",
+  "sop": {
+    "applicability": {
+      "op": "always_true"
+    },
+    "checks": [
+      {
+        "args": {
+          "mode": "member_in_list",
+          "params": {
+            "all_models_phrase": "$params.all_models_phrase",
+            "normalize": "model",
+            "reject_all_models": "$params.reject_all_models",
+            "reject_series": "$params.reject_series",
+            "reject_wildcard": "$params.reject_wildcard"
+          },
+          "sources": {
+            "list": "$facts.coverage_models",
+            "member": "$metadata.declared_model"
+          }
+        },
+        "cap_id": "cap.cross_source_match",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "证明文件“覆盖型号”须逐项列出完整型号并包含 declared_model。",
+        "step_id": "s01_cross_source_match"
+      },
+      {
+        "args": {
+          "date_prefix_fmt": null,
+          "pattern": "$params.coverage_model_list_pattern",
+          "raw": "$facts.coverage_models_text",
+          "require_exact_case": "$params.require_exact_case"
+        },
+        "cap_id": "cap.pattern_format",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "通配符、系列名和“全部型号”不满足要求。",
+        "step_id": "s02_pattern_format"
+      }
+    ],
+    "clarifications": [],
+    "decision_order": [
+      "applicability",
+      "special_conflict_or_clarification",
+      "proven_non_compliance_reject",
+      "decisive_unknown_ambiguous",
+      "all_passed_pass"
+    ],
+    "evidence_requirements": [
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
+    ],
+    "facts_to_check": [
+      {
+        "fact_id": "f01",
+        "fields": [
+          "coverage_models",
+          "coverage_models_text",
+          "覆盖型号"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "certificate_pages"
+        ],
+        "visual_checks": []
+      }
+    ],
+    "label_conditions": {
+      "ambiguous": [
+        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+      ],
+      "pass": [
+        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+      ],
+      "reject": [
+        "无优先冲突/缺口且任一 compliance check 明确不满足"
+      ]
+    },
+    "normalization": [
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
+      "cap.model_norm@1.0.0: 忽略拉丁字母大小写、半角空格和半角连字符；不将 O/0、I/1 视为等价"
+    ],
+    "params": {
+      "all_models_phrase": "全部型号",
+      "coverage_model_list_pattern": "(?s)^(?!.*(?:全部型号|系列|[*?×✕✖])).+$",
+      "reject_all_models": true,
+      "reject_series": true,
+      "reject_wildcard": true,
+      "require_exact_case": false
+    }
+  },
+  "source_quotes": [
+    "证明文件“覆盖型号”须逐项列出完整型号并包含 declared_model。",
+    "通配符、系列名和“全部型号”不满足要求。"
+  ]
+}

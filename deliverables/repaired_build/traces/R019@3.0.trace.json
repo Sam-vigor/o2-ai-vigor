@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-e1d283dc3fb1",
+  "model_calls": 0,
+  "operation": "reused_unchanged",
+  "original_compile_trace": {
+    "artifact_sha256": "e85fd3f6f8fbfbec5aadfbadabd94ec91388888905d7eac4a4da6967ae2b55cf",
+    "build_seconds": 0.0,
+    "original_compile_seconds": 12.031,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 12031.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\n  \"source_quotes\": [\n    \"主型号标签应位于任务指定的包装正面\",\n    \"仅在背面或侧面出现不满足要求\",\n    \"正面视图未提交按证据不足处理\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"r019_front_face_label_observation\",\n        \"target_roles\": [\n          \"package_photos\",\n          \"tag_photos\"\n        ],\n        \"group_by_label_box\": true,\n        \"fields\": [\n          \"front_view_submitted\",\n          \"main_model_label_on_front\",\n          \"main_model_label_on_back_or_side_only\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\n      \"需记录包装正面视图是否提交（front_view_submitted），以及主型号标签在指定正面的可见情况\",\n      \"同一图片内多张独立标签须按可辨认标签边框分别记录字段与位置，不得跨标签拼接\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {},\n    \"checks\": [\n      {\n        \"step_id\": \"r019_check_front_view_submitted\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.applicability_eval\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"expr\": {\n            \"op\": \"eq\",\n            \"field\": \"front_view_submitted\",\n            \"value\": true\n          },\n          \"metadata\": \"$facts.r019_front_face_label_observation\"\n        },\n        \"on_fail\": \"ambiguous\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"正面视图未提交按证据不足处理\"\n      },\n      {\n        \"step_id\": \"r019_check_main_model_label_on_front\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.applicability_eval\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"expr\": {\n            \"op\": \"eq\",\n            \"field\": \"main_model_label_on_front\",\n            \"value\": true\n          },\n          \"metadata\": \"$facts.r019_front_face_label_observation\"\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"主型号标签应位于任务指定的包装正面；仅在背面或侧面出现不满足要求。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且明确证实主型号标签未位于任务指定的包装正面（仅在背面或侧面出现）\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或正面视图未提交、标签位置等关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
+          "usage": {
+            "completion_tokens": 1756,
+            "completion_tokens_details": {
+              "reasoning_tokens": 981
+            },
+            "prompt_cache_hit_tokens": 8832,
+            "prompt_cache_miss_tokens": 137,
+            "prompt_tokens": 8969,
+            "prompt_tokens_details": {
+              "cached_tokens": 8832
+            },
+            "total_tokens": 10725
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 12.031,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R019",
+      "rule_version": "3.0",
+      "source_sha256": "69bb4e9a367a3eaebea80376707d8ba8c59cde8e2313c78b58cb6daf684e58c0"
+    },
+    "reuse_seconds": 0.0,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R019",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-e1d283dc3fb1",
+  "rule_key": "R019@3.0",
+  "sop_changed": false
+}

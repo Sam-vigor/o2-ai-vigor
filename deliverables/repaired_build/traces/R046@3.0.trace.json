@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-b5da31554b7b",
+  "model_calls": 0,
+  "operation": "reused_unchanged",
+  "original_compile_trace": {
+    "artifact_sha256": "d7b566eec436fb255d0ed3c54a3f9d772e69d5b56acca73b611ba11435c1d398",
+    "build_seconds": 0.032,
+    "original_compile_seconds": 69.047,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 69031.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\"source_quotes\":[\"证明文件出现清晰“作废”标记时，不论有效期是否覆盖审核日，均判为 reject。\",\"模糊到无法确认是否为作废标记时判为 ambiguous。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"certificate_void_mark_facts\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"clear_void_mark_text\",\"void_mark_unconfirmable\",\"material_id\",\"page_index\",\"label_box_id\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox；对每个独立标签框记录“作废”标记的可见文本与清晰度。\",\"若标记模糊，记录模糊原因及所在区域；不得编造坐标，可用整页引用并说明定位限制。\",\"同一图片含多个独立标签框时分别记录后汇总：任一清晰“作废”即使 clear_void_mark_text 为“作废”；任一模糊到无法确认是否为作废标记即使 void_mark_unconfirmable 为 true。\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"non_void_pattern\":\"^(?!作废$).*$\"},\"checks\":[{\"step_id\":\"reject_clear_void_mark\",\"phase\":\"compliance\",\"cap_id\":\"cap.pattern_format\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"raw\":\"$facts.certificate_void_mark_facts.clear_void_mark_text\",\"pattern\":\"$params.non_void_pattern\",\"require_exact_case\":true,\"date_prefix_fmt\":null},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"证明文件出现清晰“作废”标记时，不论有效期是否覆盖审核日，均判为 reject。\"},{\"step_id\":\"ambiguous_unconfirmable_void_mark\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"NOT\",\"child\":{\"op\":\"eq\",\"field\":\"void_mark_unconfirmable\",\"value\":true}},\"metadata\":\"$facts.certificate_void_mark_facts\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"模糊到无法确认是否为作废标记时判为 ambiguous。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且未发现清晰‘作废’标记，且不存在无法确认是否为作废标记的情形\",\"适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且证明文件出现清晰‘作废’标记（不论有效期是否覆盖审核日）\"],\"ambiguous\":[\"适用但‘作废’标记模糊到无法确认，或关键证据不可读/缺失导致无法判断\"]},\"clarifications\":[]}}",
+          "usage": {
+            "completion_tokens": 15153,
+            "completion_tokens_details": {
+              "reasoning_tokens": 14470
+            },
+            "prompt_cache_hit_tokens": 8704,
+            "prompt_cache_miss_tokens": 255,
+            "prompt_tokens": 8959,
+            "prompt_tokens_details": {
+              "cached_tokens": 8704
+            },
+            "total_tokens": 24112
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 69.047,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R046",
+      "rule_version": "3.0",
+      "source_sha256": "6451cc25897eefdcb9537e231bb8de27551a0510eca2c8360905b793e8972cf1"
+    },
+    "reuse_seconds": 0.032,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R046",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-b5da31554b7b",
+  "rule_key": "R046@3.0",
+  "sop_changed": false
+}

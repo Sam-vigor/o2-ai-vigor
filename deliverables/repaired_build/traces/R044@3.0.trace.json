@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-f7d0ae914b69",
+  "model_calls": 0,
+  "operation": "reused_unchanged",
+  "original_compile_trace": {
+    "artifact_sha256": "8701096bcaa5a8c3d9312836bb244ad1037ededd26515835c8eae1565b5ab25c",
+    "build_seconds": 0.016,
+    "original_compile_seconds": 12.64,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 12640.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\"source_quotes\":[\"证明文件有效起始日与截止日须合法且有序，审核基准日期须位于闭区间内。到期日当天仍满足本条。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"certificate_validity_dates\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"certificate_valid_from\",\"certificate_valid_to\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"check_certificate_validity_period\",\"phase\":\"compliance\",\"cap_id\":\"cap.date_interval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"closed_interval\",\"target_date\":\"$metadata.review_date\",\"start_date\":\"$facts.certificate_valid_from\",\"end_date\":\"$facts.certificate_valid_to\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"证明文件有效起始日与截止日须合法且有序，审核基准日期须位于闭区间内。到期日当天仍满足本条。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+          "usage": {
+            "completion_tokens": 1862,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1460
+            },
+            "prompt_cache_hit_tokens": 8704,
+            "prompt_cache_miss_tokens": 247,
+            "prompt_tokens": 8951,
+            "prompt_tokens_details": {
+              "cached_tokens": 8704
+            },
+            "total_tokens": 10813
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 12.64,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R044",
+      "rule_version": "3.0",
+      "source_sha256": "0e53d337335eb0d67e735577ee8736005ef3af817d32147edd6178cc51ee050e"
+    },
+    "reuse_seconds": 0.016,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R044",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-f7d0ae914b69",
+  "rule_key": "R044@3.0",
+  "sop_changed": false
+}

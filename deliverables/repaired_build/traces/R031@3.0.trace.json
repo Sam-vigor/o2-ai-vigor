@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-01f266b505a1",
+  "model_calls": 0,
+  "operation": "reused_unchanged",
+  "original_compile_trace": {
+    "artifact_sha256": "70a5c4ebd7cb435b0318b71080666c5c8f1e2433a52d0cc6c921e58a36685ec3",
+    "build_seconds": 0.016,
+    "original_compile_seconds": 17.875,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 17875.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\"source_quotes\":[\"包装须完整出现“仅供练习使用”六个汉字，允许字符间换行，不允许缺字、同音替换或只写“练习用”。\",\"“仅供练习使用”\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"package_warning_texts\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"package_warning_texts\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"仅以包装材料中可见文字作为警示文案核验依据\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"required_phrases\":[\"仅供练习使用\"],\"allow_line_break\":true,\"case_sensitive\":true},\"checks\":[{\"step_id\":\"r031_check_required_warning_phrase\",\"phase\":\"compliance\",\"cap_id\":\"cap.fixed_phrase\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"texts\":\"$facts.package_warning_texts\",\"required\":\"$params.required_phrases\",\"forbidden_pairs\":null,\"ordered_steps\":null,\"allow_line_break\":\"$params.allow_line_break\",\"case_sensitive\":\"$params.case_sensitive\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装须完整出现“仅供练习使用”六个汉字，允许字符间换行，不允许缺字、同音替换或只写“练习用”。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+          "usage": {
+            "completion_tokens": 2990,
+            "completion_tokens_details": {
+              "reasoning_tokens": 2520
+            },
+            "prompt_cache_hit_tokens": 8704,
+            "prompt_cache_miss_tokens": 256,
+            "prompt_tokens": 8960,
+            "prompt_tokens_details": {
+              "cached_tokens": 8704
+            },
+            "total_tokens": 11950
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 17.875,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R031",
+      "rule_version": "3.0",
+      "source_sha256": "8f6ad6597806b38208a0d14868aa30f7fec63484884722607c8814a83b81a03f"
+    },
+    "reuse_seconds": 0.016,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R031",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-01f266b505a1",
+  "rule_key": "R031@3.0",
+  "sop_changed": false
+}

@@ -499,6 +499,17 @@ def _validate_resolved_check_contract(
         sources = resolved_args.get("sources")
         if not isinstance(sources, dict) and not _is_dynamic_ref(sources):
             errors.append(f"{prefix}.args 缺少合法 'sources'（应为字典或 $facts.* 引用）")
+        if isinstance(sources, dict) and mode in ("member_in_list", "pair_map_exact"):
+            required = (
+                (("target_model", "member", "item", "target", "actual", "model"),
+                 ("covered_models", "list", "candidates", "models", "covered"))
+                if mode == "member_in_list" else
+                (("actual_pairs", "certificate", "certificate_pairs", "observed_pairs", "actual"),
+                 ("declared_pairs", "declared", "declared_components"))
+            )
+            for names in required:
+                if not any(name in sources for name in names):
+                    errors.append(f"{prefix}.args.sources 缺少 {mode} 必填字段 {names[0]}")
 
     elif cap_id == "cap.date_interval":
         mode = resolved_args.get("mode", "closed_interval")

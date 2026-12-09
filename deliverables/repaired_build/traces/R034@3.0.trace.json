@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-ddb324d13ff6",
+  "model_calls": 0,
+  "operation": "reused_unchanged",
+  "original_compile_trace": {
+    "artifact_sha256": "861391f8f77597bb952939c38af607b07e8c30e001d93eba516583cff185f148",
+    "build_seconds": 0.0,
+    "original_compile_seconds": 27.766,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 27766.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\n  \"source_quotes\": [\n    \"申报可在收纳状态拆卸的商品，说明须同时给出“使用时不可拆卸”和“收纳时可拆卸”。\",\n    \"缺失任一条件或将两条件互换不符合。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"eq\",\n      \"field\": \"scenario.can_disassemble_in_storage\",\n      \"value\": true\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"instruction_disassembly_statements\",\n        \"target_roles\": [\n          \"instruction_photos\",\n          \"package_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"instruction_texts\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox；说明文案需保留其所在材料与页定位。\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {\n      \"required_phrases\": [\n        \"使用时不可拆卸\",\n        \"收纳时可拆卸\"\n      ],\n      \"allow_line_break\": true,\n      \"case_sensitive\": true\n    },\n    \"checks\": [\n      {\n        \"step_id\": \"check_disassembly_instruction_phrases\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.fixed_phrase\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"texts\": \"$facts.instruction_texts\",\n          \"required\": \"$params.required_phrases\",\n          \"forbidden_pairs\": null,\n          \"ordered_steps\": null,\n          \"allow_line_break\": \"$params.allow_line_break\",\n          \"case_sensitive\": \"$params.case_sensitive\"\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"申报可在收纳状态拆卸的商品，说明须同时给出“使用时不可拆卸”和“收纳时可拆卸”。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
+          "usage": {
+            "completion_tokens": 5417,
+            "completion_tokens_details": {
+              "reasoning_tokens": 4788
+            },
+            "prompt_cache_hit_tokens": 8704,
+            "prompt_cache_miss_tokens": 254,
+            "prompt_tokens": 8958,
+            "prompt_tokens_details": {
+              "cached_tokens": 8704
+            },
+            "total_tokens": 14375
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 27.766,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R034",
+      "rule_version": "3.0",
+      "source_sha256": "7192462e846e9ca650d965f43c43f93d9b401da3e9564cd3aeedbff6685bc3c6"
+    },
+    "reuse_seconds": 0.0,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R034",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-ddb324d13ff6",
+  "rule_key": "R034@3.0",
+  "sop_changed": false
+}

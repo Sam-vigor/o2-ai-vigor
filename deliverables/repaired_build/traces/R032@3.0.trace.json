@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-34a4b4c44be4",
+  "model_calls": 0,
+  "operation": "reused_unchanged",
+  "original_compile_trace": {
+    "artifact_sha256": "3719def64d555f544c0c440864ed100c6e49df2de5ef36246fb32821ceee6556",
+    "build_seconds": 0.0,
+    "original_compile_seconds": 17.359,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 17359.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\"source_quotes\":[\"同一包装若出现“仅供室内使用”，不得同时出现“适合室外长期放置”。两句均明确可见即判为 reject，不以字号大小决定优先级。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"package_restrictive_texts\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"texts\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"forbidden_pairs\":[[\"仅供室内使用\",\"适合室外长期放置\"]],\"allow_line_break\":false,\"case_sensitive\":true},\"checks\":[{\"step_id\":\"check_restrictive_phrase_conflict\",\"phase\":\"compliance\",\"cap_id\":\"cap.fixed_phrase\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"texts\":\"$facts.package_restrictive_texts\",\"required\":null,\"forbidden_pairs\":\"$params.forbidden_pairs\",\"ordered_steps\":null,\"allow_line_break\":\"$params.allow_line_break\",\"case_sensitive\":\"$params.case_sensitive\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"同一包装若出现“仅供室内使用”，不得同时出现“适合室外长期放置”。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+          "usage": {
+            "completion_tokens": 2930,
+            "completion_tokens_details": {
+              "reasoning_tokens": 2489
+            },
+            "prompt_cache_hit_tokens": 8830,
+            "prompt_cache_miss_tokens": 134,
+            "prompt_tokens": 8964,
+            "prompt_tokens_details": {
+              "cached_tokens": 8830
+            },
+            "total_tokens": 11894
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 17.359,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R032",
+      "rule_version": "3.0",
+      "source_sha256": "61bb0e118767c55844a8681e4b0827a8ca7d45495de6dd481148409451e6ab0a"
+    },
+    "reuse_seconds": 0.0,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R032",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-34a4b4c44be4",
+  "rule_key": "R032@3.0",
+  "sop_changed": false
+}

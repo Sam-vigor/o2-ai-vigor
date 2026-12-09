@@ -1,0 +1,53 @@
+{
+  "artifact_version": "v1.0.0-fd29481d4cf4",
+  "model_calls": 0,
+  "operation": "capability_code_refresh",
+  "original_compile_trace": {
+    "artifact_sha256": "472d00046dd9677e5bf698bd6d60477401bf5976112c4c3dfccfe19d980d3001",
+    "build_seconds": 0.0,
+    "original_compile_seconds": 14.281,
+    "original_compile_trace": {
+      "attempts": [
+        {
+          "attempt": 1,
+          "call_count": 1,
+          "escalated_fallback": false,
+          "latency_ms": 14281.0,
+          "model": "deepseek-flash",
+          "passed": true,
+          "raw_response": "{\"source_quotes\":[\"证明文件“版本”须与 required_document_version 完全一致。\",\"版本高低不自动代表可替代，不允许用更新版本自行覆盖指定版本。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"certificate_document_version\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"document_version\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留证明文件版本字段所在材料的 material_id、page_index、fact 及可选 bbox\",\"保留任务申报字段 required_document_version 的取值来源\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"check_document_version_exact_match\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"all_equal\",\"sources\":{\"certificate_document_version\":\"$facts.certificate_document_version\",\"required_document_version\":\"$metadata.required_document_version\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"证明文件“版本”须与 required_document_version 完全一致。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且证明文件版本与 required_document_version 完全一致\"],\"reject\":[\"证明文件版本可读且与 required_document_version 不一致；版本高低或更新版本不能替代指定版本\"],\"ambiguous\":[\"证明文件版本或 required_document_version 无法确认，导致无法判断是否完全一致\"]},\"clarifications\":[]}}",
+          "usage": {
+            "completion_tokens": 2367,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1958
+            },
+            "prompt_cache_hit_tokens": 8704,
+            "prompt_cache_miss_tokens": 252,
+            "prompt_tokens": 8956,
+            "prompt_tokens_details": {
+              "cached_tokens": 8704
+            },
+            "total_tokens": 11323
+          },
+          "validation_errors": []
+        }
+      ],
+      "build_seconds": 14.281,
+      "call_count": 1,
+      "errors": [],
+      "passed": true,
+      "rule_id": "R047",
+      "rule_version": "3.0",
+      "source_sha256": "f4edf627daaf542df7005fc6999b52e3acad518b3afe89388e53029afd92e084"
+    },
+    "reuse_seconds": 0.0,
+    "reused": true,
+    "reused_from": "fresh_build_v14",
+    "rule_id": "R047",
+    "rule_version": "3.0"
+  },
+  "parent_build_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "previous_artifact_version": "v1.0.0-a4ed2155a7ad",
+  "rule_key": "R047@3.0",
+  "sop_changed": false
+}

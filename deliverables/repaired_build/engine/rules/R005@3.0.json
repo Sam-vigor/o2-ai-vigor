@@ -1,0 +1,335 @@
+{
+  "artifact": {
+    "dependencies": [
+      {
+        "cap_id": "cap.applicability_eval",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.evidence_builder",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.text_norm",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "version": "1.0.0"
+      }
+    ],
+    "source_hash": "c3f258f5b98c79e22e2120c5960968feca6e4473a27910a47a05baf3eddaf82f",
+    "version": "v1.0.0-385bdb5679a9"
+  },
+  "build_policy": {
+    "atomic_capabilities": [
+      "cap.applicability_eval@1.0.0",
+      "cap.evidence_builder@1.0.0",
+      "cap.text_norm@1.0.0"
+    ],
+    "data_requirements": [
+      "product_photos",
+      "package_photos",
+      "certificate_pages",
+      "declared_metadata"
+    ],
+    "evaluation_plugins": [
+      "conclusion_quality",
+      "evidence_grounding"
+    ],
+    "labeling_plan": {
+      "bbox_format": "normalized_xyxy",
+      "iou_threshold": 0.5,
+      "normalization": "unicode_nfkc_strip",
+      "unreadable_value_policy": "must_be_null",
+      "value_type": "string_or_null"
+    },
+    "model_and_tool_config": {
+      "deterministic_capabilities_first": true,
+      "model": "deepseek-v4-pro",
+      "provider": "deepseek",
+      "roles": {
+        "annotate": "deepseek-flash",
+        "binder": "deepseek-flash",
+        "build": "deepseek-flash",
+        "build_fallback": "deepseek-v4-pro",
+        "eval_vlm": "deepseek-flash",
+        "iterate": "deepseek-v4-pro",
+        "vlm": "deepseek-flash"
+      },
+      "temperature": 0.0
+    },
+    "promotion_conditions": [
+      "保护集新增联合错误为0",
+      "反馈集联合准确率不下降",
+      "无新增error/invalid/missing",
+      "四份对照输出均无missing/invalid"
+    ],
+    "quality_gates": {
+      "control_pairs_complete": true,
+      "new_execution_errors": 0,
+      "regression_new_errors": 0,
+      "repair_accuracy_non_decreasing": true
+    },
+    "resource_budget": {
+      "clock": "monotonic",
+      "pricing_version": "unpriced_self_report_diagnostic_only",
+      "unknown_cost_policy": "null_not_zero"
+    },
+    "reuse_decisions": [
+      {
+        "capability": "cap.applicability_eval@1.0.0",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"child\": {\"children\": [{\"field\": \"supplement_provided\", \"op\": \"eq\", \"value\": true}, {\"field\": \"supplement_same_field\", \"op\": \"eq\", \"value\": \"unknown\"}, {\"field\": \"target_field_obstructed\", \"op\": \"eq\", \"value\": true}], \"op\": \"AND\"}, \"op\": \"NOT\"}, \"metadata\": \"$facts.r005_evidence\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "expr": {
+            "child": {
+              "children": [
+                {
+                  "field": "supplement_provided",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "supplement_same_field",
+                  "op": "eq",
+                  "value": "unknown"
+                },
+                {
+                  "field": "target_field_obstructed",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "op": "AND"
+            },
+            "op": "NOT"
+          },
+          "metadata": "$facts.r005_evidence"
+        }
+      },
+      {
+        "capability": "cap.evidence_builder@1.0.0",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "rationale": "复用版本化确定性能力 cap.evidence_builder@1.0.0（类别: evidence，构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.text_norm@1.0.0",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "rationale": "复用版本化确定性能力 cap.text_norm@1.0.0（类别: text，执行 Unicode NFKC 归一化并去除首尾空白，保留内部大小写、空格与标点），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      }
+    ],
+    "rollback_conditions": [
+      "候选未通过保护集回归门槛",
+      "检测到产物哈希或版本绑定不一致",
+      "人工或流程触发回滚至指定基线版本哈希"
+    ]
+  },
+  "rule_id": "R005",
+  "rule_version": "3.0",
+  "sop": {
+    "applicability": {
+      "op": "always_true"
+    },
+    "checks": [
+      {
+        "args": {
+          "expr": {
+            "child": {
+              "children": [
+                {
+                  "child": {
+                    "field": "supplement_provided",
+                    "op": "eq",
+                    "value": true
+                  },
+                  "op": "NOT"
+                },
+                {
+                  "field": "target_field_obstructed",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "op": "AND"
+            },
+            "op": "NOT"
+          },
+          "metadata": "$facts.r005_evidence"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "已明确遮挡且未补图判为 reject",
+        "step_id": "s01_applicability_eval"
+      },
+      {
+        "args": {
+          "expr": {
+            "child": {
+              "children": [
+                {
+                  "field": "supplement_provided",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "supplement_same_field",
+                  "op": "eq",
+                  "value": "different"
+                },
+                {
+                  "field": "target_field_obstructed",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "op": "AND"
+            },
+            "op": "NOT"
+          },
+          "metadata": "$facts.r005_evidence"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "须提供同一字段无遮挡的补充视图",
+        "step_id": "s02_applicability_eval"
+      },
+      {
+        "args": {
+          "expr": {
+            "child": {
+              "children": [
+                {
+                  "field": "supplement_provided",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "supplement_same_field",
+                  "op": "eq",
+                  "value": "same"
+                },
+                {
+                  "field": "supplement_unobstructed",
+                  "op": "eq",
+                  "value": false
+                },
+                {
+                  "field": "target_field_obstructed",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "op": "AND"
+            },
+            "op": "NOT"
+          },
+          "metadata": "$facts.r005_evidence"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "须提供同一字段无遮挡的补充视图",
+        "step_id": "s03_applicability_eval"
+      },
+      {
+        "args": {
+          "expr": {
+            "child": {
+              "children": [
+                {
+                  "field": "supplement_provided",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "supplement_same_field",
+                  "op": "eq",
+                  "value": "unknown"
+                },
+                {
+                  "field": "target_field_obstructed",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "op": "AND"
+            },
+            "op": "NOT"
+          },
+          "metadata": "$facts.r005_evidence"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "ambiguous",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "补图是否同一字段不能确认判为 ambiguous",
+        "step_id": "s04_applicability_eval"
+      }
+    ],
+    "clarifications": [],
+    "decision_order": [
+      "applicability",
+      "special_conflict_or_clarification",
+      "proven_non_compliance_reject",
+      "decisive_unknown_ambiguous",
+      "all_passed_pass"
+    ],
+    "evidence_requirements": [
+      "保留主视图与补充视图的 material_id、page_index、fact 及可选 bbox",
+      "无法确定补图与主视图为同一字段时记录不确定原因"
+    ],
+    "facts_to_check": [
+      {
+        "fact_id": "f01",
+        "fields": [
+          "supplement_provided",
+          "supplement_same_field",
+          "supplement_unobstructed",
+          "target_field_obstructed"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "certificate_pages",
+          "declared_metadata",
+          "package_photos",
+          "product_photos"
+        ],
+        "visual_checks": []
+      }
+    ],
+    "label_conditions": {
+      "ambiguous": [
+        "是否遮挡未知，或补图是否同一字段不能确认，或补图无遮挡性不可确认"
+      ],
+      "pass": [
+        "适用且全部 checks 通过，或主视图待核验字段未被可见遮挡物覆盖、无需补证"
+      ],
+      "reject": [
+        "主视图待核验字段明确被可见遮挡物覆盖且未提供补充视图",
+        "补图明确为不同字段或补图仍被遮挡，未满足同一字段无遮挡补证"
+      ]
+    },
+    "normalization": [
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
+    ],
+    "params": {}
+  },
+  "source_quotes": [
+    "待核验字段在主视图被可见遮挡物覆盖时，须提供同一字段无遮挡的补充视图。",
+    "已明确遮挡且未补图判为 reject；补图是否同一字段不能确认判为 ambiguous。"
+  ]
+}

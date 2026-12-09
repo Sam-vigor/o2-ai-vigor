@@ -539,7 +539,8 @@ class TestRemediationE126947(unittest.TestCase):
             c_vlm = DeepSeekVisionClient(role="vlm")
             c_iter = DeepSeekClient(role="iterate")
             self.assertEqual(c_build.model, "AUDIT_CONFIG_SENTINEL")
-            self.assertEqual(c_vlm.model, "AUDIT_CONFIG_SENTINEL")
+            # A global text model must not replace the image-capable role.
+            self.assertNotEqual(c_vlm.model, "AUDIT_CONFIG_SENTINEL")
             self.assertEqual(c_iter.model, "AUDIT_CONFIG_SENTINEL")
 
         clean_env = {k: v for k, v in os.environ.items() if "DEEPSEEK" not in k or k == "DEEPSEEK_API_KEY"}

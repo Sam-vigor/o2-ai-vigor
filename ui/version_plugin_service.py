@@ -24,6 +24,7 @@ from engine.official.artifact_hash import path_digest
 from runtime.loader import load_and_verify_build_dir
 from ui.schemas import ActionableErrorCard, EvalRunResponse, NextAction, VersionComparePayload
 from ui.state_store import StateStore
+from ui.prediction_provenance import verify_prediction_provenance
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -40,49 +41,18 @@ def _verify_predictions_belong_to_version(
     outputs_path: Path,
     ver: dict[str, Any] | None,
     role_label: str,
+    input_path: Path | None = None,
 ) -> None:
     """Verify prediction rows actually belong to the selected version's compiled rules & artifact_version (C03)."""
     if ver is None:
         raise ValueError(f"拒绝比较：{role_label}版本未注册，无法验证预测文件归属")
-    bdir = Path(ver["artifact_dir"]).resolve()
-    loaded = _verify_build_dir_loadable(bdir)
-    compiled_rules = loaded.get("rules_by_key") or {}
-    rule_versions: dict[str, str] = {}
-    for rk, art in compiled_rules.items():
-        if isinstance(art, dict):
-            key_str = f"{rk[0]}@{rk[1]}" if isinstance(rk, tuple) and len(rk) == 2 else str(rk)
-            rule_versions[key_str] = str(art.get("artifact_version") or "")
-
-    rows = contracts.read_rows(outputs_path, missing_ok=False)
-    if not rows:
-        raise ValueError(f"拒绝比较：{role_label}预测文件为空 ({outputs_path})")
-
-    missing_rules: set[str] = set()
-    version_mismatches: list[str] = []
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        rid = str(row.get("rule_id") or "")
-        rver = str(row.get("rule_version") or "")
-        rk = f"{rid}@{rver}"
-        if rk not in rule_versions:
-            missing_rules.add(rk)
-            continue
-        row_av = str(row.get("artifact_version") or "").strip()
-        exp_av = rule_versions[rk].strip()
-        if row_av and row_av != "unloaded" and exp_av and row_av != exp_av:
-            if len(version_mismatches) < 3:
-                version_mismatches.append(f"{rk}(预测={row_av}, 版本={exp_av})")
-
-    if missing_rules:
-        sample = ", ".join(sorted(missing_rules)[:5])
-        raise ValueError(
-            f"拒绝比较：{role_label}版本 {ver['version_id']} 不包含预测中的规则 ({sample} 等共 {len(missing_rules)} 项)"
+    try:
+        verify_prediction_provenance(
+            outputs_path, Path(ver["artifact_dir"]),
+            expected_root=ver.get("artifact_sha256"), input_path=input_path,
         )
-    if version_mismatches:
-        raise ValueError(
-            f"拒绝比较：{role_label}预测文件 artifact_version 与所选版本 {ver['version_id']} 不匹配: {'; '.join(version_mismatches)}"
-        )
+    except Exception as exc:
+        raise ValueError(f"拒绝比较：{role_label}预测来源校验失败：{exc}") from exc
 
 
 def sync_registry_and_store(registry_path: Path, store: StateStore) -> None:
@@ -99,7 +69,9 @@ def sync_registry_and_store(registry_path: Path, store: StateStore) -> None:
         if not bdir or not Path(bdir).is_dir():
             continue
         try:
-            _verify_build_dir_loadable(Path(bdir))
+            verified = _verify_build_dir_loadable(Path(bdir))
+            if verified["root_sha256"] != entry.get("root_sha256"):
+                continue
         except ValueError:
             # C02: Never register or activate an unloadable/corrupted artifact dir
             continue
@@ -246,8 +218,8 @@ def run_version_compare(
         raise ValueError(
             f"拒绝自比：基线版本 ({base_version_id}) 与候选版本 ({candidate_version_id}) 不同，不能使用同一份预测文件 ({base_out_p.name})"
         )
-    _verify_predictions_belong_to_version(base_out_p, base_ver, "基线")
-    _verify_predictions_belong_to_version(cand_out_p, cand_ver, "候选")
+    _verify_predictions_belong_to_version(base_out_p, base_ver, "基线", eval_input)
+    _verify_predictions_belong_to_version(cand_out_p, cand_ver, "候选", eval_input)
 
     reports_dir = Path(reports_dir).resolve()
     reports_dir.mkdir(parents=True, exist_ok=True)

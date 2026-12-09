@@ -185,7 +185,11 @@ class TestComplianceC01ToC06(unittest.TestCase):
         loaded = load_and_verify_build_dir(BASE_DELIV)
         resolve_cap = loaded["capability_resolver"]
         art = loaded["rules_by_key"][("R060", "3.0")]
-        step_id = art["sop"]["checks"][0]["step_id"]
+        def bound(outer, tag):
+            return {"bound_steps": {c["step_id"]: {"inputs": {"metadata": {
+                "is_practice_box": True, "model_on_outer_package": outer,
+                "model_on_attached_tag": tag,
+            }}} for c in art["sop"]["checks"]}, "clarification_facts": {}}
 
         base_ctx = {
             "rule_key": "R060@3.0",
@@ -197,7 +201,7 @@ class TestComplianceC01ToC06(unittest.TestCase):
         # Branch 1: outer package has model -> pass
         v1 = execute_rule_sop(
             base_ctx,
-            {"bound_steps": {step_id: {"inputs": {"metadata": {"is_practice_box": True, "model_on_outer_package": True, "on_attached_tag": True}}}}, "clarification_facts": {}},
+            bound(True, True),
             resolve_cap,
         )
         self.assertEqual(v1["label"], "pass")
@@ -205,7 +209,7 @@ class TestComplianceC01ToC06(unittest.TestCase):
         # Branch 2: neither outer package nor tag has model -> reject
         v2 = execute_rule_sop(
             base_ctx,
-            {"bound_steps": {step_id: {"inputs": {"metadata": {"is_practice_box": True, "model_on_outer_package": False, "on_attached_tag": False}}}}, "clarification_facts": {}},
+            bound(False, False),
             resolve_cap,
         )
         self.assertEqual(v2["label"], "reject")
@@ -213,7 +217,7 @@ class TestComplianceC01ToC06(unittest.TestCase):
         # Branch 3: outer missing, only tag has model -> ambiguous (clarification)
         v3 = execute_rule_sop(
             base_ctx,
-            {"bound_steps": {step_id: {"inputs": {"metadata": {"is_practice_box": True, "model_on_outer_package": False, "on_attached_tag": True}}}}, "clarification_facts": {}},
+            bound(False, True),
             resolve_cap,
         )
         self.assertEqual(v3["label"], "ambiguous")
