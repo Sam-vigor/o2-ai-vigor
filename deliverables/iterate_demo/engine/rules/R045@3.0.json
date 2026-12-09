@@ -8,12 +8,22 @@
       },
       {
         "cap_id": "cap.cross_source_match",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
         "version": "1.0.0"
       },
       {
         "cap_id": "cap.evidence_builder",
         "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.model_norm",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.pattern_format",
+        "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
         "version": "1.0.0"
       },
       {
@@ -23,13 +33,15 @@
       }
     ],
     "source_hash": "a8b7692404437573c1db575731aa1a8f0f64438971aba323ce1928cc302015b4",
-    "version": "v1.0.0-1d60c6bd24c6"
+    "version": "v1.0.0-56b91eeee581"
   },
   "build_policy": {
     "atomic_capabilities": [
       "cap.applicability_eval@1.0.0",
       "cap.cross_source_match@1.0.0",
       "cap.evidence_builder@1.0.0",
+      "cap.model_norm@1.0.0",
+      "cap.pattern_format@1.0.0",
       "cap.text_norm@1.0.0"
     ],
     "data_requirements": [
@@ -83,28 +95,25 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"all_models_complete_and_itemized\", \"op\": \"eq\", \"value\": \"$params.all_models_complete_and_itemized_required\"}, \"metadata\": \"$facts.coverage_model_flags\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），统一执行通用核验与结构化输出，未硬编码规则 ID。",
         "reused": true,
-        "rule_specific_params": {
-          "expr": {
-            "field": "all_models_complete_and_itemized",
-            "op": "eq",
-            "value": "$params.all_models_complete_and_itemized_required"
-          },
-          "metadata": "$facts.coverage_model_flags"
-        }
+        "rule_specific_params": {}
       },
       {
         "capability": "cap.cross_source_match@1.0.0",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
-        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {\"normalize_models\": \"$params.normalize_models\"}, \"sources\": {\"list\": \"$facts.covered_models\", \"member\": \"$metadata.declared_model\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
+        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {\"all_models_phrase\": \"$params.all_models_phrase\", \"normalize\": \"model\", \"reject_all_models\": \"$params.reject_all_models\", \"reject_series\": \"$params.reject_series\", \"reject_wildcard\": \"$params.reject_wildcard\"}, \"sources\": {\"list\": \"$facts.coverage_models\", \"member\": \"$metadata.declared_model\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "params": {
-            "normalize_models": "$params.normalize_models"
+            "all_models_phrase": "$params.all_models_phrase",
+            "normalize": "model",
+            "reject_all_models": "$params.reject_all_models",
+            "reject_series": "$params.reject_series",
+            "reject_wildcard": "$params.reject_wildcard"
           },
           "sources": {
-            "list": "$facts.covered_models",
+            "list": "$facts.coverage_models",
             "member": "$metadata.declared_model"
           }
         }
@@ -115,6 +124,25 @@
         "rationale": "复用版本化确定性能力 cap.evidence_builder@1.0.0（类别: evidence，构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）），统一执行通用核验与结构化输出，未硬编码规则 ID。",
         "reused": true,
         "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.model_norm@1.0.0",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "rationale": "复用版本化确定性能力 cap.model_norm@1.0.0（类别: model，按总则型号规则归一化并比较实际型号与申报型号，严禁 O/0 与 I/1 等价，可选拦截通配符/系列简称），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.pattern_format@1.0.0",
+        "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
+        "rationale": "复用版本化确定性能力 cap.pattern_format@1.0.0（类别: format，先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式），规则特有参数 {\"coverage_model_list_pattern\": \"(?s)^(?!.*(?:全部型号|系列|[*?×✕✖])).+$\", \"date_prefix_fmt\": null, \"raw\": \"$facts.coverage_models_text\", \"require_exact_case\": false} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "coverage_model_list_pattern": "(?s)^(?!.*(?:全部型号|系列|[*?×✕✖])).+$",
+          "date_prefix_fmt": null,
+          "raw": "$facts.coverage_models_text",
+          "require_exact_case": false
+        }
       },
       {
         "capability": "cap.text_norm@1.0.0",
@@ -141,103 +169,39 @@
         "args": {
           "mode": "member_in_list",
           "params": {
-            "normalize_models": "$params.normalize_models"
+            "all_models_phrase": "$params.all_models_phrase",
+            "normalize": "model",
+            "reject_all_models": "$params.reject_all_models",
+            "reject_series": "$params.reject_series",
+            "reject_wildcard": "$params.reject_wildcard"
           },
           "sources": {
-            "list": "$facts.covered_models",
+            "list": "$facts.coverage_models",
             "member": "$metadata.declared_model"
           }
         },
         "cap_id": "cap.cross_source_match",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "证明文件“覆盖型号”须逐项列出完整型号并包含 declared_model。",
-        "step_id": "R045_declared_model_in_coverage"
+        "step_id": "s01_cross_source_match"
       },
       {
         "args": {
-          "expr": {
-            "field": "has_wildcard",
-            "op": "eq",
-            "value": "$params.wildcard_allowed"
-          },
-          "metadata": "$facts.coverage_model_flags"
+          "date_prefix_fmt": null,
+          "pattern": "$params.coverage_model_list_pattern",
+          "raw": "$facts.coverage_models_text",
+          "require_exact_case": "$params.require_exact_case"
         },
-        "cap_id": "cap.applicability_eval",
+        "cap_id": "cap.pattern_format",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "通配符、系列名和“全部型号”不满足要求。",
-        "step_id": "R045_no_wildcard"
-      },
-      {
-        "args": {
-          "expr": {
-            "field": "has_series_name",
-            "op": "eq",
-            "value": "$params.series_name_allowed"
-          },
-          "metadata": "$facts.coverage_model_flags"
-        },
-        "cap_id": "cap.applicability_eval",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "reject",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "通配符、系列名和“全部型号”不满足要求。",
-        "step_id": "R045_no_series_name"
-      },
-      {
-        "args": {
-          "expr": {
-            "field": "has_all_models",
-            "op": "eq",
-            "value": "$params.all_models_allowed"
-          },
-          "metadata": "$facts.coverage_model_flags"
-        },
-        "cap_id": "cap.applicability_eval",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "reject",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "通配符、系列名和“全部型号”不满足要求。",
-        "step_id": "R045_no_all_models"
-      },
-      {
-        "args": {
-          "expr": {
-            "field": "all_models_complete_and_itemized",
-            "op": "eq",
-            "value": "$params.all_models_complete_and_itemized_required"
-          },
-          "metadata": "$facts.coverage_model_flags"
-        },
-        "cap_id": "cap.applicability_eval",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "reject",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "证明文件“覆盖型号”须逐项列出完整型号并包含 declared_model。",
-        "step_id": "R045_complete_itemized_models"
+        "step_id": "s02_pattern_format"
       }
     ],
     "clarifications": [],
@@ -249,22 +213,17 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留证明文件“覆盖型号”字段的 material_id、page_index、fact 及可选 bbox，逐项型号列表与通配符/系列名/“全部型号”标志均需可追溯",
-      "申报型号取自 $metadata.declared_model，不作为图片事实"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
     ],
     "facts_to_check": [
       {
-        "fact_id": "certificate_coverage_models",
+        "fact_id": "f01",
         "fields": [
-          "覆盖型号",
-          "covered_models",
-          "coverage_model_flags",
-          "has_wildcard",
-          "has_series_name",
-          "has_all_models",
-          "all_models_complete_and_itemized"
+          "coverage_models",
+          "coverage_models_text",
+          "覆盖型号"
         ],
-        "group_by_label_box": true,
+        "group_by_label_box": false,
         "target_roles": [
           "certificate_pages"
         ],
@@ -284,14 +243,15 @@
     },
     "normalization": [
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
-      "型号比较按总则：忽略拉丁字母大小写、半角空格和半角连字符；不将 O/0、I/1 视为等价"
+      "cap.model_norm@1.0.0: 忽略拉丁字母大小写、半角空格和半角连字符；不将 O/0、I/1 视为等价"
     ],
     "params": {
-      "all_models_allowed": false,
-      "all_models_complete_and_itemized_required": true,
-      "normalize_models": true,
-      "series_name_allowed": false,
-      "wildcard_allowed": false
+      "all_models_phrase": "全部型号",
+      "coverage_model_list_pattern": "(?s)^(?!.*(?:全部型号|系列|[*?×✕✖])).+$",
+      "reject_all_models": true,
+      "reject_series": true,
+      "reject_wildcard": true,
+      "require_exact_case": false
     }
   },
   "source_quotes": [

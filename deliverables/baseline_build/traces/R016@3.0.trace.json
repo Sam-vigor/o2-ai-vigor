@@ -1,7 +1,44 @@
 {
   "rule_id": "R016",
   "rule_version": "3.0",
-  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
-  "artifact_sha256": "9008476ccf7a4db6a328fd4ba803805e83f887f9ad0c1a38697af3cb08870082",
-  "build_seconds": 0.031
+  "reused": true,
+  "reused_from": "fresh_build_v14",
+  "artifact_sha256": "dc6397cdf79573394c9f9f7a9edad2e534798314e929432167671e75206bc269",
+  "reuse_seconds": 0.031,
+  "build_seconds": 0.031,
+  "original_compile_trace": {
+    "rule_id": "R016",
+    "rule_version": "3.0",
+    "source_sha256": "618c89b78eb8aafd6e35d129e4b491157257d207a136bbdc1de3ff143f41d153",
+    "passed": true,
+    "build_seconds": 61.844,
+    "call_count": 1,
+    "errors": [],
+    "attempts": [
+      {
+        "attempt": 1,
+        "call_count": 1,
+        "model": "deepseek-flash",
+        "escalated_fallback": false,
+        "latency_ms": 61844.0,
+        "usage": {
+          "prompt_tokens": 8956,
+          "completion_tokens": 14058,
+          "total_tokens": 23014,
+          "prompt_tokens_details": {
+            "cached_tokens": 8704
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 13280
+          },
+          "prompt_cache_hit_tokens": 8704,
+          "prompt_cache_miss_tokens": 252
+        },
+        "raw_response": "{\n  \"source_quotes\": [\n    \"包装“支持地址”须以 https:// 开头并具有非空主机名。\",\n    \"只印二维码而无可见地址文字不满足本条；不要求联网访问。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"support_address\",\n        \"target_roles\": [\n          \"package_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"support_address_text\",\n          \"visible_address_text\",\n          \"address_text_unreadable\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\n      \"记录包装上“支持地址”的可见原文、是否存在可见地址文字以及不可读原因\",\n      \"若地址文字存在但不可辨，visible_address_text 记为 unknown/null，不得记为 false\",\n      \"不进行联网访问，仅依据包装可见文字核验协议与主机名\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {\n      \"support_address_pattern\": \"^https://[^/?#\\\\s]+(?:[/?#].*)?$\",\n      \"require_exact_case\": true\n    },\n    \"checks\": [\n      {\n        \"step_id\": \"check_visible_address_text\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.applicability_eval\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"expr\": {\n            \"op\": \"eq\",\n            \"field\": \"visible_address_text\",\n            \"value\": true\n          },\n          \"metadata\": \"$facts.support_address\"\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"只印二维码而无可见地址文字不满足本条\"\n      },\n      {\n        \"step_id\": \"check_support_address_format\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.pattern_format\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"raw\": \"$facts.support_address.support_address_text\",\n          \"pattern\": \"$params.support_address_pattern\",\n          \"require_exact_case\": \"$params.require_exact_case\",\n          \"date_prefix_fmt\": null\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"包装“支持地址”须以 https:// 开头并具有非空主机名。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
+        "validation_errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "original_compile_seconds": 61.844
 }

@@ -1,7 +1,44 @@
 {
   "rule_id": "R015",
   "rule_version": "3.0",
-  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
-  "artifact_sha256": "43bcbbfbca19997b8473f397b3a2cf9f67620e19a6df4b79a153079e4fe2478c",
-  "build_seconds": 0.0
+  "reused": true,
+  "reused_from": "fresh_build_v14",
+  "artifact_sha256": "bea5cb2ef4ee9288fb54fa2f815da603692760b3b0398e546f9b362b23f440a2",
+  "reuse_seconds": 0.016,
+  "build_seconds": 0.016,
+  "original_compile_trace": {
+    "rule_id": "R015",
+    "rule_version": "3.0",
+    "source_sha256": "e04e8df528d033b172e1c164ba2944b4e3d247b0f3c07718c11b73f549ccbc35",
+    "passed": true,
+    "build_seconds": 19.813,
+    "call_count": 1,
+    "errors": [],
+    "attempts": [
+      {
+        "attempt": 1,
+        "call_count": 1,
+        "model": "deepseek-flash",
+        "escalated_fallback": false,
+        "latency_ms": 19797.0,
+        "usage": {
+          "prompt_tokens": 8954,
+          "completion_tokens": 3377,
+          "total_tokens": 12331,
+          "prompt_tokens_details": {
+            "cached_tokens": 8704
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 2938
+          },
+          "prompt_cache_hit_tokens": 8704,
+          "prompt_cache_miss_tokens": 250
+        },
+        "raw_response": "{\"source_quotes\":[\"“件数”字段须为不带小数点的正整数，后接“件”；0、负数、小数或仅写“一套”不满足要求。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"quantity_field_text\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"件数\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"保留“件数”字段所在包装面/区域及原始文本，便于复核格式判定\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"quantity_pattern\":\"^[1-9][0-9]*件$\",\"quantity_require_exact_case\":true},\"checks\":[{\"step_id\":\"check_quantity_format\",\"phase\":\"compliance\",\"cap_id\":\"cap.pattern_format\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"raw\":\"$facts.quantity_field_text\",\"pattern\":\"$params.quantity_pattern\",\"require_exact_case\":\"$params.quantity_require_exact_case\",\"date_prefix_fmt\":null},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"“件数”字段须为不带小数点的正整数，后接“件”；0、负数、小数或仅写“一套”不满足要求。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+        "validation_errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "original_compile_seconds": 19.813
 }

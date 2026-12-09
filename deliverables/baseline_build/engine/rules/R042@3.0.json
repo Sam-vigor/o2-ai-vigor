@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "8eb88130152f212384729ba9f8a36d2c08d7ad84932d985f884ab074aa4037e2",
-    "version": "v1.0.0-356e803190d5"
+    "version": "v1.0.0-53b51db59636"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -136,14 +136,11 @@
         },
         "cap_id": "cap.date_interval",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "审核基准日期须不早于生产日且不晚于生产日加 30 个自然日",
-        "step_id": "check_review_date_within_production_plus_30_days"
+        "step_id": "s01_date_interval"
       }
     ],
     "clarifications": [],
@@ -159,15 +156,15 @@
     ],
     "facts_to_check": [
       {
-        "fact_id": "production_date",
+        "fact_id": "f01",
         "fields": [
           "production_date"
         ],
         "group_by_label_box": false,
         "target_roles": [
-          "package_photos",
+          "declared_metadata",
           "instruction_photos",
-          "declared_metadata"
+          "package_photos"
         ],
         "visual_checks": []
       }
@@ -191,7 +188,7 @@
     }
   },
   "source_quotes": [
-    "声明“生产后 30 天内用于练习”的样品",
-    "审核基准日期须不早于生产日且不晚于生产日加 30 个自然日"
+    "声明“生产后 30 天内用于练习”的样品，审核基准日期须不早于生产日且不晚于生产日加 30 个自然日。",
+    "无需判断现实保质安全性。"
   ]
 }

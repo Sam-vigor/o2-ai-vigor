@@ -1,7 +1,44 @@
 {
   "rule_id": "R030",
   "rule_version": "3.0",
-  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
-  "artifact_sha256": "e1ab548c3433a81c3d4c6b3342ddacff40151ad0f11c00ba2f7f17b22e64d948",
-  "build_seconds": 0.016
+  "reused": true,
+  "reused_from": "fresh_build_v14",
+  "artifact_sha256": "890f6f1731ac76899c0af95226f63698cf58129bd56f7513771ee3819da2e00e",
+  "reuse_seconds": 0.0,
+  "build_seconds": 0.0,
+  "original_compile_trace": {
+    "rule_id": "R030",
+    "rule_version": "3.0",
+    "source_sha256": "772397a1f2a9ae0c0ad6201c8ba2c2f642775fae98157e7853d4376a7b1541a6",
+    "passed": true,
+    "build_seconds": 19.36,
+    "call_count": 1,
+    "errors": [],
+    "attempts": [
+      {
+        "attempt": 1,
+        "call_count": 1,
+        "model": "deepseek-flash",
+        "escalated_fallback": false,
+        "latency_ms": 19360.0,
+        "usage": {
+          "prompt_tokens": 8960,
+          "completion_tokens": 3348,
+          "total_tokens": 12308,
+          "prompt_tokens_details": {
+            "cached_tokens": 8704
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 2812
+          },
+          "prompt_cache_hit_tokens": 8704,
+          "prompt_cache_miss_tokens": 256
+        },
+        "raw_response": "{\"type\":\"json_object\",\"source_quotes\":[\"在指定标准正视图中，练习标志高度须不小于同组型号文字字符高度的 1.5 倍。\",\"恰好等于允许；透视或遮挡影响测量时判为 ambiguous。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"standard_front_view_measure\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":true,\"fields\":[\"is_standard_front_view\",\"practice_mark_height\",\"model_text_char_height\",\"perspective_or_occlusion_affects_measurement\"],\"visual_checks\":[\"在同一指定标准正视图的同一组内，测量练习标志高度与同组型号文字字符高度，判断练习标志高度是否不小于型号文字字符高度的 1.5 倍；若透视或遮挡影响测量，则标记为不可判定。\"]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"保留指定标准正视图的视图身份、练习标志高度、同组型号文字字符高度，以及透视或遮挡是否影响测量的说明\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"min_height_ratio\":1.5},\"checks\":[{\"step_id\":\"check_practice_mark_min_height_ratio\",\"phase\":\"compliance\",\"cap_id\":\"cap.spatial_visual\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"min_height_ratio\",\"visual_facts\":\"$facts.standard_front_view_measure\",\"params\":{\"ratio\":\"$params.min_height_ratio\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"在指定标准正视图中，练习标志高度须不小于同组型号文字字符高度的 1.5 倍。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且练习标志高度不小于同组型号文字字符高度的 params.min_height_ratio 倍，或规则明确不适用\"],\"reject\":[\"适用且证据充分证明练习标志高度小于同组型号文字字符高度的 params.min_height_ratio 倍\"],\"ambiguous\":[\"适用性未知，或透视、遮挡影响测量，或关键视觉事实不可读、不可测量\"]},\"clarifications\":[]}}",
+        "validation_errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "original_compile_seconds": 19.36
 }

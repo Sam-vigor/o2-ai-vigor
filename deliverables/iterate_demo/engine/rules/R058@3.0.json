@@ -7,11 +7,6 @@
         "version": "1.0.0"
       },
       {
-        "cap_id": "cap.date_interval",
-        "code_sha256": "dcf96e0639c12b54ec61dffcbc6539a2a2639df296b364b48156af2f3d1940bb",
-        "version": "1.0.0"
-      },
-      {
         "cap_id": "cap.evidence_builder",
         "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
         "version": "1.0.0"
@@ -28,12 +23,11 @@
       }
     ],
     "source_hash": "766d8a9b4d69615bc15c315dc5ab25124315a104c87577aa6e55dc255cf17d7d",
-    "version": "v1.0.0-41033db18228"
+    "version": "v1.0.0-ed9cabbba335"
   },
   "build_policy": {
     "atomic_capabilities": [
       "cap.applicability_eval@1.0.0",
-      "cap.date_interval@1.0.0",
       "cap.evidence_builder@1.0.0",
       "cap.pattern_format@1.0.0",
       "cap.text_norm@1.0.0"
@@ -96,17 +90,6 @@
         "rule_specific_params": {}
       },
       {
-        "capability": "cap.date_interval@1.0.0",
-        "code_sha256": "dcf96e0639c12b54ec61dffcbc6539a2a2639df296b364b48156af2f3d1940bb",
-        "rationale": "复用版本化确定性能力 cap.date_interval@1.0.0（类别: date，严格公历日期解析与闭区间/有效期/撤回日边界校验，严禁使用系统当前时间），规则特有参数 {\"max_valid_date\": \"9999-12-31\", \"min_valid_date\": \"0001-01-01\", \"target_date\": \"$metadata.production_date\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
-        "reused": true,
-        "rule_specific_params": {
-          "max_valid_date": "9999-12-31",
-          "min_valid_date": "0001-01-01",
-          "target_date": "$metadata.production_date"
-        }
-      },
-      {
         "capability": "cap.evidence_builder@1.0.0",
         "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
         "rationale": "复用版本化确定性能力 cap.evidence_builder@1.0.0（类别: evidence，构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）），统一执行通用核验与结构化输出，未硬编码规则 ID。",
@@ -116,13 +99,13 @@
       {
         "capability": "cap.pattern_format@1.0.0",
         "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
-        "rationale": "复用版本化确定性能力 cap.pattern_format@1.0.0（类别: format，先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式），规则特有参数 {\"date_prefix_fmt\": null, \"new_prefix_pattern\": \"^NEW-.*$\", \"old_prefix_pattern\": \"^OLD-.*$\", \"raw\": \"$facts.model_text\", \"require_exact_case\": true} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.pattern_format@1.0.0（类别: format，先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式），规则特有参数 {\"date_prefix_fmt\": null, \"new_prefix_pattern\": \"^NEW-.*$\", \"old_prefix_pattern\": \"^OLD-.*$\", \"raw\": \"$metadata.declared_model\", \"require_exact_case\": true} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "date_prefix_fmt": null,
           "new_prefix_pattern": "^NEW-.*$",
           "old_prefix_pattern": "^OLD-.*$",
-          "raw": "$facts.model_text",
+          "raw": "$metadata.declared_model",
           "require_exact_case": true
         }
       },
@@ -149,24 +132,29 @@
     "checks": [
       {
         "args": {
-          "end_date": "$params.max_valid_date",
-          "mode": "closed_interval",
-          "start_date": "$params.min_valid_date",
-          "target_date": "$metadata.production_date"
+          "date_prefix_fmt": null,
+          "pattern": "$params.new_prefix_pattern",
+          "raw": "$metadata.declared_model",
+          "require_exact_case": "$params.require_exact_case"
         },
-        "cap_id": "cap.date_interval",
+        "cap_id": "cap.pattern_format",
         "cap_version": "1.0.0",
-        "on_fail": "ambiguous",
+        "condition": {
+          "field": "production_date",
+          "op": "ge",
+          "value": "2026-01-01"
+        },
+        "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "生产日期早于 2026-01-01",
-        "step_id": "r058_production_date_valid"
+        "source_quote": "当天及之后要求 NEW-。前缀大小写精确比较",
+        "step_id": "s01_pattern_format"
       },
       {
         "args": {
           "date_prefix_fmt": null,
           "pattern": "$params.old_prefix_pattern",
-          "raw": "$facts.model_text",
+          "raw": "$metadata.declared_model",
           "require_exact_case": "$params.require_exact_case"
         },
         "cap_id": "cap.pattern_format",
@@ -180,27 +168,7 @@
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "生产日期早于 2026-01-01 时型号前缀要求 OLD-",
-        "step_id": "r058_model_prefix_old"
-      },
-      {
-        "args": {
-          "date_prefix_fmt": null,
-          "pattern": "$params.new_prefix_pattern",
-          "raw": "$facts.model_text",
-          "require_exact_case": "$params.require_exact_case"
-        },
-        "cap_id": "cap.pattern_format",
-        "cap_version": "1.0.0",
-        "condition": {
-          "field": "production_date",
-          "op": "ge",
-          "value": "2026-01-01"
-        },
-        "on_fail": "reject",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "当天及之后要求 NEW-",
-        "step_id": "r058_model_prefix_new"
+        "step_id": "s02_pattern_format"
       }
     ],
     "clarifications": [],
@@ -212,19 +180,18 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
+      "保留所用规则原文片段、材料 ID、图片区域或页码、识别事实及不确定原因"
     ],
     "facts_to_check": [
       {
-        "fact_id": "r058_model_text",
+        "fact_id": "f01",
         "fields": [
-          "model_text"
+          "declared_model"
         ],
-        "group_by_label_box": true,
+        "group_by_label_box": false,
         "target_roles": [
-          "product_photos",
-          "package_photos",
-          "tag_photos"
+          "declared_metadata"
         ],
         "visual_checks": []
       }
@@ -241,20 +208,18 @@
       ]
     },
     "normalization": [
-      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
+      "型号前缀按本规则保持大小写精确，不执行大小写折叠"
     ],
     "params": {
-      "max_valid_date": "9999-12-31",
-      "min_valid_date": "0001-01-01",
       "new_prefix_pattern": "^NEW-.*$",
       "old_prefix_pattern": "^OLD-.*$",
-      "require_exact_case": true
+      "require_exact_case": true,
+      "version_boundary_date": "2026-01-01"
     }
   },
   "source_quotes": [
-    "生产日期早于 2026-01-01 时型号前缀要求 OLD-",
-    "当天及之后要求 NEW-",
-    "前缀大小写精确比较",
-    "不按审核日期选版本"
+    "生产日期早于 2026-01-01 时型号前缀要求 OLD-，当天及之后要求 NEW-。",
+    "前缀大小写精确比较，不按审核日期选版本。"
   ]
 }

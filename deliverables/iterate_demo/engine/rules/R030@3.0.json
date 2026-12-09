@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "772397a1f2a9ae0c0ad6201c8ba2c2f642775fae98157e7853d4376a7b1541a6",
-    "version": "v1.0.0-755555e33e0d"
+    "version": "v1.0.0-c10323fcf309"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -83,16 +83,9 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"measurement_affected\", \"op\": \"eq\", \"value\": false}, \"metadata\": \"$facts.r030_visual_measurements\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），统一执行通用核验与结构化输出，未硬编码规则 ID。",
         "reused": true,
-        "rule_specific_params": {
-          "expr": {
-            "field": "measurement_affected",
-            "op": "eq",
-            "value": false
-          },
-          "metadata": "$facts.r030_visual_measurements"
-        }
+        "rule_specific_params": {}
       },
       {
         "capability": "cap.evidence_builder@1.0.0",
@@ -104,13 +97,13 @@
       {
         "capability": "cap.spatial_visual@1.0.0",
         "code_sha256": "364339b7a53eb787560e1d639361b583f2c0de1ae8805c856bd70f65ddb44bc1",
-        "rationale": "复用版本化确定性能力 cap.spatial_visual@1.0.0（类别: spatial，基于结构化视觉坐标与属性的确定性几何裁决（upper_half / left_of / min_height_ratio / no_cut_line_cross / icon_count_exact / same_label_box）），规则特有参数 {\"params\": {\"ratio\": \"$params.min_height_ratio\"}, \"visual_facts\": \"$facts.r030_visual_measurements\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.spatial_visual@1.0.0（类别: spatial，基于结构化视觉坐标与属性的确定性几何裁决（upper_half / left_of / min_height_ratio / no_cut_line_cross / icon_count_exact / same_label_box）），规则特有参数 {\"params\": {\"ratio\": \"$params.min_height_ratio\"}, \"visual_facts\": \"$facts.standard_front_view_measure\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "params": {
             "ratio": "$params.min_height_ratio"
           },
-          "visual_facts": "$facts.r030_visual_measurements"
+          "visual_facts": "$facts.standard_front_view_measure"
         }
       },
       {
@@ -136,62 +129,19 @@
     "checks": [
       {
         "args": {
-          "expr": {
-            "field": "is_standard_front_view",
-            "op": "eq",
-            "value": true
-          },
-          "metadata": "$facts.r030_visual_measurements"
-        },
-        "cap_id": "cap.applicability_eval",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "ambiguous",
-        "on_unknown": "ambiguous",
-        "phase": "special_conflict",
-        "source_quote": "在指定标准正视图中",
-        "step_id": "r030_standard_front_view"
-      },
-      {
-        "args": {
-          "expr": {
-            "field": "measurement_affected",
-            "op": "eq",
-            "value": false
-          },
-          "metadata": "$facts.r030_visual_measurements"
-        },
-        "cap_id": "cap.applicability_eval",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "ambiguous",
-        "on_unknown": "ambiguous",
-        "phase": "special_conflict",
-        "source_quote": "透视或遮挡影响测量时判为 ambiguous",
-        "step_id": "r030_measurement_not_affected"
-      },
-      {
-        "args": {
           "mode": "min_height_ratio",
           "params": {
             "ratio": "$params.min_height_ratio"
           },
-          "visual_facts": "$facts.r030_visual_measurements"
+          "visual_facts": "$facts.standard_front_view_measure"
         },
         "cap_id": "cap.spatial_visual",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "练习标志高度须不小于同组型号文字字符高度的 1.5 倍",
-        "step_id": "r030_min_height_ratio"
+        "source_quote": "在指定标准正视图中，练习标志高度须不小于同组型号文字字符高度的 1.5 倍。",
+        "step_id": "s01_spatial_visual"
       }
     ],
     "clarifications": [],
@@ -203,34 +153,36 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
+      "保留指定标准正视图的视图身份、练习标志高度、同组型号文字字符高度，以及透视或遮挡是否影响测量的说明"
     ],
     "facts_to_check": [
       {
-        "fact_id": "r030_visual_measurements",
+        "fact_id": "f01",
         "fields": [
           "is_standard_front_view",
-          "view_type",
-          "measurement_affected",
-          "practice_mark_height",
-          "model_text_char_height"
+          "model_text_char_height",
+          "perspective_or_occlusion_affects_measurement",
+          "practice_mark_height"
         ],
-        "group_by_label_box": false,
+        "group_by_label_box": true,
         "target_roles": [
           "package_photos"
         ],
-        "visual_checks": []
+        "visual_checks": [
+          "在同一指定标准正视图的同一组内，测量练习标志高度与同组型号文字字符高度，判断练习标志高度是否不小于型号文字字符高度的 1.5 倍；若透视或遮挡影响测量，则标记为不可判定。"
+        ]
       }
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+        "适用性未知，或透视、遮挡影响测量，或关键视觉事实不可读、不可测量"
       ],
       "pass": [
-        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+        "适用且练习标志高度不小于同组型号文字字符高度的 params.min_height_ratio 倍，或规则明确不适用"
       ],
       "reject": [
-        "无优先冲突/缺口且任一 compliance check 明确不满足"
+        "适用且证据充分证明练习标志高度小于同组型号文字字符高度的 params.min_height_ratio 倍"
       ]
     },
     "normalization": [
@@ -241,8 +193,7 @@
     }
   },
   "source_quotes": [
-    "在指定标准正视图中",
-    "练习标志高度须不小于同组型号文字字符高度的 1.5 倍",
-    "透视或遮挡影响测量时判为 ambiguous"
+    "在指定标准正视图中，练习标志高度须不小于同组型号文字字符高度的 1.5 倍。",
+    "恰好等于允许；透视或遮挡影响测量时判为 ambiguous。"
   ]
 }

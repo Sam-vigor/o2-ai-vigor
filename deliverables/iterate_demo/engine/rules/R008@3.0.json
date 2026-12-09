@@ -8,7 +8,7 @@
       },
       {
         "cap_id": "cap.cross_source_match",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
         "version": "1.0.0"
       },
       {
@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "41865e0e586640562f9f3d528f34e1e9d69922e855f1b03bd7a0b9d163d420d1",
-    "version": "v1.0.0-dded1b3c743d"
+    "version": "v1.0.0-9984364fc273"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -85,27 +85,27 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"complete\", \"op\": \"eq\", \"value\": true}, \"metadata\": \"$facts.package_component_models_view\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"listing_complete\", \"op\": \"eq\", \"value\": true}, \"metadata\": \"$facts.package_component_model_listing\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "expr": {
-            "field": "complete",
+            "field": "listing_complete",
             "op": "eq",
             "value": true
           },
-          "metadata": "$facts.package_component_models_view"
+          "metadata": "$facts.package_component_model_listing"
         }
       },
       {
         "capability": "cap.cross_source_match@1.0.0",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
-        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {}, \"sources\": {\"declared\": \"$metadata.declared_component_models\", \"package\": \"$facts.package_component_models\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
+        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {}, \"sources\": {\"declared_models\": \"$metadata.declared_component_models\", \"package_models\": \"$facts.package_component_model_listing.listed_component_models\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "params": {},
           "sources": {
-            "declared": "$metadata.declared_component_models",
-            "package": "$facts.package_component_models"
+            "declared_models": "$metadata.declared_component_models",
+            "package_models": "$facts.package_component_model_listing.listed_component_models"
           }
         }
       },
@@ -140,11 +140,11 @@
       {
         "args": {
           "expr": {
-            "field": "complete",
+            "field": "listing_complete",
             "op": "eq",
             "value": true
           },
-          "metadata": "$facts.package_component_models_view"
+          "metadata": "$facts.package_component_model_listing"
         },
         "cap_id": "cap.applicability_eval",
         "cap_version": "1.0.0",
@@ -152,27 +152,24 @@
         "on_unknown": "ambiguous",
         "phase": "special_conflict",
         "source_quote": "列表不完整可见时判为 ambiguous。",
-        "step_id": "check_package_model_list_completeness"
+        "step_id": "s01_applicability_eval"
       },
       {
         "args": {
           "mode": "set_equal_models",
           "params": {},
           "sources": {
-            "declared": "$metadata.declared_component_models",
-            "package": "$facts.package_component_models"
+            "declared_models": "$metadata.declared_component_models",
+            "package_models": "$facts.package_component_model_listing.listed_component_models"
           }
         },
         "cap_id": "cap.cross_source_match",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "套装外包装列出的组件型号集合须等于 declared_component_models，重复出现不增加覆盖。",
-        "step_id": "compare_package_component_model_set"
+        "source_quote": "套装外包装列出的组件型号集合须等于 declared_component_models，重复出现不增加覆盖。缺少或多出任何型号判为 reject；列表不完整可见时判为 ambiguous。",
+        "step_id": "s02_cross_source_match"
       }
     ],
     "clarifications": [],
@@ -184,14 +181,26 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
+      "保留套装外包装组件型号列表及列表完整性判断所依据的 material_id、page_index、fact 和可选 bbox",
+      "保留所有有效可见证据；列表不完整时记录不可见原因"
     ],
     "facts_to_check": [
       {
-        "fact_id": "package_component_models_facts",
+        "fact_id": "f01",
         "fields": [
-          "package_component_models",
-          "package_component_models_view"
+          "declared_component_models"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "declared_metadata"
+        ],
+        "visual_checks": []
+      },
+      {
+        "fact_id": "f02",
+        "fields": [
+          "listed_component_models",
+          "listing_complete"
         ],
         "group_by_label_box": false,
         "target_roles": [
@@ -202,7 +211,7 @@
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+        "适用条件未知，或命中优先冲突/缺口，或列表不完整可见，或关键证据不可读/缺失"
       ],
       "pass": [
         "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
@@ -212,7 +221,8 @@
       ]
     },
     "normalization": [
-      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
+      "型号比较按总则忽略拉丁字母大小写、半角空格和半角连字符，且不把 O/0、I/1 视为等价"
     ],
     "params": {}
   },

@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "64b4dc07d1d953a5d2d9daca1c3c11093406e1dd09648e9e072442594a9f4eca",
-    "version": "v1.0.0-e29e9b159bbe"
+    "version": "v1.0.0-5135820796a0"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -99,7 +99,7 @@
       {
         "capability": "cap.fixed_phrase@1.0.0",
         "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
-        "rationale": "复用版本化确定性能力 cap.fixed_phrase@1.0.0（类别: phrase，固定警示文案、互斥文案冲突与有序步骤校验，不做未授权同义词扩展），规则特有参数 {\"allow_line_break\": false, \"case_sensitive\": true, \"forbidden_pairs\": null, \"ordered_steps\": null, \"required_phrases\": [\"充电前阅读说明\"], \"texts\": \"$facts.package_reading_notice_texts.texts\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.fixed_phrase@1.0.0（类别: phrase，固定警示文案、互斥文案冲突与有序步骤校验，不做未授权同义词扩展），规则特有参数 {\"allow_line_break\": false, \"case_sensitive\": true, \"forbidden_pairs\": null, \"ordered_steps\": null, \"required_phrases\": [\"充电前阅读说明\"], \"texts\": \"$facts.package_texts\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "allow_line_break": false,
@@ -109,7 +109,7 @@
           "required_phrases": [
             "充电前阅读说明"
           ],
-          "texts": "$facts.package_reading_notice_texts.texts"
+          "texts": "$facts.package_texts"
         }
       },
       {
@@ -152,18 +152,15 @@
           "forbidden_pairs": null,
           "ordered_steps": null,
           "required": "$params.required_phrases",
-          "texts": "$facts.package_reading_notice_texts.texts"
+          "texts": "$facts.package_texts"
         },
         "cap_id": "cap.fixed_phrase",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "包装须包含“充电前阅读说明”",
-        "step_id": "check_required_charging_notice_phrase"
+        "step_id": "s01_fixed_phrase"
       }
     ],
     "clarifications": [],
@@ -175,13 +172,13 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留包装照片中所有可见文本的 material_id、page_index、fact 及可选 bbox"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
     ],
     "facts_to_check": [
       {
-        "fact_id": "package_reading_notice_texts",
+        "fact_id": "f01",
         "fields": [
-          "texts"
+          "package_texts"
         ],
         "group_by_label_box": false,
         "target_roles": [
@@ -213,7 +210,8 @@
     }
   },
   "source_quotes": [
-    "仅当 category 为“桌面灯”且 power_mode 为“可充电”时，包装须包含“充电前阅读说明”。",
+    "仅当 category 为“桌面灯”且 power_mode 为“可充电”时，包装须包含“充电前阅读说明”。其他明确类别或供电方式不适用（label=pass，applicability=not_applicable）。",
+    "包装须包含“充电前阅读说明”",
     "其他明确类别或供电方式不适用（label=pass，applicability=not_applicable）。"
   ]
 }

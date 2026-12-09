@@ -1,7 +1,44 @@
 {
   "rule_id": "R027",
   "rule_version": "3.0",
-  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
-  "artifact_sha256": "e98e52d002a00eeb305a79c152350373a6e63ed0fa5694ab6a162184a9c0f59d",
-  "build_seconds": 0.015
+  "reused": true,
+  "reused_from": "fresh_build_v14",
+  "artifact_sha256": "857abdf501eeeb93149df1ca84016eeec1653035bb53b43e47f71644d6d493da",
+  "reuse_seconds": 0.016,
+  "build_seconds": 0.016,
+  "original_compile_trace": {
+    "rule_id": "R027",
+    "rule_version": "3.0",
+    "source_sha256": "b347d24193e8d11aee77f0a267da6ccee640a727a31fbe88841795bcbacb8700",
+    "passed": true,
+    "build_seconds": 29.922,
+    "call_count": 1,
+    "errors": [],
+    "attempts": [
+      {
+        "attempt": 1,
+        "call_count": 1,
+        "model": "deepseek-flash",
+        "escalated_fallback": false,
+        "latency_ms": 29922.0,
+        "usage": {
+          "prompt_tokens": 8953,
+          "completion_tokens": 5808,
+          "total_tokens": 14761,
+          "prompt_tokens_details": {
+            "cached_tokens": 8704
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 5201
+          },
+          "prompt_cache_hit_tokens": 8704,
+          "prompt_cache_miss_tokens": 249
+        },
+        "raw_response": "{\"source_quotes\":[\"指定包装正视图中须同时有圆标和方标，且圆标中心位于方标中心左侧。上下排列但横坐标相同不符合。\",\"指定包装正视图中须同时有圆标和方标\",\"且圆标中心位于方标中心左侧。上下排列但横坐标相同不符合。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"r027_designated_front_view\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"circle_mark_present\",\"square_mark_present\",\"circle_center_x\",\"square_center_x\"],\"visual_checks\":[\"圆标和方标同时存在\",\"圆标中心横坐标严格小于方标中心横坐标\"]}],\"evidence_requirements\":[\"保留指定包装正视图的 material_id、page_index、圆标/方标存在性与中心坐标事实及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"r027_both_marks_present\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"circle_mark_present\",\"value\":true},{\"op\":\"eq\",\"field\":\"square_mark_present\",\"value\":true}]},\"metadata\":\"$facts.r027_designated_front_view\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"指定包装正视图中须同时有圆标和方标\"},{\"step_id\":\"r027_circle_left_of_square\",\"phase\":\"compliance\",\"cap_id\":\"cap.spatial_visual\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"left_of\",\"visual_facts\":\"$facts.r027_designated_front_view\",\"params\":{\"left_key\":\"circle_center_x\",\"right_key\":\"square_center_x\",\"same_x_fails\":true}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"且圆标中心位于方标中心左侧。上下排列但横坐标相同不符合。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+        "validation_errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "original_compile_seconds": 29.922
 }

@@ -18,7 +18,7 @@
       }
     ],
     "source_hash": "c6f1c08747cc05cbdcc98b7edebc25a343d073f1e1b3a1f116ef9b1f0b2356e2",
-    "version": "v1.0.0-e8df5a8648eb"
+    "version": "v1.0.0-88378e2a8ab1"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -79,35 +79,45 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"children\": [{\"field\": \"package_material_number_visible\", \"op\": \"eq\", \"value\": true}, {\"children\": [{\"field\": \"tag_material_number_visible\", \"op\": \"eq\", \"value\": true}, {\"field\": \"tag_connection_clear\", \"op\": \"eq\", \"value\": true}], \"op\": \"AND\"}], \"op\": \"OR\"}, \"metadata\": \"$facts.r057_material_number_carrier\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"children\": [{\"children\": [{\"field\": \"tag_connection_clear\", \"op\": \"eq\", \"value\": true}, {\"field\": \"tag_is_fixed_attached\", \"op\": \"eq\", \"value\": true}, {\"field\": \"tag_number_complete_visible\", \"op\": \"eq\", \"value\": true}, {\"field\": \"tag_same_label_box\", \"op\": \"eq\", \"value\": true}], \"op\": \"AND\"}, {\"field\": \"package_number_complete_visible\", \"op\": \"eq\", \"value\": true}], \"op\": \"OR\"}, \"metadata\": \"$facts.r057_scheme_facts\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "expr": {
             "children": [
               {
-                "field": "package_material_number_visible",
-                "op": "eq",
-                "value": true
-              },
-              {
                 "children": [
                   {
-                    "field": "tag_material_number_visible",
+                    "field": "tag_connection_clear",
                     "op": "eq",
                     "value": true
                   },
                   {
-                    "field": "tag_connection_clear",
+                    "field": "tag_is_fixed_attached",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "field": "tag_number_complete_visible",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "field": "tag_same_label_box",
                     "op": "eq",
                     "value": true
                   }
                 ],
                 "op": "AND"
+              },
+              {
+                "field": "package_number_complete_visible",
+                "op": "eq",
+                "value": true
               }
             ],
             "op": "OR"
           },
-          "metadata": "$facts.r057_material_number_carrier"
+          "metadata": "$facts.r057_scheme_facts"
         }
       },
       {
@@ -143,40 +153,47 @@
           "expr": {
             "children": [
               {
-                "field": "package_material_number_visible",
-                "op": "eq",
-                "value": true
-              },
-              {
                 "children": [
                   {
-                    "field": "tag_material_number_visible",
+                    "field": "tag_connection_clear",
                     "op": "eq",
                     "value": true
                   },
                   {
-                    "field": "tag_connection_clear",
+                    "field": "tag_is_fixed_attached",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "field": "tag_number_complete_visible",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "field": "tag_same_label_box",
                     "op": "eq",
                     "value": true
                   }
                 ],
                 "op": "AND"
+              },
+              {
+                "field": "package_number_complete_visible",
+                "op": "eq",
+                "value": true
               }
             ],
             "op": "OR"
           },
-          "metadata": "$facts.r057_material_number_carrier"
+          "metadata": "$facts.r057_scheme_facts"
         },
         "cap_id": "cap.applicability_eval",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "任一方案完整满足即可，不得拼接两个不完整方案。",
-        "step_id": "check_r057_complete_carrier_scheme"
+        "step_id": "s01_applicability_eval"
       }
     ],
     "clarifications": [],
@@ -189,34 +206,41 @@
     ],
     "evidence_requirements": [
       "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "分别记录包装上材料编号是否可见、固定附签上材料编号是否可见，以及附签连接关系是否明确",
-      "不得将包装上可见与附签上可见的部分证据拼接为一个完整方案"
+      "包装方案证据需能证明材料编号在包装上完整可见",
+      "附签方案证据需能证明同一标签框内附签固定、材料编号完整可见且连接关系明确"
     ],
     "facts_to_check": [
       {
-        "fact_id": "r057_material_number_carrier",
+        "fact_id": "f01",
         "fields": [
-          "package_material_number_visible",
-          "tag_material_number_visible",
-          "tag_connection_clear"
+          "package_number_complete_visible",
+          "tag_connection_clear",
+          "tag_is_fixed_attached",
+          "tag_number_complete_visible",
+          "tag_same_label_box"
         ],
-        "group_by_label_box": true,
+        "group_by_label_box": false,
         "target_roles": [
           "package_photos",
           "tag_photos"
         ],
-        "visual_checks": []
+        "visual_checks": [
+          "不得将包装上的部分编号与附签上的部分编号拼接，也不得将不同标签框中的材料编号与连接关系拼接为同一方案。",
+          "对 package_photos：仅当包装上的材料编号完整、清晰可见时，package_number_complete_visible=true；部分可见、遮挡或不可读不得记为 true。",
+          "对 tag_photos：tag_number_complete_visible、tag_is_fixed_attached、tag_connection_clear 必须针对同一个可辨认标签框评估；只有同一标签框内固定附签上的材料编号完整可见且连接关系明确时，tag_same_label_box=true。"
+        ]
       }
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+        "适用条件未知，或材料编号可见性、附签固定/连接关系、是否同一标签框等关键证据不可确认"
       ],
       "pass": [
-        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+        "适用且包装方案或固定附签方案之一完整满足",
+        "或适用条件明确为假(not_applicable)"
       ],
       "reject": [
-        "无优先冲突/缺口且任一 compliance check 明确不满足"
+        "适用且包装方案与固定附签方案均被明确证明不完整或不满足"
       ]
     },
     "normalization": [

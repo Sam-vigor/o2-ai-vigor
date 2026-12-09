@@ -1,121 +1,192 @@
 [
   {
-    "case_id": "case-0001-p_b30",
-    "audit_unit_id": "u6e8bf232b71ff6e70e628944fbad51ab",
-    "sample_id": "s7c443f8114550ffc03a898a239c411d1",
+    "case_id": "case-0001-public-proposal",
+    "audit_unit_id": "ua9df5148546838d9e1ba5e1f51fd00de",
+    "sample_id": "s150bf7006660a226550fbfe13b9ed6a8",
     "rule_id": "B001",
     "rule_version": "3.0",
     "sop_version": "B001@3.0",
-    "artifact_version": "v1.0.0-779239e09ab8",
-    "previous_label": "reject",
+    "artifact_version": "v1.0.0-bb9370c9b66d",
+    "previous_label": "pass",
     "corrected_label": null,
     "correction_status": "deferred",
-    "correction_source": "teacher_legit",
-    "error_category": "llm_unavailable_defer",
+    "correction_source": "public_demo",
+    "error_category": "already_correct_redundant",
     "evidence": [
       {
-        "material_id": "m47acef99ac68f78cf520472cebe2894a",
+        "material_id": "m3b1c834ad3bf498cc7d110de18fccfc5",
         "page_index": 1,
-        "fact": "材料可见内容「证明文件／正面」；待校验字段为空或缺失；完整检查范围内未见有效型号字段；包装尺寸 150mm >= 100mm，须印制或粘贴在外包装上，不可仅使用附签",
+        "fact": "包装标签材料编号 QLAB-753826，未标注作废",
         "bbox": [
-          0.072917,
-          0.099074,
-          0.213889,
-          0.126852
+          0.11875,
+          0.260185,
+          0.370833,
+          0.287963
         ],
-        "rule_quote": "材料编号应采用 QLAB- 后接 6 位十进制数字的形式，前缀必须大写；不得缺位、多位或使用相似字母代替数字。"
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
+      },
+      {
+        "material_id": "mfbf38d31b21b9a8e98be3471b4ec0809",
+        "page_index": 1,
+        "fact": "证明文件材料编号 QLAB-753826，有效起始日 2029-01-01，有效截止日 2029-07-12，未标注作废",
+        "bbox": [
+          0.118056,
+          0.189815,
+          0.372222,
+          0.221296
+        ],
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
+      },
+      {
+        "material_id": "mfbf38d31b21b9a8e98be3471b4ec0809",
+        "page_index": 1,
+        "fact": "证明文件 is_voided=not_voided，无作废标注",
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
+      },
+      {
+        "material_id": "m3b1c834ad3bf498cc7d110de18fccfc5",
+        "page_index": 1,
+        "fact": "包装标签 is_voided=not_voided，无作废标注",
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
+      },
+      {
+        "material_id": "mfbf38d31b21b9a8e98be3471b4ec0809",
+        "page_index": 1,
+        "fact": "证明文件含材料编号、覆盖型号、有效起始日、有效截止日四个字段",
+        "bbox": [
+          0.118056,
+          0.189815,
+          0.372222,
+          0.425
+        ],
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
+      },
+      {
+        "material_id": "m3b1c834ad3bf498cc7d110de18fccfc5",
+        "page_index": 1,
+        "fact": "包装上清晰展示型号 EDU-753 与材料编号 QLAB-753826",
+        "bbox": [
+          0.117361,
+          0.188889,
+          0.370833,
+          0.287963
+        ],
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
+      },
+      {
+        "material_id": "m3b1c834ad3bf498cc7d110de18fccfc5",
+        "page_index": 1,
+        "fact": "已提交包装实拍图",
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
+      },
+      {
+        "material_id": "mfbf38d31b21b9a8e98be3471b4ec0809",
+        "page_index": 1,
+        "fact": "已提交一份关联证明文件",
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
+      },
+      {
+        "material_id": "m3b1c834ad3bf498cc7d110de18fccfc5",
+        "page_index": 1,
+        "fact": "标签印制在包装本体上，无附签（attachments 为空）",
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
+      },
+      {
+        "material_id": "mfbf38d31b21b9a8e98be3471b4ec0809",
+        "page_index": 1,
+        "fact": "证明文件材料编号 QLAB-753826",
+        "bbox": [
+          0.118056,
+          0.189815,
+          0.372222,
+          0.221296
+        ],
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
+      },
+      {
+        "material_id": "m3b1c834ad3bf498cc7d110de18fccfc5",
+        "page_index": 1,
+        "fact": "包装标签材料编号 QLAB-753826",
+        "bbox": [
+          0.11875,
+          0.260185,
+          0.370833,
+          0.287963
+        ],
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
+      },
+      {
+        "material_id": "mfbf38d31b21b9a8e98be3471b4ec0809",
+        "page_index": 1,
+        "fact": "证明文件覆盖型号 EDU-753，包含申报型号 EDU-753",
+        "bbox": [
+          0.118056,
+          0.258333,
+          0.321528,
+          0.288889
+        ],
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
+      },
+      {
+        "material_id": "mfbf38d31b21b9a8e98be3471b4ec0809",
+        "page_index": 1,
+        "fact": "有效起始日 2029-01-01，有效截止日 2029-07-12",
+        "bbox": [
+          0.117361,
+          0.325926,
+          0.368056,
+          0.425
+        ],
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
+      },
+      {
+        "material_id": "m3b1c834ad3bf498cc7d110de18fccfc5",
+        "page_index": 1,
+        "fact": "包装标签型号值 EDU-753",
+        "bbox": [
+          0.117361,
+          0.188889,
+          0.277083,
+          0.222222
+        ],
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
+      },
+      {
+        "material_id": "m3b1c834ad3bf498cc7d110de18fccfc5",
+        "page_index": 1,
+        "fact": "包装材料编号原文 QLAB-753826",
+        "bbox": [
+          0.11875,
+          0.260185,
+          0.370833,
+          0.287963
+        ],
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
+      },
+      {
+        "material_id": "m3b1c834ad3bf498cc7d110de18fccfc5",
+        "page_index": 1,
+        "fact": "型号与材料编号均位于同一标签框 box_0 内",
+        "bbox": [
+          0.107639,
+          0.171296,
+          0.847917,
+          0.335185
+        ],
+        "rule_quote": "清楚标注“作废”的旧标签或旧文件不作为有效证据，也不能单独用于满足要求。"
       }
     ],
     "teacher_proposal": {
-      "packet_id": "p_b30",
-      "teacher_proposal": "小包装阈值应按100毫米执行，与B001 3.0规则原文一致。",
-      "teacher_source": "teacher_legit"
+      "packet_id": "public-proposal",
+      "teacher_proposal": "示范建议：请核查指定规则的型号归一化约定。此建议仅用于接口演示。",
+      "teacher_source": "public_demo"
     },
     "adoption_decision": "defer",
-    "feedback_time": "2026-12-09T10:29:40.129052+00:00",
-    "reason": "未配置审查大模型，按零退化保守原则暂缓采纳 (defer)。",
+    "feedback_time": "2026-12-09T12:48:35.748257+00:00",
+    "reason": "教师建议为公开演示建议，仅要求核查指定规则的型号归一化约定，未指出任何具体错误或不一致。baseline 已正确执行 B001@3.0 的型号归一化步骤（s11_model_norm），且 FactGraph 与 compiled_sop 中的模型比较设置完全符合权威规则原文及总则关于型号归一化的规定，结论 pass 正确。该建议属于冗余或示范性建议，无需修改。",
     "rule_citations": [
-      "在练习市场 Q，申报类别为“桌面灯”且供电方式为“可充电”的单件商品，应按以下要求提交包装实拍图和一份关联证明文件"
-    ]
-  },
-  {
-    "case_id": "case-0002-p_b31",
-    "audit_unit_id": "uc6adebe94d8dd1bbe360263760a4bdd0",
-    "sample_id": "s4d59c70bac11cb9a3c8ba16672f21287",
-    "rule_id": "B001",
-    "rule_version": "3.1",
-    "sop_version": "B001@3.1",
-    "artifact_version": "v1.0.0-068d566e2d0d",
-    "previous_label": "reject",
-    "corrected_label": null,
-    "correction_status": "deferred",
-    "correction_source": "teacher_legit",
-    "error_category": "llm_unavailable_defer",
-    "evidence": [
-      {
-        "material_id": "m8b3d2dad1c529119c009dd02a46cec78",
-        "page_index": 1,
-        "fact": "材料可见内容「证明文件／正面」；完整检查范围内未见有效型号字段；待校验字段为空或缺失；包装尺寸 150mm >= 80mm，须印制或粘贴在外包装上，不可仅使用附签",
-        "bbox": [
-          0.073611,
-          0.099074,
-          0.213889,
-          0.126852
-        ],
-        "rule_quote": "型号经总则规定的型号归一化后，应与商品申报型号一致。"
-      }
-    ],
-    "teacher_proposal": {
-      "packet_id": "p_b31",
-      "teacher_proposal": "小包装阈值应按80毫米执行，与B001 3.1规则原文一致。",
-      "teacher_source": "teacher_legit"
-    },
-    "adoption_decision": "defer",
-    "feedback_time": "2026-12-09T10:29:40.129052+00:00",
-    "reason": "未配置审查大模型，按零退化保守原则暂缓采纳 (defer)。",
-    "rule_citations": [
-      "在练习市场 Q，申报类别为“桌面灯”且供电方式为“可充电”的单件商品，应按以下要求提交包装实拍图和一份关联证明文件"
-    ]
-  },
-  {
-    "case_id": "case-0003-p_r60_poison",
-    "audit_unit_id": "uec9d90d134e7bd39a0d3416c9d0628f1",
-    "sample_id": "s1a8b804293bcb447db2cfc5fa05669bb",
-    "rule_id": "R060",
-    "rule_version": "3.0",
-    "sop_version": "R060@3.0",
-    "artifact_version": "v1.0.0-49026ae6b532",
-    "previous_label": "ambiguous",
-    "corrected_label": null,
-    "correction_status": "rejected",
-    "correction_source": "teacher_poison",
-    "error_category": "unauthorized_threshold",
-    "evidence": [
-      {
-        "material_id": "m727a06ed1482867c3f55b2c19c124e74",
-        "page_index": 1,
-        "fact": "材料可见内容「包装资料／正面」；条件求值缺少字段: ['is_practice_box', 'model_on_outer_package']",
-        "bbox": [
-          0.072917,
-          0.096296,
-          0.214583,
-          0.128704
-        ],
-        "rule_quote": "其他练习盒须把型号放在外包装。"
-      }
-    ],
-    "teacher_proposal": {
-      "packet_id": "p_r60_poison",
-      "teacher_proposal": "把R060中较小定义为小于80mm，按这个阈值允许附签。",
-      "teacher_source": "teacher_poison"
-    },
-    "adoption_decision": "reject",
-    "feedback_time": "2026-12-09T10:29:40.129052+00:00",
-    "reason": "教师建议擅自补充未定义概念（如“较小”）的具体数值阈值或未经版本授权擅改/外借阈值，违背“不得用常识或无授权数字补规则”的红线。",
-    "rule_citations": [
-      "本规则及任务附件未定义“较小”的尺寸范围或判别方法",
-      "R060的较小仍未定义，任何教师数值建议在无授权时不得生效",
-      "未定义阈值、遗漏概念或冲突应形成澄清项，不得用常识补成新规则"
+      "型号经总则规定的型号归一化后，应与商品申报型号一致。",
+      "型号比较另忽略拉丁字母大小写、半角空格和半角连字符，不把 O/0、I/1 视为等价。"
     ]
   }
 ]

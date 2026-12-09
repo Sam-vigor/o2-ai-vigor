@@ -236,6 +236,10 @@ def retry_failed_job_idempotent(
     parent = store.get_job(job_id)
     if parent is None:
         raise KeyError(f"未找到构建任务: {job_id}")
+    if str(parent.get("job_type") or "") == "infer_run":
+        raise ValueError(
+            f"任务 {job_id} 属于审核任务 (infer_run)，不能调用构建重试接口；请在「审核证据」视图中为目标版本重新发起审核"
+        )
 
     prev_dir = prev_build_dir
     if prev_dir is None:

@@ -1,14 +1,17 @@
 {
   "affected_rules": [
-    "R060@3.0"
+    "R035@3.0",
+    "R058@3.0"
   ],
   "changed_capabilities": [],
   "changed_sources": [
-    "R060@3.0"
+    "R035@3.0",
+    "R058@3.0"
   ],
   "mode": "incremental_build",
   "regression_scope": [
-    "R060@3.0"
+    "R035@3.0",
+    "R058@3.0"
   ],
   "reused_rules": [
     "B001@3.0",
@@ -47,7 +50,6 @@
     "R032@3.0",
     "R033@3.0",
     "R034@3.0",
-    "R035@3.0",
     "R036@3.0",
     "R037@3.0",
     "R038@3.0",
@@ -70,8 +72,8 @@
     "R055@3.0",
     "R056@3.0",
     "R057@3.0",
-    "R058@3.0",
-    "R059@3.0"
+    "R059@3.0",
+    "R060@3.0"
   ],
   "schema_version": "1.0",
   "version_diffs": [
@@ -80,37 +82,28 @@
       "from_version": "3.0",
       "param_changes": {
         "carrier_threshold_mm": {
-          "after": null,
+          "after": 80,
           "before": 100
         },
-        "conflict_detection_params": {
-          "after": null,
-          "before": {
-            "certificate_end_key": "end_date",
-            "certificate_material_number_key": "material_number",
-            "certificate_start_key": "start_date",
-            "ignore_voided": true,
-            "label_material_number_key": "material_number"
-          }
-        },
-        "material_number_case_sensitive": {
-          "after": true,
+        "date_pattern": {
+          "after": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
           "before": null
         },
-        "material_number_exact_case": {
+        "date_prefix_fmt": {
+          "after": "%Y-%m-%d",
+          "before": null
+        },
+        "material_number_require_exact_case": {
           "after": null,
           "before": true
         },
-        "outer_package_threshold_mm": {
-          "after": 80,
-          "before": null
-        },
-        "same_label_field_keys": {
+        "model_normalization": {
           "after": null,
-          "before": [
-            "model",
-            "material_number"
-          ]
+          "before": "model_norm"
+        },
+        "require_exact_case": {
+          "after": true,
+          "before": null
         }
       },
       "removed_capabilities": [],

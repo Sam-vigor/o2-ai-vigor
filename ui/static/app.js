@@ -258,8 +258,9 @@
           <td class="mono-small">${escapeHtml(j.pid ?? "-")}</td>
           <td>${j.completed_count}/${j.total_count} (失败 ${j.failed_count})</td>
           <td>
-            ${j.failed_count > 0 ? `<button class="btn small retry-job-btn" data-job="${escapeHtml(j.job_id)}">幂等重试</button>` : ""}
-            ${j.status === "interrupted_recoverable" ? `<button class="btn small warn resume-job-btn" data-job="${escapeHtml(j.job_id)}">续跑</button>` : ""}
+            ${j.failed_count > 0 && j.job_type !== "infer_run" ? `<button class="btn small retry-job-btn" data-job="${escapeHtml(j.job_id)}">幂等重试</button>` : ""}
+            ${j.failed_count > 0 && j.job_type === "infer_run" ? `<button class="btn small goto-infer-btn" data-job="${escapeHtml(j.job_id)}">前往重新审核</button>` : ""}
+            ${j.status === "interrupted_recoverable" && j.job_type !== "infer_run" ? `<button class="btn small warn resume-job-btn" data-job="${escapeHtml(j.job_id)}">续跑</button>` : ""}
           </td>
         </tr>
       `;
@@ -271,6 +272,12 @@
     );
     tbody.querySelectorAll(".retry-job-btn").forEach((el) =>
       el.addEventListener("click", () => retryJob(el.dataset.job))
+    );
+    tbody.querySelectorAll(".goto-infer-btn").forEach((el) =>
+      el.addEventListener("click", () => {
+        switchView("evidence");
+        showToast("审核任务失败请在「审核证据」视图中核对活动版本后重新发起审核");
+      })
     );
     tbody.querySelectorAll(".resume-job-btn").forEach((el) =>
       el.addEventListener("click", () => resumeJob(el.dataset.job))
@@ -717,7 +724,6 @@
     if (dp.dev_inputs_path && !$("infer-input-path").value) $("infer-input-path").value = dp.dev_inputs_path;
     if (dp.dev_inputs_path && !$("cmp-eval-input").value) $("cmp-eval-input").value = dp.dev_inputs_path;
     if (dp.baseline_predictions_path && !$("cmp-base-out").value) $("cmp-base-out").value = dp.baseline_predictions_path;
-    if (dp.baseline_predictions_path && !$("cmp-cand-out").value) $("cmp-cand-out").value = dp.baseline_predictions_path;
     if (dp.dev_references_path && !$("cmp-ref-path").value) $("cmp-ref-path").value = dp.dev_references_path;
     if (dp.dev_inputs_path && !$("eval-input-path").value) $("eval-input-path").value = dp.dev_inputs_path;
     if (dp.baseline_predictions_path && !$("eval-output-path").value) $("eval-output-path").value = dp.baseline_predictions_path;

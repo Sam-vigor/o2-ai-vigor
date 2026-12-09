@@ -1,34 +1,44 @@
 {
   "rule_id": "R060",
   "rule_version": "3.0",
-  "source_sha256": "c530c4fe516628b1c3f772d28b472d27e47e0c8aa653c72518c552c430f4f30d",
-  "passed": true,
-  "build_seconds": 89.297,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 89297.0,
-      "usage": {
-        "prompt_tokens": 8850,
-        "completion_tokens": 17200,
-        "total_tokens": 26050,
-        "prompt_tokens_details": {
-          "cached_tokens": 8704
+  "reused": true,
+  "reused_from": "fresh_build_v14",
+  "artifact_sha256": "c591fd49f250a07aa02ff9988630f81b0c03a754c59221d8ac6bdee02b62e61b",
+  "reuse_seconds": 0.031,
+  "build_seconds": 0.031,
+  "original_compile_trace": {
+    "rule_id": "R060",
+    "rule_version": "3.0",
+    "source_sha256": "c530c4fe516628b1c3f772d28b472d27e47e0c8aa653c72518c552c430f4f30d",
+    "passed": true,
+    "build_seconds": 45.39,
+    "call_count": 1,
+    "errors": [],
+    "attempts": [
+      {
+        "attempt": 1,
+        "call_count": 1,
+        "model": "deepseek-flash",
+        "escalated_fallback": false,
+        "latency_ms": 45390.0,
+        "usage": {
+          "prompt_tokens": 8971,
+          "completion_tokens": 10254,
+          "total_tokens": 19225,
+          "prompt_tokens_details": {
+            "cached_tokens": 8832
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 9126
+          },
+          "prompt_cache_hit_tokens": 8832,
+          "prompt_cache_miss_tokens": 139
         },
-        "completion_tokens_details": {
-          "reasoning_tokens": 16594
-        },
-        "prompt_cache_hit_tokens": 8704,
-        "prompt_cache_miss_tokens": 146
-      },
-      "raw_response": "{\"source_quotes\":[\"较小的练习盒可以把型号放在附签上，其他练习盒须把型号放在外包装。\",\"本规则及任务附件未定义“较小”的尺寸范围或判别方法。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"practice_box_model_placement\",\"target_roles\":[\"declared_metadata\",\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"is_practice_box\",\"model_on_outer_package\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"check_outer_package_model_for_practice_box\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"OR\",\"children\":[{\"op\":\"eq\",\"field\":\"is_practice_box\",\"value\":false},{\"op\":\"eq\",\"field\":\"model_on_outer_package\",\"value\":true}]},\"metadata\":\"$facts.practice_box_model_placement\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"其他练习盒须把型号放在外包装。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[{\"clarification_id\":\"R060-UNDEFINED-SMALLER-PRACTICE-BOX\",\"gap_type\":\"undefined_threshold\",\"trigger_condition\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"scenario.is_practice_box\",\"value\":true},{\"op\":\"eq\",\"field\":\"scenario.uses_tag\",\"value\":true}]},\"result_label\":\"ambiguous\",\"reason_code\":\"R060_UNDEFINED_SMALLER_THRESHOLD\",\"message\":\"规则未定义“较小”练习盒的尺寸范围或判别方法，无法判断附签承载型号是否属于允许的较小练习盒例外。\",\"source_quotes\":[\"较小的练习盒可以把型号放在附签上，其他练习盒须把型号放在外包装。\",\"本规则及任务附件未定义“较小”的尺寸范围或判别方法。\"],\"non_gap_fallback\":\"continue_checks\"}]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+        "raw_response": "{\n  \"source_quotes\": [\n    \"较小的练习盒可以把型号放在附签上，其他练习盒须把型号放在外包装。\",\n    \"本规则及任务附件未定义“较小”的尺寸范围或判别方法。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"eq\",\n      \"field\": \"scenario.is_practice_box\",\n      \"value\": true\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"R060_model_placement\",\n        \"target_roles\": [\n          \"package_photos\",\n          \"tag_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"model_text\",\n          \"model_on_outer_package\",\n          \"model_on_attached_tag\",\n          \"model_text_readable\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\n      \"分别记录型号是否出现在外包装与附签上；不可读时记录不可读原因，不得编造坐标\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\n      \"型号文本比较遵循总则：忽略拉丁字母大小写、半角空格和半角连字符，不将 O/0、I/1 视为等价\"\n    ],\n    \"params\": {},\n    \"checks\": [\n      {\n        \"step_id\": \"R060_model_present_on_allowed_carrier\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.applicability_eval\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"expr\": {\n            \"op\": \"OR\",\n            \"children\": [\n              {\n                \"op\": \"eq\",\n                \"field\": \"model_on_outer_package\",\n                \"value\": true\n              },\n              {\n                \"op\": \"eq\",\n                \"field\": \"model_on_attached_tag\",\n                \"value\": true\n              }\n            ]\n          },\n          \"metadata\": \"$facts.R060_model_placement\"\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"较小的练习盒可以把型号放在附签上，其他练习盒须把型号放在外包装。\"\n      },\n      {\n        \"step_id\": \"R060_outer_package_model_required\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.applicability_eval\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"expr\": {\n            \"op\": \"eq\",\n            \"field\": \"model_on_outer_package\",\n            \"value\": true\n          },\n          \"metadata\": \"$facts.R060_model_placement\"\n        },\n        \"on_fail\": \"ambiguous\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"其他练习盒须把型号放在外包装。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或明确不适用（scenario.is_practice_box 为 false）\"\n      ],\n      \"reject\": [\n        \"无优先澄清/冲突且 R060_model_present_on_allowed_carrier 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中 R060 未定义“较小”的澄清项，或型号放置/可读性关键证据未知\"\n      ]\n    },\n    \"clarifications\": [\n      {\n        \"clarification_id\": \"R060_UNDEFINED_SMALL_PRACTICE_BOX\",\n        \"gap_type\": \"undefined_threshold\",\n        \"trigger_condition\": {\n          \"op\": \"AND\",\n          \"children\": [\n            {\n              \"op\": \"eq\",\n              \"field\": \"scenario.is_practice_box\",\n              \"value\": true\n            },\n            {\n              \"op\": \"eq\",\n              \"field\": \"scenario.uses_tag\",\n              \"value\": true\n            }\n          ]\n        },\n        \"result_label\": \"ambiguous\",\n        \"reason_code\": \"R060_UNDEFINED_SMALL_PRACTICE_BOX_SIZE\",\n        \"message\": \"规则未定义“较小”的尺寸范围或判别方法；练习盒使用附签承载型号时，无法确定其是否属于可放在附签上的较小练习盒。\",\n        \"source_quotes\": [\n          \"较小的练习盒可以把型号放在附签上，其他练习盒须把型号放在外包装。\",\n          \"本规则及任务附件未定义“较小”的尺寸范围或判别方法。\"\n        ],\n        \"non_gap_fallback\": \"continue_checks\"\n      }\n    ]\n  }\n}",
+        "validation_errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "original_compile_seconds": 45.39
 }

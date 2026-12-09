@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "9b1a11a66b3021e43005c33814980ccc642b2ab9ae81118786cd4670a6d63c97",
-    "version": "v1.0.0-3c95b64e90ad"
+    "version": "v1.0.0-4f5d2c0537b2"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -84,15 +84,18 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"negation_occluded\", \"op\": \"eq\", \"value\": false}, \"metadata\": \"$facts.r036_package_texts\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"child\": {\"field\": \"negation_obscured\", \"op\": \"eq\", \"value\": true}, \"op\": \"NOT\"}, \"metadata\": \"$facts.r036_package_warning\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "expr": {
-            "field": "negation_occluded",
-            "op": "eq",
-            "value": false
+            "child": {
+              "field": "negation_obscured",
+              "op": "eq",
+              "value": true
+            },
+            "op": "NOT"
           },
-          "metadata": "$facts.r036_package_texts"
+          "metadata": "$facts.r036_package_warning"
         }
       },
       {
@@ -105,17 +108,17 @@
       {
         "capability": "cap.fixed_phrase@1.0.0",
         "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
-        "rationale": "复用版本化确定性能力 cap.fixed_phrase@1.0.0（类别: phrase，固定警示文案、互斥文案冲突与有序步骤校验，不做未授权同义词扩展），规则特有参数 {\"allow_line_break\": false, \"case_sensitive\": true, \"forbidden_pairs\": null, \"ordered_steps\": null, \"required_phrase\": [\"请勿倒置\"], \"texts\": \"$facts.r036_package_texts.visible_texts\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.fixed_phrase@1.0.0（类别: phrase，固定警示文案、互斥文案冲突与有序步骤校验，不做未授权同义词扩展），规则特有参数 {\"allow_line_break\": false, \"case_sensitive\": true, \"forbidden_pairs\": null, \"ordered_steps\": null, \"required_phrase_list\": [\"请勿倒置\"], \"texts\": \"$facts.r036_package_warning.visible_texts\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "allow_line_break": false,
           "case_sensitive": true,
           "forbidden_pairs": null,
           "ordered_steps": null,
-          "required_phrase": [
+          "required_phrase_list": [
             "请勿倒置"
           ],
-          "texts": "$facts.r036_package_texts.visible_texts"
+          "texts": "$facts.r036_package_warning.visible_texts"
         }
       },
       {
@@ -142,11 +145,14 @@
       {
         "args": {
           "expr": {
-            "field": "negation_occluded",
-            "op": "eq",
-            "value": false
+            "child": {
+              "field": "negation_obscured",
+              "op": "eq",
+              "value": true
+            },
+            "op": "NOT"
           },
-          "metadata": "$facts.r036_package_texts"
+          "metadata": "$facts.r036_package_warning"
         },
         "cap_id": "cap.applicability_eval",
         "cap_version": "1.0.0",
@@ -154,7 +160,7 @@
         "on_unknown": "ambiguous",
         "phase": "special_conflict",
         "source_quote": "否定词被遮挡导致无法辨认判为 ambiguous",
-        "step_id": "r036_negation_occlusion"
+        "step_id": "s01_applicability_eval"
       },
       {
         "args": {
@@ -162,8 +168,8 @@
           "case_sensitive": "$params.case_sensitive",
           "forbidden_pairs": null,
           "ordered_steps": null,
-          "required": "$params.required_phrase",
-          "texts": "$facts.r036_package_texts.visible_texts"
+          "required": "$params.required_phrase_list",
+          "texts": "$facts.r036_package_warning.visible_texts"
         },
         "cap_id": "cap.fixed_phrase",
         "cap_version": "1.0.0",
@@ -171,7 +177,7 @@
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "明确缺少否定词判为 reject",
-        "step_id": "r036_full_phrase"
+        "step_id": "s02_fixed_phrase"
       }
     ],
     "clarifications": [],
@@ -187,21 +193,16 @@
     ],
     "facts_to_check": [
       {
-        "fact_id": "r036_package_texts",
+        "fact_id": "f01",
         "fields": [
-          "visible_texts",
-          "negation_occluded"
+          "negation_obscured",
+          "visible_texts"
         ],
         "group_by_label_box": false,
         "target_roles": [
-          "package_photos",
-          "instruction_photos"
+          "package_photos"
         ],
-        "visual_checks": [
-          "识别包装或说明材料上是否出现完整短语“请勿倒置”",
-          "记录所有可见的倒置相关文案原文，包括“请倒置”或“倒置”",
-          "若“勿”字被遮挡导致无法辨认，标记 negation_occluded=true；不得猜测被遮挡内容"
-        ]
+        "visual_checks": []
       }
     ],
     "label_conditions": {
@@ -221,13 +222,15 @@
     "params": {
       "allow_line_break": false,
       "case_sensitive": true,
-      "required_phrase": [
+      "required_phrase_list": [
         "请勿倒置"
       ]
     }
   },
   "source_quotes": [
-    "需要“请勿倒置”的包装，不能仅显示“请倒置”或“倒置”。",
-    "明确缺少否定词判为 reject；否定词被遮挡导致无法辨认判为 ambiguous。"
+    "需要“请勿倒置”的包装",
+    "不能仅显示“请倒置”或“倒置”",
+    "明确缺少否定词判为 reject",
+    "否定词被遮挡导致无法辨认判为 ambiguous"
   ]
 }

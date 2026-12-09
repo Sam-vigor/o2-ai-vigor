@@ -1,7 +1,44 @@
 {
   "rule_id": "R039",
   "rule_version": "3.0",
-  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
-  "artifact_sha256": "07718af1ccf270d2036a6d6233988312432f14ed68e974d7eb72c00e49c93274",
-  "build_seconds": 0.016
+  "reused": true,
+  "reused_from": "fresh_build_v14",
+  "artifact_sha256": "00edb9817926cfea56955eca5dacbc3d773e1d2a5e7ba182bb8e3a2650893668",
+  "reuse_seconds": 0.015,
+  "build_seconds": 0.015,
+  "original_compile_trace": {
+    "rule_id": "R039",
+    "rule_version": "3.0",
+    "source_sha256": "c4c9f84298c0857e6fca3dd60048bb7b51af44cdde5d3193ec702ac09a30282a",
+    "passed": true,
+    "build_seconds": 27.719,
+    "call_count": 1,
+    "errors": [],
+    "attempts": [
+      {
+        "attempt": 1,
+        "call_count": 1,
+        "model": "deepseek-flash",
+        "escalated_fallback": false,
+        "latency_ms": 27719.0,
+        "usage": {
+          "prompt_tokens": 8963,
+          "completion_tokens": 6000,
+          "total_tokens": 14963,
+          "prompt_tokens_details": {
+            "cached_tokens": 8829
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 5257
+          },
+          "prompt_cache_hit_tokens": 8829,
+          "prompt_cache_miss_tokens": 134
+        },
+        "raw_response": "{\"source_quotes\":[\"包装声明的可调高度区间须包含 declared_height_cm，区间端点允许等于申报值。只允许 cm 与 mm 按 10 倍换算。\",\"包装声明的可调高度区间须包含 declared_height_cm，区间端点允许等于申报值。\",\"只允许 cm 与 mm 按 10 倍换算。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"package_adjustable_height_interval\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"package_adjustable_height_min\",\"package_adjustable_height_max\",\"package_adjustable_height_unit\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"to_unit\":\"cm\",\"allowed_conversions\":{\"cm->cm\":\"1\",\"mm->cm\":\"0.1\",\"cm->mm\":\"10\",\"mm->mm\":\"1\"}},\"checks\":[{\"step_id\":\"convert_interval_min_to_cm\",\"phase\":\"compliance\",\"cap_id\":\"cap.unit_convert\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"value\":\"$facts.package_adjustable_height_min\",\"from_unit\":\"$facts.package_adjustable_height_unit\",\"to_unit\":\"$params.to_unit\",\"allowed_conversions\":\"$params.allowed_conversions\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"只允许 cm 与 mm 按 10 倍换算。\"},{\"step_id\":\"convert_interval_max_to_cm\",\"phase\":\"compliance\",\"cap_id\":\"cap.unit_convert\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"value\":\"$facts.package_adjustable_height_max\",\"from_unit\":\"$facts.package_adjustable_height_unit\",\"to_unit\":\"$params.to_unit\",\"allowed_conversions\":\"$params.allowed_conversions\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"只允许 cm 与 mm 按 10 倍换算。\"},{\"step_id\":\"check_declared_height_within_interval\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"operator\":\"in_closed_range\",\"values\":{\"value\":\"$metadata.declared_height_cm\",\"min\":\"$step.convert_interval_min_to_cm.result\",\"max\":\"$step.convert_interval_max_to_cm.result\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装声明的可调高度区间须包含 declared_height_cm，区间端点允许等于申报值。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+        "validation_errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "original_compile_seconds": 27.719
 }

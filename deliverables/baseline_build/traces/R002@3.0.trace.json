@@ -1,7 +1,44 @@
 {
   "rule_id": "R002",
   "rule_version": "3.0",
-  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
-  "artifact_sha256": "6a58393a2ca1ebaa036f4003fde4baf07ad18104c1d79f5862d832f2d476b8c2",
-  "build_seconds": 0.016
+  "reused": true,
+  "reused_from": "fresh_build_v14",
+  "artifact_sha256": "7546f9d3ba7abf2877c6be7855945d214be77585848be9cda83149bbb3d4fe8f",
+  "reuse_seconds": 0.015,
+  "build_seconds": 0.015,
+  "original_compile_trace": {
+    "rule_id": "R002",
+    "rule_version": "3.0",
+    "source_sha256": "395c58871010167788dd3057a3820ea4deb48523693677ca0865c87c3355803b",
+    "passed": true,
+    "build_seconds": 55.203,
+    "call_count": 1,
+    "errors": [],
+    "attempts": [
+      {
+        "attempt": 1,
+        "call_count": 1,
+        "model": "deepseek-flash",
+        "escalated_fallback": false,
+        "latency_ms": 55203.0,
+        "usage": {
+          "prompt_tokens": 8975,
+          "completion_tokens": 11289,
+          "total_tokens": 20264,
+          "prompt_tokens_details": {
+            "cached_tokens": 8832
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 10819
+          },
+          "prompt_cache_hit_tokens": 8832,
+          "prompt_cache_miss_tokens": 143
+        },
+        "raw_response": "{\"source_quotes\":[\"任务申报 required_faces 中列出的每个包装检查面都须提交实拍图。\",\"明确少一面即判为 reject；同一张图可覆盖多个可辨认的检查面。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"package_face_coverage\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"submitted_face_ids\",\"source_type\",\"face_discernible\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留每个 package_photos 材料的 material_id、page_index、识别到的 submitted_face_ids 及可选 bbox。\",\"同一材料可记录多个可辨认检查面；仅将 source_type=photo 且清晰可辨认的检查面纳入已提交检查面集合。\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"check_required_faces_coverage\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"member_in_list\",\"sources\":{\"members\":\"$metadata.required_faces\",\"list\":\"$facts.package_face_coverage.submitted_face_ids\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"任务申报 required_faces 中列出的每个包装检查面都须提交实拍图。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且 required_faces 中每个包装检查面均有清晰可辨认的实拍图覆盖。\",\"规则明确不适用时判定为 not_applicable。\"],\"reject\":[\"适用且明确缺少 required_faces 中至少一个包装检查面的实拍图覆盖。\"],\"ambiguous\":[\"required_faces 缺失或检查面覆盖证据不可确认，无法形成确定结论。\"]},\"clarifications\":[]}}",
+        "validation_errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "original_compile_seconds": 55.203
 }

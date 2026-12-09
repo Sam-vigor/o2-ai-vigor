@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "02f53680b4dc47906a0fcc7c219ced9b177ee376ef0f5053b70c015fcbaed0f2",
-    "version": "v1.0.0-567f72e75ad0"
+    "version": "v1.0.0-62a9e698d941"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -99,11 +99,11 @@
       {
         "capability": "cap.model_norm@1.0.0",
         "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
-        "rationale": "复用版本化确定性能力 cap.model_norm@1.0.0（类别: model，按总则型号规则归一化并比较实际型号与申报型号，严禁 O/0 与 I/1 等价，可选拦截通配符/系列简称），规则特有参数 {\"actual\": \"$facts.r010_package_listing.main_model_field\", \"actual_unreadable\": \"$facts.r010_package_listing.main_model_unreadable\", \"declared\": \"$metadata.declared_model\", \"reject_wildcard\": true} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.model_norm@1.0.0（类别: model，按总则型号规则归一化并比较实际型号与申报型号，严禁 O/0 与 I/1 等价，可选拦截通配符/系列简称），规则特有参数 {\"actual\": \"$facts.package_model_fields.main_model\", \"actual_unreadable\": \"$facts.package_model_fields.main_model_unreadable\", \"declared\": \"$metadata.declared_model\", \"reject_wildcard\": true} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
-          "actual": "$facts.r010_package_listing.main_model_field",
-          "actual_unreadable": "$facts.r010_package_listing.main_model_unreadable",
+          "actual": "$facts.package_model_fields.main_model",
+          "actual_unreadable": "$facts.package_model_fields.main_model_unreadable",
           "declared": "$metadata.declared_model",
           "reject_wildcard": true
         }
@@ -131,21 +131,18 @@
     "checks": [
       {
         "args": {
-          "actual": "$facts.r010_package_listing.main_model_field",
-          "actual_unreadable": "$facts.r010_package_listing.main_model_unreadable",
+          "actual": "$facts.package_model_fields.main_model",
+          "actual_unreadable": "$facts.package_model_fields.main_model_unreadable",
           "declared": "$metadata.declared_model",
           "reject_wildcard": "$params.reject_wildcard"
         },
         "cap_id": "cap.model_norm",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "declared_model 必须与“主型号”字段匹配",
-        "step_id": "r010_main_model_match"
+        "source_quote": "包装同时列出主型号和兼容型号时，declared_model 必须与“主型号”字段匹配。",
+        "step_id": "s01_model_norm"
       }
     ],
     "clarifications": [],
@@ -158,19 +155,18 @@
     ],
     "evidence_requirements": [
       "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "对主型号字段与兼容型号列表的读取保留来源图片区域；无法定位时使用整页引用并说明定位限制"
+      "保留能显示包装“主型号”和“兼容型号”字段的整页或区域引用",
+      "无法确定区域不得编造坐标，可用整页引用并说明定位限制"
     ],
     "facts_to_check": [
       {
-        "fact_id": "r010_package_listing",
+        "fact_id": "f01",
         "fields": [
-          "has_main_and_compatible",
-          "main_model_field",
-          "compatible_model_list",
-          "main_model_unreadable",
-          "compatible_model_list_unreadable"
+          "compatible_models",
+          "main_model",
+          "main_model_unreadable"
         ],
-        "group_by_label_box": false,
+        "group_by_label_box": true,
         "target_roles": [
           "package_photos"
         ],
@@ -179,26 +175,25 @@
     ],
     "label_conditions": {
       "ambiguous": [
-        "主型号字段或兼容型号列表不可读/不可定位，或 declared_model 缺失，导致无法形成确定结论"
+        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
       ],
       "pass": [
-        "适用且主型号匹配检查通过，或规则触发条件明确不成立（包装未同时列出主型号和兼容型号）"
+        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
       ],
       "reject": [
-        "包装同时列出主型号和兼容型号，且 declared_model 与“主型号”字段不匹配，或仅出现在“兼容型号”列表中"
+        "无优先冲突/缺口且任一 compliance check 明确不满足"
       ]
     },
     "normalization": [
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
-      "型号比较按总则忽略拉丁字母大小写、半角空格和半角连字符，不将 O/0、I/1 视为等价"
+      "型号比较按总则：忽略拉丁字母大小写、半角空格和半角连字符，不将 O/0、I/1 视为等价"
     ],
     "params": {
       "reject_wildcard": true
     }
   },
   "source_quotes": [
-    "包装同时列出主型号和兼容型号时",
-    "declared_model 必须与“主型号”字段匹配",
-    "只出现在“兼容型号”列表中不满足要求"
+    "包装同时列出主型号和兼容型号时，declared_model 必须与“主型号”字段匹配。",
+    "只出现在“兼容型号”列表中不满足要求。"
   ]
 }

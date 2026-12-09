@@ -18,7 +18,7 @@
       }
     ],
     "source_hash": "c530c4fe516628b1c3f772d28b472d27e47e0c8aa653c72518c552c430f4f30d",
-    "version": "v1.0.0-49026ae6b532"
+    "version": "v1.0.0-b863c6d43ed6"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -79,25 +79,15 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"children\": [{\"field\": \"is_practice_box\", \"op\": \"eq\", \"value\": false}, {\"field\": \"model_on_outer_package\", \"op\": \"eq\", \"value\": true}], \"op\": \"OR\"}, \"metadata\": \"$facts.practice_box_model_placement\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"model_on_outer_package\", \"op\": \"eq\", \"value\": true}, \"metadata\": \"$facts.R060_model_placement\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "expr": {
-            "children": [
-              {
-                "field": "is_practice_box",
-                "op": "eq",
-                "value": false
-              },
-              {
-                "field": "model_on_outer_package",
-                "op": "eq",
-                "value": true
-              }
-            ],
-            "op": "OR"
+            "field": "model_on_outer_package",
+            "op": "eq",
+            "value": true
           },
-          "metadata": "$facts.practice_box_model_placement"
+          "metadata": "$facts.R060_model_placement"
         }
       },
       {
@@ -125,7 +115,9 @@
   "rule_version": "3.0",
   "sop": {
     "applicability": {
-      "op": "always_true"
+      "field": "scenario.is_practice_box",
+      "op": "eq",
+      "value": true
     },
     "checks": [
       {
@@ -133,9 +125,9 @@
           "expr": {
             "children": [
               {
-                "field": "is_practice_box",
+                "field": "model_on_attached_tag",
                 "op": "eq",
-                "value": false
+                "value": true
               },
               {
                 "field": "model_on_outer_package",
@@ -145,24 +137,41 @@
             ],
             "op": "OR"
           },
-          "metadata": "$facts.practice_box_model_placement"
+          "metadata": "$facts.R060_model_placement"
         },
         "cap_id": "cap.applicability_eval",
         "cap_version": "1.0.0",
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
+        "source_quote": "较小的练习盒可以把型号放在附签上，其他练习盒须把型号放在外包装。",
+        "step_id": "s01_applicability_eval"
+      },
+      {
+        "args": {
+          "expr": {
+            "field": "model_on_outer_package",
+            "op": "eq",
+            "value": true
+          },
+          "metadata": "$facts.R060_model_placement"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "ambiguous",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
         "source_quote": "其他练习盒须把型号放在外包装。",
-        "step_id": "check_outer_package_model_for_practice_box"
+        "step_id": "s02_applicability_eval"
       }
     ],
     "clarifications": [
       {
-        "clarification_id": "R060-UNDEFINED-SMALLER-PRACTICE-BOX",
+        "clarification_id": "clar_01_undefined_threshold",
         "gap_type": "undefined_threshold",
-        "message": "规则未定义“较小”练习盒的尺寸范围或判别方法，无法判断附签承载型号是否属于允许的较小练习盒例外。",
+        "message": "规则未定义“较小”的尺寸范围或判别方法；练习盒使用附签承载型号时，无法确定其是否属于可放在附签上的较小练习盒。",
         "non_gap_fallback": "continue_checks",
-        "reason_code": "R060_UNDEFINED_SMALLER_THRESHOLD",
+        "reason_code": "R060_UNDEFINED_SMALL_PRACTICE_BOX_SIZE",
         "result_label": "ambiguous",
         "source_quotes": [
           "较小的练习盒可以把型号放在附签上，其他练习盒须把型号放在外包装。",
@@ -193,36 +202,40 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
+      "分别记录型号是否出现在外包装与附签上；不可读时记录不可读原因，不得编造坐标"
     ],
     "facts_to_check": [
       {
-        "fact_id": "practice_box_model_placement",
+        "fact_id": "f01",
         "fields": [
-          "is_practice_box",
-          "model_on_outer_package"
+          "model_on_attached_tag",
+          "model_on_outer_package",
+          "model_text",
+          "model_text_readable"
         ],
         "group_by_label_box": false,
         "target_roles": [
-          "declared_metadata",
-          "package_photos"
+          "package_photos",
+          "tag_photos"
         ],
         "visual_checks": []
       }
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+        "适用条件未知，或命中 R060 未定义“较小”的澄清项，或型号放置/可读性关键证据未知"
       ],
       "pass": [
-        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+        "适用且全部 checks 通过，或明确不适用（scenario.is_practice_box 为 false）"
       ],
       "reject": [
-        "无优先冲突/缺口且任一 compliance check 明确不满足"
+        "无优先澄清/冲突且 R060_model_present_on_allowed_carrier 明确不满足"
       ]
     },
     "normalization": [
-      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
+      "型号文本比较遵循总则：忽略拉丁字母大小写、半角空格和半角连字符，不将 O/0、I/1 视为等价"
     ],
     "params": {}
   },

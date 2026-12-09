@@ -8,23 +8,29 @@
       },
       {
         "cap_id": "cap.cross_source_match",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
         "version": "1.0.0"
       },
       {
         "cap_id": "cap.evidence_builder",
         "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
         "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.text_norm",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "version": "1.0.0"
       }
     ],
     "source_hash": "395c58871010167788dd3057a3820ea4deb48523693677ca0865c87c3355803b",
-    "version": "v1.0.0-a5b6e500b01c"
+    "version": "v1.0.0-c039e75e39c4"
   },
   "build_policy": {
     "atomic_capabilities": [
       "cap.applicability_eval@1.0.0",
       "cap.cross_source_match@1.0.0",
-      "cap.evidence_builder@1.0.0"
+      "cap.evidence_builder@1.0.0",
+      "cap.text_norm@1.0.0"
     ],
     "data_requirements": [
       "product_photos",
@@ -85,19 +91,14 @@
       },
       {
         "capability": "cap.cross_source_match@1.0.0",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
-        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {\"match_field\": \"$params.face_coverage_match_field\", \"require_all\": \"$params.face_coverage_require_all\", \"require_recognizable\": \"$params.face_coverage_require_recognizable\", \"require_source_type\": \"$params.face_coverage_required_source_type\"}, \"sources\": {\"items\": \"$metadata.required_faces\", \"list\": \"$facts.submitted_face_entries\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
+        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {}, \"sources\": {\"list\": \"$facts.package_face_coverage.submitted_face_ids\", \"members\": \"$metadata.required_faces\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
-          "params": {
-            "match_field": "$params.face_coverage_match_field",
-            "require_all": "$params.face_coverage_require_all",
-            "require_recognizable": "$params.face_coverage_require_recognizable",
-            "require_source_type": "$params.face_coverage_required_source_type"
-          },
+          "params": {},
           "sources": {
-            "items": "$metadata.required_faces",
-            "list": "$facts.submitted_face_entries"
+            "list": "$facts.package_face_coverage.submitted_face_ids",
+            "members": "$metadata.required_faces"
           }
         }
       },
@@ -105,6 +106,13 @@
         "capability": "cap.evidence_builder@1.0.0",
         "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
         "rationale": "复用版本化确定性能力 cap.evidence_builder@1.0.0（类别: evidence，构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.text_norm@1.0.0",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "rationale": "复用版本化确定性能力 cap.text_norm@1.0.0（类别: text，执行 Unicode NFKC 归一化并去除首尾空白，保留内部大小写、空格与标点），统一执行通用核验与结构化输出，未硬编码规则 ID。",
         "reused": true,
         "rule_specific_params": {}
       }
@@ -125,27 +133,19 @@
       {
         "args": {
           "mode": "member_in_list",
-          "params": {
-            "match_field": "$params.face_coverage_match_field",
-            "require_all": "$params.face_coverage_require_all",
-            "require_recognizable": "$params.face_coverage_require_recognizable",
-            "require_source_type": "$params.face_coverage_required_source_type"
-          },
+          "params": {},
           "sources": {
-            "items": "$metadata.required_faces",
-            "list": "$facts.submitted_face_entries"
+            "list": "$facts.package_face_coverage.submitted_face_ids",
+            "members": "$metadata.required_faces"
           }
         },
         "cap_id": "cap.cross_source_match",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "任务申报 required_faces 中列出的每个包装检查面都须提交实拍图。",
-        "step_id": "check_required_face_photo_coverage"
+        "step_id": "s01_cross_source_match"
       }
     ],
     "clarifications": [],
@@ -157,19 +157,16 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留每个可见包装检查面的 material_id、page_index、face_id、source_type、recognizable 及可选有序归一化 bbox。",
-      "同一 material_id 与 page_index 的图像可同时登记多个可辨认 face_id，用于证明同一张图覆盖多个检查面。",
-      "明确缺失的 required_face 记录缺失面 ID；不可读面记录为 unknown，不得直接视为缺失。"
+      "保留每个 package_photos 材料的 material_id、page_index、识别到的 submitted_face_ids 及可选 bbox。",
+      "同一材料可记录多个可辨认检查面；仅将 source_type=photo 且清晰可辨认的检查面纳入已提交检查面集合。"
     ],
     "facts_to_check": [
       {
-        "fact_id": "submitted_face_entries",
+        "fact_id": "f01",
         "fields": [
-          "face_id",
+          "face_discernible",
           "source_type",
-          "recognizable",
-          "material_id",
-          "page_index"
+          "submitted_face_ids"
         ],
         "group_by_label_box": false,
         "target_roles": [
@@ -180,25 +177,20 @@
     ],
     "label_conditions": {
       "ambiguous": [
-        "required_faces 缺失或不可读。",
-        "提交面身份、source_type 或可辨认性无法确认，导致无法判断 required_faces 是否被完整覆盖。"
+        "required_faces 缺失或检查面覆盖证据不可确认，无法形成确定结论。"
       ],
       "pass": [
-        "适用且 required_faces 明确为空，或每个 required_face 均有至少一张 source_type=photo 且可辨认的实拍图覆盖。"
+        "适用且 required_faces 中每个包装检查面均有清晰可辨认的实拍图覆盖。",
+        "规则明确不适用时判定为 not_applicable。"
       ],
       "reject": [
-        "required_faces 明确且至少一个 required_face 在完整清晰检查范围内确认没有提交合格实拍图。"
+        "适用且明确缺少 required_faces 中至少一个包装检查面的实拍图覆盖。"
       ]
     },
     "normalization": [
-      "face_id 比较先执行 Unicode NFKC 并去除首尾空白，内部字符保持原样；source_type 精确匹配 photo。"
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
-    "params": {
-      "face_coverage_match_field": "face_id",
-      "face_coverage_require_all": true,
-      "face_coverage_require_recognizable": true,
-      "face_coverage_required_source_type": "photo"
-    }
+    "params": {}
   },
   "source_quotes": [
     "任务申报 required_faces 中列出的每个包装检查面都须提交实拍图。",

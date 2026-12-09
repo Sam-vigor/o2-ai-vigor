@@ -8,7 +8,7 @@
       },
       {
         "cap_id": "cap.cross_source_match",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
         "version": "1.0.0"
       },
       {
@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "3145f30d6d0a21eaf63a0a549fb6523d309ede11efc9653c9a8bd223688dda99",
-    "version": "v1.0.0-c1edec48a10c"
+    "version": "v1.0.0-a651ac6c5469"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -91,17 +91,19 @@
       },
       {
         "capability": "cap.cross_source_match@1.0.0",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
-        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {\"compare_fields\": \"$params.compare_fields\", \"match_fields\": \"$params.match_fields\", \"require_nonvoid\": \"$params.require_nonvoid\", \"void_field\": \"$params.void_field\"}, \"sources\": \"$facts.certificate_documents\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
+        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"conflict_detection\": {\"conflict_on_contact_party_diff\": true, \"contact_party_field\": \"contact_party_name\", \"material_number_field\": \"material_number\", \"require_non_voided\": true, \"require_same_material_number\": true, \"voided_field\": \"is_voided\"}, \"sources\": \"$facts.certificate_records\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
-          "params": {
-            "compare_fields": "$params.compare_fields",
-            "match_fields": "$params.match_fields",
-            "require_nonvoid": "$params.require_nonvoid",
-            "void_field": "$params.void_field"
+          "conflict_detection": {
+            "conflict_on_contact_party_diff": true,
+            "contact_party_field": "contact_party_name",
+            "material_number_field": "material_number",
+            "require_non_voided": true,
+            "require_same_material_number": true,
+            "voided_field": "is_voided"
           },
-          "sources": "$facts.certificate_documents"
+          "sources": "$facts.certificate_records"
         }
       },
       {
@@ -135,21 +137,16 @@
       {
         "args": {
           "mode": "detect_valid_conflicts",
-          "params": {
-            "compare_fields": "$params.compare_fields",
-            "match_fields": "$params.match_fields",
-            "require_nonvoid": "$params.require_nonvoid",
-            "void_field": "$params.void_field"
-          },
-          "sources": "$facts.certificate_documents"
+          "params": "$params.conflict_detection",
+          "sources": "$facts.certificate_records"
         },
         "cap_id": "cap.cross_source_match",
         "cap_version": "1.0.0",
         "on_fail": "ambiguous",
         "on_unknown": "ambiguous",
         "phase": "special_conflict",
-        "source_quote": "两份均未作废且材料编号相同的证明文件，如果联系方名称不同，应判为 ambiguous 并指出冲突",
-        "step_id": "R054_detect_same_number_different_contact"
+        "source_quote": "两份均未作废且材料编号相同的证明文件，如果联系方名称不同，应判为 ambiguous 并指出冲突，不自行选择最新上传文件。",
+        "step_id": "s01_cross_source_match"
       }
     ],
     "clarifications": [],
@@ -161,18 +158,20 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留每份证明文件的 material_id、page_index、document_id、void_status、material_number、contact_party_name 及可选 bbox；冲突时记录冲突双方的 material_id、字段值和“作废”状态。"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
+      "若判定冲突，记录冲突双方的材料 ID、共同材料编号及各自联系方名称",
+      "不得因上传时间较新而自行选择一份证明文件消解冲突"
     ],
     "facts_to_check": [
       {
-        "fact_id": "certificate_documents",
+        "fact_id": "f01",
         "fields": [
-          "document_id",
-          "void_status",
+          "contact_party_name",
+          "is_voided",
           "material_number",
-          "contact_party_name"
+          "upload_order"
         ],
-        "group_by_label_box": true,
+        "group_by_label_box": false,
         "target_roles": [
           "certificate_pages"
         ],
@@ -181,32 +180,33 @@
     ],
     "label_conditions": {
       "ambiguous": [
-        "存在两份均未作废、材料编号相同且联系方名称不同的证明文件；或作废状态、材料编号、联系方名称等关键证据不可读/未知"
+        "存在两份均未作废且材料编号相同但联系方名称不同的证明文件",
+        "关键证据不可读或无法确认是否满足冲突条件"
       ],
       "pass": [
-        "适用且未发现两份均未作废、材料编号相同且联系方名称不同的证明文件；或不存在满足该组合的两份证明文件"
+        "不存在两份均未作废且材料编号相同的证明文件，或上述文件的联系方名称一致"
       ],
       "reject": [
-        "本规则不产生 reject：同号不同联系方名称冲突按 ambiguous 处理"
+        "规则未定义 reject 情形；仅当存在规则明确的不满足项时按执行器映射"
       ]
     },
     "normalization": [
-      "cap.text_norm@1.0.0: 对材料编号和联系方名称执行 Unicode NFKC + 首尾去空白，保留内部大小写、空格与标点"
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
     "params": {
-      "compare_fields": [
-        "contact_party_name"
-      ],
-      "match_fields": [
-        "material_number"
-      ],
-      "require_nonvoid": true,
-      "void_field": "void_status"
+      "conflict_detection": {
+        "conflict_on_contact_party_diff": true,
+        "contact_party_field": "contact_party_name",
+        "material_number_field": "material_number",
+        "require_non_voided": true,
+        "require_same_material_number": true,
+        "voided_field": "is_voided"
+      }
     }
   },
   "source_quotes": [
     "两份均未作废且材料编号相同的证明文件，如果联系方名称不同，应判为 ambiguous 并指出冲突，不自行选择最新上传文件。",
-    "较新的未作废文件也不能自动消解规则定义的同号冲突。",
-    "同级冲突仅在原文给出优先级时可自动消解。"
+    "两份均未作废且材料编号相同的证明文件",
+    "联系方名称不同，应判为 ambiguous 并指出冲突"
   ]
 }

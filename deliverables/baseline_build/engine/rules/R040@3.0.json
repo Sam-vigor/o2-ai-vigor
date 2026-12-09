@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "eb1305a9fb414683484e0dee89e107e7ee4ec6ce71ebc1fca2c261bdccdbd1a2",
-    "version": "v1.0.0-1dc6a6c7e5bf"
+    "version": "v1.0.0-ea4e18f82efc"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -98,17 +98,19 @@
       {
         "capability": "cap.numeric_relation@1.0.0",
         "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
-        "rationale": "复用版本化确定性能力 cap.numeric_relation@1.0.0（类别: numeric，基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance），规则特有参数 {\"operator\": \"sum_percent_100\", \"params\": {\"target\": \"$params.percentage_total\"}, \"values\": {\"filler_1_percent\": \"$facts.filler_1_percent\", \"filler_2_percent\": \"$facts.filler_2_percent\", \"filler_3_percent\": \"$facts.filler_3_percent\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.numeric_relation@1.0.0（类别: numeric，基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance），规则特有参数 {\"operator\": \"sum_percent_100\", \"params\": {\"target\": \"$params.required_total\"}, \"values\": {\"items\": [\"$facts.filler_percentages.filler_1_percent\", \"$facts.filler_percentages.filler_2_percent\", \"$facts.filler_percentages.filler_3_percent\"]}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "operator": "sum_percent_100",
           "params": {
-            "target": "$params.percentage_total"
+            "target": "$params.required_total"
           },
           "values": {
-            "filler_1_percent": "$facts.filler_1_percent",
-            "filler_2_percent": "$facts.filler_2_percent",
-            "filler_3_percent": "$facts.filler_3_percent"
+            "items": [
+              "$facts.filler_percentages.filler_1_percent",
+              "$facts.filler_percentages.filler_2_percent",
+              "$facts.filler_percentages.filler_3_percent"
+            ]
           }
         }
       },
@@ -137,90 +139,80 @@
         "args": {
           "operator": "in_closed_range",
           "params": {
-            "max": "$params.percentage_max",
-            "min": "$params.percentage_min"
+            "max": "$params.max_percent",
+            "min": "$params.min_percent"
           },
           "values": {
-            "value": "$facts.filler_1_percent"
+            "value": "$facts.filler_percentages.filler_1_percent"
           }
         },
         "cap_id": "cap.numeric_relation",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "包装声明的三类练习填充物百分比须均在 0 至 100 之间",
-        "step_id": "check_filler_1_percent_range"
+        "source_quote": "三类练习填充物百分比须均在 0 至 100 之间",
+        "step_id": "s01_numeric_relation"
       },
       {
         "args": {
           "operator": "in_closed_range",
           "params": {
-            "max": "$params.percentage_max",
-            "min": "$params.percentage_min"
+            "max": "$params.max_percent",
+            "min": "$params.min_percent"
           },
           "values": {
-            "value": "$facts.filler_2_percent"
+            "value": "$facts.filler_percentages.filler_2_percent"
           }
         },
         "cap_id": "cap.numeric_relation",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "包装声明的三类练习填充物百分比须均在 0 至 100 之间",
-        "step_id": "check_filler_2_percent_range"
+        "source_quote": "三类练习填充物百分比须均在 0 至 100 之间",
+        "step_id": "s02_numeric_relation"
       },
       {
         "args": {
           "operator": "in_closed_range",
           "params": {
-            "max": "$params.percentage_max",
-            "min": "$params.percentage_min"
+            "max": "$params.max_percent",
+            "min": "$params.min_percent"
           },
           "values": {
-            "value": "$facts.filler_3_percent"
+            "value": "$facts.filler_percentages.filler_3_percent"
           }
         },
         "cap_id": "cap.numeric_relation",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "包装声明的三类练习填充物百分比须均在 0 至 100 之间",
-        "step_id": "check_filler_3_percent_range"
+        "source_quote": "三类练习填充物百分比须均在 0 至 100 之间",
+        "step_id": "s03_numeric_relation"
       },
       {
         "args": {
           "operator": "sum_percent_100",
           "params": {
-            "target": "$params.percentage_total"
+            "target": "$params.required_total"
           },
           "values": {
-            "filler_1_percent": "$facts.filler_1_percent",
-            "filler_2_percent": "$facts.filler_2_percent",
-            "filler_3_percent": "$facts.filler_3_percent"
+            "items": [
+              "$facts.filler_percentages.filler_1_percent",
+              "$facts.filler_percentages.filler_2_percent",
+              "$facts.filler_percentages.filler_3_percent"
+            ]
           }
         },
         "cap_id": "cap.numeric_relation",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "且合计恰好为 100%。",
-        "step_id": "check_filler_percent_total"
+        "source_quote": "且合计恰好为 100%。不允许把缺失值当作零。",
+        "step_id": "s04_numeric_relation"
       }
     ],
     "clarifications": [],
@@ -232,17 +224,17 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有可见百分比数字的 material_id、page_index、fact 及可选 bbox；缺失或不可读需记录原因"
+      "保留包装照片中三类练习填充物百分比字段的 material_id、page_index、fact 及可选 bbox；缺失或不可读不得以 0 替代。"
     ],
     "facts_to_check": [
       {
-        "fact_id": "r040_filler_percentages",
+        "fact_id": "f01",
         "fields": [
           "filler_1_percent",
           "filler_2_percent",
           "filler_3_percent"
         ],
-        "group_by_label_box": true,
+        "group_by_label_box": false,
         "target_roles": [
           "package_photos"
         ],
@@ -251,28 +243,26 @@
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或命中优先冲突/缺口，或任一百分比缺失、不可读导致无法确认"
+        "适用条件未知，或任一项百分比缺失/不可读导致无法确认范围或合计，或命中优先冲突/缺口"
       ],
       "pass": [
-        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+        "适用且三项百分比均在 0 至 100 之间且合计恰好为 100%，或适用条件明确为假(not_applicable)"
       ],
       "reject": [
-        "无优先冲突/缺口且任一 compliance check 明确不满足（百分比越界或合计不等于 100%）"
+        "无优先冲突/缺口且任一项百分比明确不在 0 至 100 之间，或三项合计明确不等于 100%"
       ]
     },
     "normalization": [
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
     "params": {
-      "percentage_max": 100,
-      "percentage_min": 0,
-      "percentage_total": 100
+      "max_percent": 100,
+      "min_percent": 0,
+      "required_total": 100
     }
   },
   "source_quotes": [
-    "包装声明的三类练习填充物百分比须均在 0 至 100 之间，且合计恰好为 100%。不允许把缺失值当作零。",
-    "包装声明的三类练习填充物百分比须均在 0 至 100 之间",
-    "且合计恰好为 100%。",
+    "包装声明的三类练习填充物百分比须均在 0 至 100 之间，且合计恰好为 100%。",
     "不允许把缺失值当作零。"
   ]
 }

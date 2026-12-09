@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "61bb0e118767c55844a8681e4b0827a8ca7d45495de6dd481148409451e6ab0a",
-    "version": "v1.0.0-c5a594777e9e"
+    "version": "v1.0.0-34a4b4c44be4"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -98,10 +98,10 @@
       {
         "capability": "cap.fixed_phrase@1.0.0",
         "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
-        "rationale": "复用版本化确定性能力 cap.fixed_phrase@1.0.0（类别: phrase，固定警示文案、互斥文案冲突与有序步骤校验，不做未授权同义词扩展），规则特有参数 {\"allow_line_break\": true, \"case_sensitive\": true, \"forbidden_pairs\": [[\"仅供室内使用\", \"适合室外长期放置\"]], \"ordered_steps\": null, \"required\": null, \"texts\": \"$facts.same_package_restriction_texts\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.fixed_phrase@1.0.0（类别: phrase，固定警示文案、互斥文案冲突与有序步骤校验，不做未授权同义词扩展），规则特有参数 {\"allow_line_break\": false, \"case_sensitive\": true, \"forbidden_pairs\": [[\"仅供室内使用\", \"适合室外长期放置\"]], \"ordered_steps\": null, \"required\": null, \"texts\": \"$facts.package_restrictive_texts\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
-          "allow_line_break": true,
+          "allow_line_break": false,
           "case_sensitive": true,
           "forbidden_pairs": [
             [
@@ -111,7 +111,7 @@
           ],
           "ordered_steps": null,
           "required": null,
-          "texts": "$facts.same_package_restriction_texts"
+          "texts": "$facts.package_restrictive_texts"
         }
       },
       {
@@ -142,18 +142,15 @@
           "forbidden_pairs": "$params.forbidden_pairs",
           "ordered_steps": null,
           "required": null,
-          "texts": "$facts.same_package_restriction_texts"
+          "texts": "$facts.package_restrictive_texts"
         },
         "cap_id": "cap.fixed_phrase",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "同一包装若出现“仅供室内使用”，不得同时出现“适合室外长期放置”。",
-        "step_id": "R032_forbidden_pair_check"
+        "step_id": "s01_fixed_phrase"
       }
     ],
     "clarifications": [],
@@ -165,12 +162,11 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "按同一包装归集所有 package_photos 中的可见文案，不得跨包装合并。",
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox。"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
     ],
     "facts_to_check": [
       {
-        "fact_id": "same_package_restriction_texts",
+        "fact_id": "f01",
         "fields": [
           "texts"
         ],
@@ -183,20 +179,20 @@
     ],
     "label_conditions": {
       "ambiguous": [
-        "同一包装文案不可读或无法确认两段限制性文案是否同时出现"
+        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
       ],
       "pass": [
-        "适用且未在同一包装上同时发现“仅供室内使用”与“适合室外长期放置”"
+        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
       ],
       "reject": [
-        "同一包装上“仅供室内使用”与“适合室外长期放置”两句均明确可见"
+        "无优先冲突/缺口且任一 compliance check 明确不满足"
       ]
     },
     "normalization": [
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
     "params": {
-      "allow_line_break": true,
+      "allow_line_break": false,
       "case_sensitive": true,
       "forbidden_pairs": [
         [
@@ -207,7 +203,6 @@
     }
   },
   "source_quotes": [
-    "同一包装若出现“仅供室内使用”，不得同时出现“适合室外长期放置”。",
-    "两句均明确可见即判为 reject，不以字号大小决定优先级。"
+    "同一包装若出现“仅供室内使用”，不得同时出现“适合室外长期放置”。两句均明确可见即判为 reject，不以字号大小决定优先级。"
   ]
 }

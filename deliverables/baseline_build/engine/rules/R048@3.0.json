@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "97d03c65b3ae4ff911099f72b3dc4c891903030e14c2e5cd64131471ed86798b",
-    "version": "v1.0.0-772ce288a255"
+    "version": "v1.0.0-ab7e23cadae0"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -131,21 +131,18 @@
     "checks": [
       {
         "args": {
-          "end_date": "$metadata.withdrawal_date",
+          "end_date": "$facts.withdrawal_date",
           "mode": "closed_interval",
           "start_date": "$facts.issue_date",
-          "target_date": "$facts.issue_date"
+          "target_date": "$facts.withdrawal_date"
         },
         "cap_id": "cap.date_interval",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "ambiguous",
         "on_unknown": "ambiguous",
         "phase": "special_conflict",
-        "source_quote": "撤回日合法但早于签发日则判为 ambiguous",
-        "step_id": "withdrawal_not_before_issue"
+        "source_quote": "撤回日合法但早于签发日则判为 ambiguous。",
+        "step_id": "s01_date_interval"
       },
       {
         "args": {
@@ -158,14 +155,11 @@
         },
         "cap_id": "cap.date_interval",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "在撤回日当天及之后判为 reject",
-        "step_id": "withdrawal_boundary"
+        "source_quote": "在审核基准日期早于撤回日时可继续按有效期判断；在撤回日当天及之后判为 reject。",
+        "step_id": "s02_date_interval"
       }
     ],
     "clarifications": [],
@@ -177,15 +171,16 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留证明文件各页的 material_id、page_index、issue_date/start_date/end_date 事实及可选 bbox；撤回日期使用任务 metadata.withdrawal_date"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
     ],
     "facts_to_check": [
       {
-        "fact_id": "certificate_dates",
+        "fact_id": "f01",
         "fields": [
+          "end_date",
           "issue_date",
           "start_date",
-          "end_date"
+          "withdrawal_date"
         ],
         "group_by_label_box": false,
         "target_roles": [
@@ -206,14 +201,13 @@
       ]
     },
     "normalization": [
-      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
-      "日期按 YYYY-MM-DD 严格解析，且仅使用任务提供的 review_date"
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
     "params": {}
   },
   "source_quotes": [
-    "任务提供撤回日期的证明文件，在审核基准日期早于撤回日时可继续按有效期判断",
-    "在撤回日当天及之后判为 reject",
-    "撤回日合法但早于签发日则判为 ambiguous"
+    "任务提供撤回日期的证明文件，在审核基准日期早于撤回日时可继续按有效期判断；在撤回日当天及之后判为 reject。撤回日合法但早于签发日则判为 ambiguous。",
+    "撤回日合法但早于签发日则判为 ambiguous。",
+    "在审核基准日期早于撤回日时可继续按有效期判断；在撤回日当天及之后判为 reject。"
   ]
 }

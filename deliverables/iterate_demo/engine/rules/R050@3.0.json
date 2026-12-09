@@ -8,7 +8,7 @@
       },
       {
         "cap_id": "cap.cross_source_match",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
         "version": "1.0.0"
       },
       {
@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "5df8e05a207194aab60ef0fd643f30c5b0c4497a7a4f0c8ce724c1e27053f29d",
-    "version": "v1.0.0-1ec6b1fbe354"
+    "version": "v1.0.0-9a0162f617d8"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -91,14 +91,11 @@
       },
       {
         "capability": "cap.cross_source_match@1.0.0",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
-        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {\"key_field\": \"$params.component_id_field\", \"value_field\": \"$params.model_field\"}, \"sources\": {\"certificate\": \"$facts.certificate_component_pairs\", \"declared\": \"$metadata.declared_components\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
+        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {}, \"sources\": {\"certificate\": \"$facts.certificate_component_pairs\", \"declared\": \"$metadata.declared_components\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
-          "params": {
-            "key_field": "$params.component_id_field",
-            "value_field": "$params.model_field"
-          },
+          "params": {},
           "sources": {
             "certificate": "$facts.certificate_component_pairs",
             "declared": "$metadata.declared_components"
@@ -136,10 +133,7 @@
       {
         "args": {
           "mode": "pair_map_exact",
-          "params": {
-            "key_field": "$params.component_id_field",
-            "value_field": "$params.model_field"
-          },
+          "params": {},
           "sources": {
             "certificate": "$facts.certificate_component_pairs",
             "declared": "$metadata.declared_components"
@@ -147,14 +141,11 @@
         },
         "cap_id": "cap.cross_source_match",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "证明文件组件表中的 component_id 与型号配对须和申报清单逐项一致。",
-        "step_id": "check_component_pair_mapping"
+        "step_id": "s01_cross_source_match"
       }
     ],
     "clarifications": [],
@@ -167,11 +158,12 @@
     ],
     "evidence_requirements": [
       "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "记录证明文件组件表中每个 component_id 与 model 的配对及对应页码/区域"
+      "证明文件组件表需保留每一行的 component_id、型号原文及所在页定位；若某行不可读，记录不可读原因而非猜测",
+      "申报清单配对来自 $metadata.declared_components，保留原始 component_id 与 model"
     ],
     "facts_to_check": [
       {
-        "fact_id": "certificate_component_pairs",
+        "fact_id": "f01",
         "fields": [
           "component_id",
           "model"
@@ -185,23 +177,21 @@
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+        "适用条件未知，或关键证据不可读/缺失导致无法确认组件配对，或命中优先冲突/缺口"
       ],
       "pass": [
-        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+        "适用且组件 ID 与型号配对和申报清单逐项一致，或适用条件明确为假(not_applicable)"
       ],
       "reject": [
-        "无优先冲突/缺口且任一 compliance check 明确不满足"
+        "无优先冲突/缺口且证明文件组件表的 component_id 与型号配对和申报清单逐项不一致"
       ]
     },
     "normalization": [
-      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
-      "型号字段按总则比较：忽略拉丁字母大小写、半角空格和半角连字符；不将 O/0、I/1 视为等价"
+      "cap.text_norm@1.0.0: 对所有文本执行 Unicode NFKC + 首尾去空白",
+      "component_id 按编号比较：仅做 NFKC 与首尾去空白，内部字符必须一致",
+      "型号比较按总则：在 NFKC 与首尾去空白基础上，忽略拉丁字母大小写、半角空格和半角连字符；不将 O/0、I/1 视为等价"
     ],
-    "params": {
-      "component_id_field": "component_id",
-      "model_field": "model"
-    }
+    "params": {}
   },
   "source_quotes": [
     "证明文件组件表中的 component_id 与型号配对须和申报清单逐项一致。",

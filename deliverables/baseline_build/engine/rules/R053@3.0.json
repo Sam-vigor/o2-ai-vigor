@@ -8,17 +8,12 @@
       },
       {
         "cap_id": "cap.cross_source_match",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
         "version": "1.0.0"
       },
       {
         "cap_id": "cap.evidence_builder",
         "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
-        "version": "1.0.0"
-      },
-      {
-        "cap_id": "cap.model_norm",
-        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
         "version": "1.0.0"
       },
       {
@@ -28,14 +23,13 @@
       }
     ],
     "source_hash": "eb3290e265fbbccce6bdd6de8347fca9f22609e899ef30212b199c376ed0b039",
-    "version": "v1.0.0-d7b0cacaf8f6"
+    "version": "v1.0.0-492d511f43a5"
   },
   "build_policy": {
     "atomic_capabilities": [
       "cap.applicability_eval@1.0.0",
       "cap.cross_source_match@1.0.0",
       "cap.evidence_builder@1.0.0",
-      "cap.model_norm@1.0.0",
       "cap.text_norm@1.0.0"
     ],
     "data_requirements": [
@@ -97,14 +91,14 @@
       },
       {
         "capability": "cap.cross_source_match@1.0.0",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
-        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {}, \"sources\": {\"certificate_material_number\": \"$facts.r053_certificate_identity.visible_material_number\", \"package_material_number\": \"$facts.r053_package_identity.material_number\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
+        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {}, \"sources\": {\"list\": \"$facts.certificate_anchor.models\", \"value\": \"$facts.package_anchor.model\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "params": {},
           "sources": {
-            "certificate_material_number": "$facts.r053_certificate_identity.visible_material_number",
-            "package_material_number": "$facts.r053_package_identity.material_number"
+            "list": "$facts.certificate_anchor.models",
+            "value": "$facts.package_anchor.model"
           }
         }
       },
@@ -114,18 +108,6 @@
         "rationale": "复用版本化确定性能力 cap.evidence_builder@1.0.0（类别: evidence，构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）），统一执行通用核验与结构化输出，未硬编码规则 ID。",
         "reused": true,
         "rule_specific_params": {}
-      },
-      {
-        "capability": "cap.model_norm@1.0.0",
-        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
-        "rationale": "复用版本化确定性能力 cap.model_norm@1.0.0（类别: model，按总则型号规则归一化并比较实际型号与申报型号，严禁 O/0 与 I/1 等价，可选拦截通配符/系列简称），规则特有参数 {\"actual\": \"$facts.r053_package_identity.main_model\", \"actual_unreadable\": \"$facts.r053_package_identity.main_model_unreadable\", \"declared\": \"$facts.r053_certificate_identity.visible_main_model\", \"reject_wildcard\": false} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
-        "reused": true,
-        "rule_specific_params": {
-          "actual": "$facts.r053_package_identity.main_model",
-          "actual_unreadable": "$facts.r053_package_identity.main_model_unreadable",
-          "declared": "$facts.r053_certificate_identity.visible_main_model",
-          "reject_wildcard": false
-        }
       },
       {
         "capability": "cap.text_norm@1.0.0",
@@ -150,26 +132,11 @@
     "checks": [
       {
         "args": {
-          "actual": "$facts.r053_package_identity.main_model",
-          "actual_unreadable": "$facts.r053_package_identity.main_model_unreadable",
-          "declared": "$facts.r053_certificate_identity.visible_main_model",
-          "reject_wildcard": "$params.reject_wildcard"
-        },
-        "cap_id": "cap.model_norm",
-        "cap_version": "1.0.0",
-        "on_fail": "reject",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "包装实拍图上的主型号和材料编号须同时与证明附图中的可见字段匹配。",
-        "step_id": "r053_match_main_model"
-      },
-      {
-        "args": {
-          "mode": "all_equal",
+          "mode": "member_in_list",
           "params": {},
           "sources": {
-            "certificate_material_number": "$facts.r053_certificate_identity.visible_material_number",
-            "package_material_number": "$facts.r053_package_identity.material_number"
+            "list": "$facts.certificate_anchor.material_numbers",
+            "value": "$facts.package_anchor.material_number"
           }
         },
         "cap_id": "cap.cross_source_match",
@@ -178,7 +145,24 @@
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "包装实拍图上的主型号和材料编号须同时与证明附图中的可见字段匹配。",
-        "step_id": "r053_match_material_number"
+        "step_id": "s01_cross_source_match"
+      },
+      {
+        "args": {
+          "mode": "member_in_list",
+          "params": {},
+          "sources": {
+            "list": "$facts.certificate_anchor.models",
+            "value": "$facts.package_anchor.model"
+          }
+        },
+        "cap_id": "cap.cross_source_match",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "包装实拍图上的主型号和材料编号须同时与证明附图中的可见字段匹配。",
+        "step_id": "s02_cross_source_match"
       }
     ],
     "clarifications": [],
@@ -191,15 +175,14 @@
     ],
     "evidence_requirements": [
       "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "包装实拍图需提供主型号和材料编号的可见证据；证明附图需提供对应可见字段证据；不可读区域不得编造坐标，可用整页引用并说明定位限制"
+      "包装实拍图与证明附图中的字段须为可见内容，不得仅以图案、颜色或版式相似替代字段匹配"
     ],
     "facts_to_check": [
       {
-        "fact_id": "r053_package_identity",
+        "fact_id": "f01",
         "fields": [
-          "main_model",
           "material_number",
-          "main_model_unreadable"
+          "model"
         ],
         "group_by_label_box": false,
         "target_roles": [
@@ -208,10 +191,10 @@
         "visual_checks": []
       },
       {
-        "fact_id": "r053_certificate_identity",
+        "fact_id": "f02",
         "fields": [
-          "visible_main_model",
-          "visible_material_number"
+          "material_numbers",
+          "models"
         ],
         "group_by_label_box": false,
         "target_roles": [
@@ -232,15 +215,12 @@
       ]
     },
     "normalization": [
-      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
-      "型号比较按总则忽略拉丁字母大小写、半角空格和半角连字符，不将 O/0、I/1 视为等价",
-      "材料编号比较仅执行 NFKC 和首尾去空白，内部字符必须一致"
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
-    "params": {
-      "reject_wildcard": false
-    }
+    "params": {}
   },
   "source_quotes": [
+    "包装实拍图上的主型号和材料编号须同时与证明附图中的可见字段匹配。只有图案、颜色或版式相似不满足要求。",
     "包装实拍图上的主型号和材料编号须同时与证明附图中的可见字段匹配。",
     "只有图案、颜色或版式相似不满足要求。"
   ]

@@ -17,25 +17,19 @@
         "version": "1.0.0"
       },
       {
-        "cap_id": "cap.pattern_format",
-        "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
-        "version": "1.0.0"
-      },
-      {
         "cap_id": "cap.text_norm",
         "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
         "version": "1.0.0"
       }
     ],
     "source_hash": "7a6e413213f93c6e9743b61fbb375fd7cf7acdf12d691d4f8717f5b585b0ff29",
-    "version": "v1.0.0-d5cedcb8253c"
+    "version": "v1.0.0-3ec63c6775c4"
   },
   "build_policy": {
     "atomic_capabilities": [
       "cap.applicability_eval@1.0.0",
       "cap.evidence_builder@1.0.0",
       "cap.fixed_phrase@1.0.0",
-      "cap.pattern_format@1.0.0",
       "cap.text_norm@1.0.0"
     ],
     "data_requirements": [
@@ -104,36 +98,22 @@
       {
         "capability": "cap.fixed_phrase@1.0.0",
         "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
-        "rationale": "复用版本化确定性能力 cap.fixed_phrase@1.0.0（类别: phrase，固定警示文案、互斥文案冲突与有序步骤校验，不做未授权同义词扩展），规则特有参数 {\"allow_line_break\": false, \"bilingual_required\": [\"保持干燥\", \"Keep dry\"], \"case_sensitive\": true, \"chinese_required\": [\"保持干燥\"], \"english_required\": [\"Keep dry\"], \"forbidden_pairs\": null, \"ordered_steps\": null, \"texts\": \"$facts.language_phrases.texts\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.fixed_phrase@1.0.0（类别: phrase，固定警示文案、互斥文案冲突与有序步骤校验，不做未授权同义词扩展），规则特有参数 {\"allow_line_break\": false, \"case_sensitive\": true, \"required_bilingual\": [\"保持干燥\", \"Keep dry\"], \"required_en\": [\"Keep dry\"], \"required_zh\": [\"保持干燥\"], \"texts\": \"$facts.visible_texts\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "allow_line_break": false,
-          "bilingual_required": [
+          "case_sensitive": true,
+          "required_bilingual": [
             "保持干燥",
             "Keep dry"
           ],
-          "case_sensitive": true,
-          "chinese_required": [
-            "保持干燥"
-          ],
-          "english_required": [
+          "required_en": [
             "Keep dry"
           ],
-          "forbidden_pairs": null,
-          "ordered_steps": null,
-          "texts": "$facts.language_phrases.texts"
-        }
-      },
-      {
-        "capability": "cap.pattern_format@1.0.0",
-        "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
-        "rationale": "复用版本化确定性能力 cap.pattern_format@1.0.0（类别: format，先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式），规则特有参数 {\"case_sensitive\": true, \"date_prefix_fmt\": null, \"language_mode_pattern\": \"^(中文|英文|双语)$\", \"raw\": \"$metadata.language_mode\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
-        "reused": true,
-        "rule_specific_params": {
-          "case_sensitive": true,
-          "date_prefix_fmt": null,
-          "language_mode_pattern": "^(中文|英文|双语)$",
-          "raw": "$metadata.language_mode"
+          "required_zh": [
+            "保持干燥"
+          ],
+          "texts": "$facts.visible_texts"
         }
       },
       {
@@ -159,27 +139,10 @@
     "checks": [
       {
         "args": {
-          "date_prefix_fmt": null,
-          "pattern": "$params.language_mode_pattern",
-          "raw": "$metadata.language_mode",
-          "require_exact_case": "$params.case_sensitive"
-        },
-        "cap_id": "cap.pattern_format",
-        "cap_version": "1.0.0",
-        "on_fail": "ambiguous",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "language_mode 为中文时须有“保持干燥”；为英文时须有“Keep dry”；为双语时两句都须有。",
-        "step_id": "check_language_mode_known"
-      },
-      {
-        "args": {
           "allow_line_break": "$params.allow_line_break",
           "case_sensitive": "$params.case_sensitive",
-          "forbidden_pairs": null,
-          "ordered_steps": null,
-          "required": "$params.chinese_required",
-          "texts": "$facts.language_phrases.texts"
+          "required": "$params.required_zh",
+          "texts": "$facts.visible_texts"
         },
         "cap_id": "cap.fixed_phrase",
         "cap_version": "1.0.0",
@@ -192,16 +155,34 @@
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "language_mode 为中文时须有“保持干燥”",
-        "step_id": "check_chinese_phrase"
+        "step_id": "s01_fixed_phrase"
       },
       {
         "args": {
           "allow_line_break": "$params.allow_line_break",
           "case_sensitive": "$params.case_sensitive",
-          "forbidden_pairs": null,
-          "ordered_steps": null,
-          "required": "$params.english_required",
-          "texts": "$facts.language_phrases.texts"
+          "required": "$params.required_bilingual",
+          "texts": "$facts.visible_texts"
+        },
+        "cap_id": "cap.fixed_phrase",
+        "cap_version": "1.0.0",
+        "condition": {
+          "field": "language_mode",
+          "op": "eq",
+          "value": "双语"
+        },
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "为双语时两句都须有。",
+        "step_id": "s02_fixed_phrase"
+      },
+      {
+        "args": {
+          "allow_line_break": "$params.allow_line_break",
+          "case_sensitive": "$params.case_sensitive",
+          "required": "$params.required_en",
+          "texts": "$facts.visible_texts"
         },
         "cap_id": "cap.fixed_phrase",
         "cap_version": "1.0.0",
@@ -214,29 +195,7 @@
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "为英文时须有“Keep dry”",
-        "step_id": "check_english_phrase"
-      },
-      {
-        "args": {
-          "allow_line_break": "$params.allow_line_break",
-          "case_sensitive": "$params.case_sensitive",
-          "forbidden_pairs": null,
-          "ordered_steps": null,
-          "required": "$params.bilingual_required",
-          "texts": "$facts.language_phrases.texts"
-        },
-        "cap_id": "cap.fixed_phrase",
-        "cap_version": "1.0.0",
-        "condition": {
-          "field": "language_mode",
-          "op": "eq",
-          "value": "双语"
-        },
-        "on_fail": "reject",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "为双语时两句都须有",
-        "step_id": "check_bilingual_phrases"
+        "step_id": "s03_fixed_phrase"
       }
     ],
     "clarifications": [],
@@ -248,32 +207,33 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "保留检测到的中文/英文关键句文本及所在材料定位"
+      "保留所有包含“保持干燥”或“Keep dry”的包装/说明材料 material_id、page_index、文本事实及可选 bbox",
+      "区分不同材料与标签，不将未展示文字或装饰信息补作固定文案"
     ],
     "facts_to_check": [
       {
-        "fact_id": "language_phrases",
+        "fact_id": "f01",
         "fields": [
-          "texts"
+          "visible_texts"
         ],
         "group_by_label_box": false,
         "target_roles": [
-          "package_photos",
-          "instruction_photos"
+          "instruction_photos",
+          "package_photos"
         ],
         "visual_checks": []
       }
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+        "language_mode 未知或非法，或关键文本证据不可读/不可确认"
       ],
       "pass": [
-        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+        "language_mode 为中文且存在“保持干燥”，或为英文且按原文大小写存在“Keep dry”，或为双语且两句均存在",
+        "适用条件明确为假(not_applicable)"
       ],
       "reject": [
-        "无优先冲突/缺口且任一 compliance check 明确不满足"
+        "language_mode 有效且对应必需固定文案缺失"
       ]
     },
     "normalization": [
@@ -281,22 +241,24 @@
     ],
     "params": {
       "allow_line_break": false,
-      "bilingual_required": [
+      "case_sensitive": true,
+      "required_bilingual": [
         "保持干燥",
         "Keep dry"
       ],
-      "case_sensitive": true,
-      "chinese_required": [
-        "保持干燥"
-      ],
-      "english_required": [
+      "required_en": [
         "Keep dry"
       ],
-      "language_mode_pattern": "^(中文|英文|双语)$"
+      "required_zh": [
+        "保持干燥"
+      ]
     }
   },
   "source_quotes": [
-    "language_mode 为中文时须有“保持干燥”；为英文时须有“Keep dry”；为双语时两句都须有。",
+    "language_mode 为中文时须有“保持干燥”；为英文时须有“Keep dry”；为双语时两句都须有。英文大小写按原文精确比较。",
+    "language_mode 为中文时须有“保持干燥”",
+    "为英文时须有“Keep dry”",
+    "为双语时两句都须有。",
     "英文大小写按原文精确比较。"
   ]
 }

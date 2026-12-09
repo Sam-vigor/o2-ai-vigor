@@ -251,19 +251,29 @@ def run_build_cli(
                 compiled_artifacts.append(art)
                 trace_rel = f"traces/{rkey}.trace.json"
                 (out_dir / "traces").mkdir(parents=True, exist_ok=True)
+                prev_trace_payload = None
+                prev_trace_file = Path(prev_build_dir) / trace_rel
+                if prev_trace_file.is_file():
+                    try:
+                        prev_trace_payload = json.loads(prev_trace_file.read_text(encoding="utf-8"))
+                    except Exception:
+                        prev_trace_payload = None
+                reuse_trace: dict[str, Any] = {
+                    "rule_id": pkt["rule_id"],
+                    "rule_version": pkt["rule_version"],
+                    "reused": True,
+                    "reused_from": Path(prev_build_dir).name,
+                    "artifact_sha256": reused["artifact_sha256"],
+                    "reuse_seconds": elapsed,
+                    "build_seconds": elapsed,
+                }
+                if isinstance(prev_trace_payload, dict):
+                    orig = prev_trace_payload.get("original_compile_trace") or prev_trace_payload
+                    reuse_trace["original_compile_trace"] = orig
+                    if isinstance(orig, dict) and isinstance(orig.get("build_seconds"), (int, float)):
+                        reuse_trace["original_compile_seconds"] = orig["build_seconds"]
                 (out_dir / trace_rel).write_text(
-                    json.dumps(
-                        {
-                            "rule_id": pkt["rule_id"],
-                            "rule_version": pkt["rule_version"],
-                            "reused_from": str(Path(prev_build_dir).resolve()),
-                            "artifact_sha256": reused["artifact_sha256"],
-                            "build_seconds": elapsed,
-                        },
-                        ensure_ascii=False,
-                        indent=2,
-                    )
-                    + "\n",
+                    json.dumps(reuse_trace, ensure_ascii=False, indent=2) + "\n",
                     encoding="utf-8",
                 )
                 store.update_rule_state(

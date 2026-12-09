@@ -335,7 +335,9 @@ def _build_fact_binder_prompt(
         "   - same_label_box 缺失与未知边框区分：当整张图片无遮挡（occlusions 为空）且某一必填字段在全页 OCR/parsed_fields 中完全不存在时，说明在完整清晰检查范围内明确缺失，对应 label_box_ids 项应填字符串 \"MISSING\"（触发缺失判定）；仅当该字段文本确实出现在图中、但所在标签边框无法辨认时，才填 null。\n"
         "   - 明确错配优先：若矩阵中已有明确错配记录，即使同时存在不可读格，仍须在 actual_pairs/declared_pairs 如实填入已知记录，并如实保留 is_unreadable=true（系统会在底层先查已知错配再查不可读）。\n"
         "4. 每条 bound_steps[step_id].evidence_refs 必须引用输入 materials 中真实存在的 material_id 和 page_index，以及对应的 bbox（若无局部框则省略 bbox）。\n"
-        "5. 若 sop.clarifications 非空，请在 clarification_facts 中按 trigger_condition 所需字段名填入客观事实，同时为每个 clarification_id 给出布尔键 \"trigger_<clarification_id>\"。**仅当该语义缺口在当前客观事实下真正阻断合规判定时才置为 true**；特别注意：若图中同时存在外包装盒（无目标字段）与通过连接线相连的附签（`attachments` 非空且 `attachment_verified=='connected'`，目标字段位于附签内而非外包装上），则目标字段实际在附签上而非外包装，此时外包装上无目标字段、未定义尺寸分界的语义缺口确实触发（应置为 true）！\n"
+        "5. 若 sop.clarifications 非空，请在 clarification_facts 中按 trigger_condition 所需字段名填入客观事实，同时为每个 clarification_id 给出布尔键 \"trigger_<clarification_id>\"。**仅当该语义缺口在当前客观事实下真正阻断合规判定时才置为 true**：\n"
+        "   - 若图中同时存在外包装盒（无目标字段）与通过连接线相连的附签（`attachments` 非空且 `attachment_verified=='connected'`，且**目标审核字段实际清晰印在附签上**），则目标字段实际在附签上而非外包装，此时未定义尺寸分界的语义缺口确实触发（置为 true）；\n"
+        "   - **反之，若外包装盒与附签上均不存在目标审核字段（即无论是否属于较小包装/例外分支均必然不满足要求），则属于明确违规而非语义缺口，此时 `trigger_<clarification_id>` 必须置为 false，且不得将 `scenario.uses_tag` 填为 true，让后续合规检查直接判 reject！**\n"
         "仅输出纯 JSON：{\"bound_steps\": {\"<step_id>\": {\"inputs\": {...}, \"is_unreadable\": false, \"unreadable_reason\": null, \"evidence_refs\": [{\"material_id\": str, \"page_index\": int, \"fact\": str, \"bbox\": [x1,y1,x2,y2]}]}}, \"clarification_facts\": {...}}"
     )
     user_msg = json.dumps(

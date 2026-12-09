@@ -1,0 +1,2 @@
+# Preserve exact byte-for-byte digests inside frozen deliverables across git clone / git archive (C01)
+deliverables/** -text

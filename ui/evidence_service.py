@@ -82,9 +82,40 @@ def register_existing_infer_run(
 
     preds = contracts.read_rows(pred_p, missing_ok=False)
     completed = sum(1 for p in preds if p.get("execution_status") == "completed")
-    art_sha = path_digest(art_p) if art_p.is_dir() else ""
-    ver = store.get_version(art_sha) if art_sha else None
-    art_ver = ver["version_id"] if ver else f"rel-{art_sha[:12]}" if art_sha else ""
+
+    # C02: Only bind artifact_sha256 when trace/manifest provenance is actually verified
+    provenance_verified = False
+    art_sha = "unverified"
+    art_ver = "unverified"
+    if trace_p.is_file() and art_p.is_dir():
+        try:
+            traces = contracts.read_rows(trace_p, missing_ok=True)
+            trace_ids = {str(t.get("audit_unit_id")) for t in traces if isinstance(t, dict) and t.get("audit_unit_id")}
+            pred_ids = {str(p.get("audit_unit_id")) for p in preds if isinstance(p, dict) and p.get("audit_unit_id")}
+            if pred_ids and pred_ids.issubset(trace_ids):
+                # Check rule artifact_version consistency against art_p
+                rules_dir = art_p / "engine" / "rules"
+                ver_ok = True
+                for p in preds:
+                    if not isinstance(p, dict):
+                        continue
+                    rk = f"{p.get('rule_id')}@{p.get('rule_version')}"
+                    rf = rules_dir / f"{rk}.json"
+                    if rf.is_file():
+                        rf_ver = str(json.loads(rf.read_text(encoding="utf-8")).get("artifact_version") or "")
+                        p_ver = str(p.get("artifact_version") or "")
+                        if p_ver and p_ver != "unloaded" and rf_ver and p_ver != rf_ver:
+                            ver_ok = False
+                            break
+                if ver_ok:
+                    provenance_verified = True
+        except Exception:
+            provenance_verified = False
+
+    if provenance_verified:
+        art_sha = path_digest(art_p)
+        ver = store.get_version(art_sha)
+        art_ver = ver["version_id"] if ver else f"rel-{art_sha[:12]}"
 
     return store.save_infer_run(
         run_id=run_id,
@@ -452,7 +483,7 @@ def get_evidence_detail(
         )
 
     art_ver = str(pred.get("artifact_version") or run.get("artifact_version") or "")
-    art_sha = str(run.get("artifact_sha256") or trace.get("artifact_sha256") or "")
+    art_sha = str(trace.get("artifact_sha256") or run.get("artifact_sha256") or "unverified")
 
     return EvidenceDetailPayload(
         audit_unit_id=str(audit_unit_id),
@@ -503,7 +534,7 @@ def export_results(
                 "reason_code": str(p.get("reason_code") or ""),
                 "reason": str(p.get("reason") or ""),
                 "artifact_version": str(p.get("artifact_version") or run.get("artifact_version") or ""),
-                "artifact_sha256": str(run.get("artifact_sha256") or tr.get("artifact_sha256") or ""),
+                "artifact_sha256": str(tr.get("artifact_sha256") or run.get("artifact_sha256") or "unverified"),
                 "trace_id": str(p.get("trace_id") or ""),
             }
         )

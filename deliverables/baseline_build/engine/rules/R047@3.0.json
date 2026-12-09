@@ -8,7 +8,7 @@
       },
       {
         "cap_id": "cap.cross_source_match",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
         "version": "1.0.0"
       },
       {
@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "f4edf627daaf542df7005fc6999b52e3acad518b3afe89388e53029afd92e084",
-    "version": "v1.0.0-9263eb0e9c90"
+    "version": "v1.0.0-a4ed2155a7ad"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -89,14 +89,14 @@
       },
       {
         "capability": "cap.cross_source_match@1.0.0",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
-        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {}, \"sources\": {\"document_version\": \"$facts.document_version\", \"required_version\": \"$metadata.required_document_version\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
+        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {}, \"sources\": {\"certificate_document_version\": \"$facts.certificate_document_version\", \"required_document_version\": \"$metadata.required_document_version\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "params": {},
           "sources": {
-            "document_version": "$facts.document_version",
-            "required_version": "$metadata.required_document_version"
+            "certificate_document_version": "$facts.certificate_document_version",
+            "required_document_version": "$metadata.required_document_version"
           }
         }
       },
@@ -133,20 +133,17 @@
           "mode": "all_equal",
           "params": {},
           "sources": {
-            "document_version": "$facts.document_version",
-            "required_version": "$metadata.required_document_version"
+            "certificate_document_version": "$facts.certificate_document_version",
+            "required_document_version": "$metadata.required_document_version"
           }
         },
         "cap_id": "cap.cross_source_match",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "证明文件“版本”须与 required_document_version 完全一致。",
-        "step_id": "check_document_version_matches_required"
+        "step_id": "s01_cross_source_match"
       }
     ],
     "clarifications": [],
@@ -158,12 +155,12 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留证明文件版本字段的 material_id、page_index、fact 及可选 bbox",
-      "保留 required_document_version 的元数据来源与取值"
+      "保留证明文件版本字段所在材料的 material_id、page_index、fact 及可选 bbox",
+      "保留任务申报字段 required_document_version 的取值来源"
     ],
     "facts_to_check": [
       {
-        "fact_id": "certificate_document_version",
+        "fact_id": "f01",
         "fields": [
           "document_version"
         ],
@@ -176,13 +173,13 @@
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+        "证明文件版本或 required_document_version 无法确认，导致无法判断是否完全一致"
       ],
       "pass": [
-        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+        "适用且证明文件版本与 required_document_version 完全一致"
       ],
       "reject": [
-        "无优先冲突/缺口且任一 compliance check 明确不满足"
+        "证明文件版本可读且与 required_document_version 不一致；版本高低或更新版本不能替代指定版本"
       ]
     },
     "normalization": [

@@ -1,7 +1,44 @@
 {
   "rule_id": "R028",
   "rule_version": "3.0",
-  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
-  "artifact_sha256": "41773cf5f812f64283ea6d84d17ab6dc2e4265af299d8d30042c4773c1651255",
-  "build_seconds": 0.016
+  "reused": true,
+  "reused_from": "fresh_build_v14",
+  "artifact_sha256": "fe1554871ce82c3b1df8d8b48e214a9a62305bc1d5054e0d77b53e3f4836f077",
+  "reuse_seconds": 0.016,
+  "build_seconds": 0.016,
+  "original_compile_trace": {
+    "rule_id": "R028",
+    "rule_version": "3.0",
+    "source_sha256": "6dea6288f0d3a41da20a0a782e9c78653e3c2e6717558298fade224f59e0eefc",
+    "passed": true,
+    "build_seconds": 36.297,
+    "call_count": 1,
+    "errors": [],
+    "attempts": [
+      {
+        "attempt": 1,
+        "call_count": 1,
+        "model": "deepseek-flash",
+        "escalated_fallback": false,
+        "latency_ms": 36297.0,
+        "usage": {
+          "prompt_tokens": 8959,
+          "completion_tokens": 8399,
+          "total_tokens": 17358,
+          "prompt_tokens_details": {
+            "cached_tokens": 8704
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 7600
+          },
+          "prompt_cache_hit_tokens": 8704,
+          "prompt_cache_miss_tokens": 255
+        },
+        "raw_response": "{\"source_quotes\":[\"声明“蓝版”的包装标识区须包含蓝色圆点\",\"声明“黄版”须包含黄色圆点\",\"黑白照片无法判断颜色时判为 ambiguous\"],\"sop\":{\"applicability\":{\"op\":\"OR\",\"children\":[{\"op\":\"eq\",\"field\":\"scenario.declared_color_version\",\"value\":\"蓝版\"},{\"op\":\"eq\",\"field\":\"scenario.declared_color_version\",\"value\":\"黄版\"}]},\"facts_to_check\":[{\"fact_id\":\"r028_package_photo_color_mode\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"image_color_mode\"],\"visual_checks\":[\"判断照片是否黑白/灰度且颜色不可辨\"]},{\"fact_id\":\"r028_package_mark_area_dots\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":true,\"fields\":[\"has_blue_dot\",\"has_yellow_dot\"],\"visual_checks\":[\"在包装标识区内检查蓝色圆点或黄色圆点是否存在\"]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"r028_color_mode_determinable\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"ne\",\"field\":\"image_color_mode\",\"value\":\"grayscale\"},\"metadata\":\"$facts.r028_package_photo_color_mode\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"黑白照片无法判断颜色时判为 ambiguous\"},{\"step_id\":\"r028_blue_dot_present\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"scenario.declared_color_version\",\"value\":\"蓝版\"},{\"op\":\"ne\",\"field\":\"image_color_mode\",\"value\":\"grayscale\"}]},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"has_blue_dot\",\"value\":true},\"metadata\":\"$facts.r028_package_mark_area_dots\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"声明“蓝版”的包装标识区须包含蓝色圆点\"},{\"step_id\":\"r028_yellow_dot_present\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"scenario.declared_color_version\",\"value\":\"黄版\"},{\"op\":\"ne\",\"field\":\"image_color_mode\",\"value\":\"grayscale\"}]},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"has_yellow_dot\",\"value\":true},\"metadata\":\"$facts.r028_package_mark_area_dots\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"声明“黄版”须包含黄色圆点\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+        "validation_errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "original_compile_seconds": 36.297
 }

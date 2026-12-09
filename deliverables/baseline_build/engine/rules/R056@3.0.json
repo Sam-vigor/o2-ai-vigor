@@ -17,8 +17,8 @@
         "version": "1.0.0"
       },
       {
-        "cap_id": "cap.numeric_relation",
-        "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
+        "cap_id": "cap.pattern_format",
+        "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
         "version": "1.0.0"
       },
       {
@@ -28,14 +28,14 @@
       }
     ],
     "source_hash": "dd103479da6e4b9c52244a5e3b21626a731e9ce9f3613aa03c99aa1f662d9e43",
-    "version": "v1.0.0-2007b87dacc7"
+    "version": "v1.0.0-35d795c81624"
   },
   "build_policy": {
     "atomic_capabilities": [
       "cap.applicability_eval@1.0.0",
       "cap.evidence_builder@1.0.0",
       "cap.fixed_phrase@1.0.0",
-      "cap.numeric_relation@1.0.0",
+      "cap.pattern_format@1.0.0",
       "cap.text_norm@1.0.0"
     ],
     "data_requirements": [
@@ -105,33 +105,29 @@
       {
         "capability": "cap.fixed_phrase@1.0.0",
         "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
-        "rationale": "复用版本化确定性能力 cap.fixed_phrase@1.0.0（类别: phrase，固定警示文案、互斥文案冲突与有序步骤校验，不做未授权同义词扩展），规则特有参数 {\"allow_line_break\": true, \"case_sensitive\": true, \"forbidden_pairs\": null, \"ordered_steps\": null, \"required_phrases\": [\"内含物\"], \"texts\": \"$facts.r056_package_content_list_text\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.fixed_phrase@1.0.0（类别: phrase，固定警示文案、互斥文案冲突与有序步骤校验，不做未授权同义词扩展），规则特有参数 {\"allow_line_break\": false, \"case_sensitive\": true, \"forbidden_pairs\": null, \"ordered_steps\": null, \"required_phrases\": [\"内含物\"], \"texts\": \"$facts.package_texts\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
-          "allow_line_break": true,
+          "allow_line_break": false,
           "case_sensitive": true,
           "forbidden_pairs": null,
           "ordered_steps": null,
           "required_phrases": [
             "内含物"
           ],
-          "texts": "$facts.r056_package_content_list_text"
+          "texts": "$facts.package_texts"
         }
       },
       {
-        "capability": "cap.numeric_relation@1.0.0",
-        "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
-        "rationale": "复用版本化确定性能力 cap.numeric_relation@1.0.0（类别: numeric，基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance），规则特有参数 {\"operator\": \"in_closed_range\", \"params\": {\"max\": \"$params.quantity_max\", \"min\": \"$params.quantity_min\"}, \"values\": {\"value\": \"$metadata.declared_quantity\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "capability": "cap.pattern_format@1.0.0",
+        "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
+        "rationale": "复用版本化确定性能力 cap.pattern_format@1.0.0（类别: format，先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式），规则特有参数 {\"date_prefix_fmt\": null, \"positive_integer_pattern\": \"^[1-9][0-9]*$\", \"raw\": \"$metadata.declared_quantity\", \"require_exact_case\": true} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
-          "operator": "in_closed_range",
-          "params": {
-            "max": "$params.quantity_max",
-            "min": "$params.quantity_min"
-          },
-          "values": {
-            "value": "$metadata.declared_quantity"
-          }
+          "date_prefix_fmt": null,
+          "positive_integer_pattern": "^[1-9][0-9]*$",
+          "raw": "$metadata.declared_quantity",
+          "require_exact_case": true
         }
       },
       {
@@ -159,34 +155,12 @@
     "checks": [
       {
         "args": {
-          "operator": "in_closed_range",
-          "params": {
-            "max": "$params.quantity_max",
-            "min": "$params.quantity_min"
-          },
-          "values": {
-            "value": "$metadata.declared_quantity"
-          }
-        },
-        "cap_id": "cap.numeric_relation",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "ambiguous",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "数量缺失或不是正整数时判为 ambiguous。",
-        "step_id": "r056_validate_quantity_positive"
-      },
-      {
-        "args": {
           "allow_line_break": "$params.allow_line_break",
           "case_sensitive": "$params.case_sensitive",
           "forbidden_pairs": null,
           "ordered_steps": null,
           "required": "$params.required_phrases",
-          "texts": "$facts.r056_package_content_list_text"
+          "texts": "$facts.package_texts"
         },
         "cap_id": "cap.fixed_phrase",
         "cap_version": "1.0.0",
@@ -199,7 +173,22 @@
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "declared_quantity 大于 1 时包装须有“内含物”清单",
-        "step_id": "r056_check_content_list"
+        "step_id": "s01_fixed_phrase"
+      },
+      {
+        "args": {
+          "date_prefix_fmt": null,
+          "pattern": "$params.positive_integer_pattern",
+          "raw": "$metadata.declared_quantity",
+          "require_exact_case": "$params.require_exact_case"
+        },
+        "cap_id": "cap.pattern_format",
+        "cap_version": "1.0.0",
+        "on_fail": "ambiguous",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "数量缺失或不是正整数时判为 ambiguous。",
+        "step_id": "s02_pattern_format"
       }
     ],
     "clarifications": [],
@@ -211,25 +200,13 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留包装照片中可见的“内含物”清单文本证据，记录 material_id、page_index、fact 及可选 bbox",
-      "保留申报数量字段来源；数量缺失或非正整数时记录缺失/不可确认原因"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
     ],
     "facts_to_check": [
       {
-        "fact_id": "r056_declared_quantity",
+        "fact_id": "f01",
         "fields": [
-          "declared_quantity"
-        ],
-        "group_by_label_box": false,
-        "target_roles": [
-          "declared_metadata"
-        ],
-        "visual_checks": []
-      },
-      {
-        "fact_id": "r056_package_content_list_text",
-        "fields": [
-          "package_texts"
+          "text"
         ],
         "group_by_label_box": false,
         "target_roles": [
@@ -240,23 +217,23 @@
     ],
     "label_conditions": {
       "ambiguous": [
-        "declared_quantity 缺失，或不是正整数，或关键证据不可读"
+        "declared_quantity 缺失或不是正整数，或适用性未知，或包装内容不可读/未知"
       ],
       "pass": [
-        "适用且全部 checks 通过，或 declared_quantity 等于 1 导致适用性为 not_applicable"
+        "适用且全部 checks 通过，或 declared_quantity 等于 1 时规则明确不适用（not_applicable）"
       ],
       "reject": [
-        "declared_quantity 大于 1 且包装未检出“内含物”清单"
+        "declared_quantity 大于 1 且包装明确无“内含物”清单"
       ]
     },
     "normalization": [
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
     "params": {
-      "allow_line_break": true,
+      "allow_line_break": false,
       "case_sensitive": true,
-      "quantity_max": 2147483647,
-      "quantity_min": 1,
+      "positive_integer_pattern": "^[1-9][0-9]*$",
+      "require_exact_case": true,
       "required_phrases": [
         "内含物"
       ]

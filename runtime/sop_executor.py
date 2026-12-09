@@ -12,6 +12,7 @@ Dynamically executes any CompiledRuleArtifact.sop:
 from __future__ import annotations
 
 import copy
+import json
 import re
 from typing import Any, Callable
 
@@ -87,9 +88,21 @@ def _bind_facts_preserving_constants(
         sub_path = f"{path}.{k}" if path else k
         res_v = res_dict.get(k)
 
-        if isinstance(raw_v, str) and raw_v.strip().startswith("$facts."):
+        if isinstance(raw_v, str) and (raw_v.strip() == "$facts" or raw_v.strip().startswith("$facts.")):
+            slot_name = raw_v.strip()[len("$facts.") :] if raw_v.strip().startswith("$facts.") else ""
             if k in bnd_dict and k not in _RESERVED_CONSTANT_KEYS:
                 out[k] = copy.deepcopy(bnd_dict[k])
+            elif slot_name and slot_name in bnd_dict and k not in _RESERVED_CONSTANT_KEYS:
+                out[k] = copy.deepcopy(bnd_dict[slot_name])
+            elif k == "metadata" and bnd_dict:
+                # Fact-Binder occasionally emits flat fact keys instead of wrapping under `metadata`
+                flat_facts = {
+                    bk: copy.deepcopy(bv)
+                    for bk, bv in bnd_dict.items()
+                    if bk not in _RESERVED_CONSTANT_KEYS
+                }
+                if flat_facts:
+                    out[k] = flat_facts
             elif k in bnd_dict and k in _RESERVED_CONSTANT_KEYS:
                 blocked.append(f"{sub_path}: blocked binding into reserved constant key {k!r}")
             # If absent in bound_inputs, omit so capability sees None/missing rather than "$facts..."
@@ -132,6 +145,35 @@ def _bind_facts_preserving_constants(
                 blocked,
                 sub_path,
             )
+            continue
+
+        if isinstance(raw_v, list):
+            if k in _RESERVED_CONSTANT_KEYS:
+                out[k] = copy.deepcopy(res_v)
+                continue
+            resolved_list: list[Any] = []
+            res_list = res_v if isinstance(res_v, list) else raw_v
+            for idx, item in enumerate(raw_v):
+                res_item = res_list[idx] if idx < len(res_list) else item
+                if isinstance(item, str) and item.strip().startswith("$metadata."):
+                    mfield = item.strip()[len("$metadata.") :]
+                    resolved_list.append(
+                        _get_nested_metadata(task_ctx.get("metadata") or {}, task_ctx.get("review_date", ""), mfield)
+                    )
+                elif isinstance(item, dict):
+                    resolved_list.append(
+                        _bind_facts_preserving_constants(
+                            item,
+                            res_item if isinstance(res_item, dict) else {},
+                            {},
+                            task_ctx,
+                            blocked,
+                            f"{sub_path}[{idx}]",
+                        )
+                    )
+                else:
+                    resolved_list.append(copy.deepcopy(res_item))
+            out[k] = resolved_list
             continue
 
         # Compiled literal constant in SOP -> strictly frozen
@@ -229,6 +271,9 @@ def evaluate_clarification_gates(
     fact_graph: dict[str, Any] | None,
     capability_resolver: Callable[[str, str], Callable[..., Any]],
     review_date: str = "",
+    *,
+    include_gap_types: set[str] | None = None,
+    exclude_gap_types: set[str] | None = None,
 ) -> dict[str, Any] | None:
     """Scan sop.clarifications and return an immediate ambiguous RuleVerdict if any gate triggers."""
     clarifications = sop.get("clarifications", [])
@@ -241,6 +286,11 @@ def evaluate_clarification_gates(
 
     for clr in clarifications:
         if not isinstance(clr, dict):
+            continue
+        gap_type = str(clr.get("gap_type") or "")
+        if include_gap_types is not None and gap_type not in include_gap_types:
+            continue
+        if exclude_gap_types is not None and gap_type in exclude_gap_types:
             continue
         cid = str(clr.get("clarification_id") or "")
         trigger = clr.get("trigger_condition")
@@ -683,7 +733,13 @@ def execute_check_phase(
         step_evidence = list(step_binding.get("evidence_refs", []))
         is_pair_map = cap_id == "cap.cross_source_match" and str(merged_inputs.get("mode", "")) == "pair_map_exact"
         is_app_eval = cap_id == "cap.applicability_eval" and isinstance(merged_inputs.get("expr"), dict)
-        if bool(step_binding.get("is_unreadable", False)) and not is_app_eval:
+        expr_handles_unreadable = False
+        if is_app_eval:
+            expr_txt = json.dumps(merged_inputs.get("expr"), ensure_ascii=False).lower()
+            expr_handles_unreadable = any(
+                tok in expr_txt for tok in ("unreadable", "occluded", "blur", "obscured", "supplemental")
+            )
+        if bool(step_binding.get("is_unreadable", False)) and not expr_handles_unreadable:
             if is_pair_map:
                 p_dict = dict(merged_inputs.get("params") or {})
                 p_dict["has_unreadable"] = True
@@ -774,6 +830,45 @@ def execute_check_phase(
     return outcomes
 
 
+def _exception_carrier_lacks_required_field(fact_graph: dict[str, Any] | None) -> bool:
+    """Return True if bound facts explicitly show the exception carrier (e.g. attached tag) also lacks the required field (C04)."""
+    if not isinstance(fact_graph, dict):
+        return False
+    flat: dict[str, Any] = {}
+    clr_facts = fact_graph.get("clarification_facts")
+    if isinstance(clr_facts, dict):
+        flat.update(clr_facts)
+    for sb in (fact_graph.get("bound_steps") or fact_graph.get("step_bindings") or {}).values():
+        if not isinstance(sb, dict):
+            continue
+        inp = sb.get("inputs")
+        if isinstance(inp, dict):
+            for k, v in inp.items():
+                if isinstance(v, dict):
+                    flat.update(v)
+                else:
+                    flat[k] = v
+
+    tag_present_keys = (
+        "on_attached_tag",
+        "tag_has_model",
+        "attached_tag_has_model",
+        "model_on_tag",
+        "model_on_attached_tag",
+        "label_on_attached_tag",
+        "exception_carrier_has_field",
+        "tag_field_present",
+    )
+    saw_tag_key = False
+    for k in tag_present_keys:
+        if k in flat and flat[k] is not None:
+            saw_tag_key = True
+            if bool(flat[k]):
+                return False
+    # If tag presence was explicitly evaluated and ALL tag-presence flags are False -> both carriers lack the field
+    return saw_tag_key
+
+
 def execute_rule_sop(
     task_ctx: dict[str, Any],
     fact_graph: dict[str, Any] | None,
@@ -783,13 +878,14 @@ def execute_rule_sop(
     sop = task_ctx["compiled_rule"]["sop"]
     checks = sop.get("checks", [])
 
-    # Stage 1: Dynamic clarification gates (semantic gap rules)
+    # Stage 1: Immediate clarification gates (excluding undefined_threshold, which must not swallow non-gap pass/reject branches per C04)
     clr_verdict = evaluate_clarification_gates(
         sop=sop,
         metadata=task_ctx["metadata"],
         fact_graph=fact_graph,
         capability_resolver=capability_resolver,
         review_date=task_ctx.get("review_date", ""),
+        exclude_gap_types={"undefined_threshold"},
     )
     if clr_verdict is not None:
         return clr_verdict
@@ -830,9 +926,21 @@ def execute_rule_sop(
     all_outcomes = conflict_outcomes + comp_outcomes
     used_caps = sorted({o["capability_ref"] for o in all_outcomes if o.get("capability_ref")})
 
-    # Stage 4: Unified precedence closeout (reject > ambiguous > pass)
+    # Stage 4: Unified precedence closeout (reject > ambiguous > pass),
+    # with C04 undefined_threshold clarification triggered ONLY when outcome genuinely depends on the undefined threshold.
     rejects = [o for o in comp_outcomes if o["status"] == "reject"]
     if rejects:
+        if not _exception_carrier_lacks_required_field(fact_graph):
+            deferred_clr = evaluate_clarification_gates(
+                sop=sop,
+                metadata=task_ctx["metadata"],
+                fact_graph=fact_graph,
+                capability_resolver=capability_resolver,
+                review_date=task_ctx.get("review_date", ""),
+                include_gap_types={"undefined_threshold"},
+            )
+            if deferred_clr is not None:
+                return deferred_clr
         first = rejects[0]
         quotes = [o["source_quote"] for o in rejects if o.get("source_quote")]
         refs = [ref for o in rejects for ref in o.get("evidence", [])]
@@ -850,6 +958,16 @@ def execute_rule_sop(
 
     ambiguous_list = [o for o in comp_outcomes if o["status"] == "ambiguous"]
     if ambiguous_list:
+        deferred_clr = evaluate_clarification_gates(
+            sop=sop,
+            metadata=task_ctx["metadata"],
+            fact_graph=fact_graph,
+            capability_resolver=capability_resolver,
+            review_date=task_ctx.get("review_date", ""),
+            include_gap_types={"undefined_threshold"},
+        )
+        if deferred_clr is not None:
+            return deferred_clr
         first = ambiguous_list[0]
         quotes = [o["source_quote"] for o in ambiguous_list if o.get("source_quote")]
         refs = [ref for o in ambiguous_list for ref in o.get("evidence", [])]

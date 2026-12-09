@@ -1,7 +1,44 @@
 {
   "rule_id": "R055",
   "rule_version": "3.0",
-  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
-  "artifact_sha256": "a42b8350de468de391bcf73ab09661ecec4dfc1cac25e711eaf95d196a4783e4",
-  "build_seconds": 0.0
+  "reused": true,
+  "reused_from": "fresh_build_v14",
+  "artifact_sha256": "8fb6b1a6349531cc17f0b79f9b11db5edd3b17a36c47ea83820037e9704231fa",
+  "reuse_seconds": 0.016,
+  "build_seconds": 0.016,
+  "original_compile_trace": {
+    "rule_id": "R055",
+    "rule_version": "3.0",
+    "source_sha256": "64b4dc07d1d953a5d2d9daca1c3c11093406e1dd09648e9e072442594a9f4eca",
+    "passed": true,
+    "build_seconds": 18.234,
+    "call_count": 1,
+    "errors": [],
+    "attempts": [
+      {
+        "attempt": 1,
+        "call_count": 1,
+        "model": "deepseek-flash",
+        "escalated_fallback": false,
+        "latency_ms": 18234.0,
+        "usage": {
+          "prompt_tokens": 8984,
+          "completion_tokens": 3825,
+          "total_tokens": 12809,
+          "prompt_tokens_details": {
+            "cached_tokens": 8832
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 3323
+          },
+          "prompt_cache_hit_tokens": 8832,
+          "prompt_cache_miss_tokens": 152
+        },
+        "raw_response": "{\"source_quotes\":[\"仅当 category 为“桌面灯”且 power_mode 为“可充电”时，包装须包含“充电前阅读说明”。其他明确类别或供电方式不适用（label=pass，applicability=not_applicable）。\",\"包装须包含“充电前阅读说明”\",\"其他明确类别或供电方式不适用（label=pass，applicability=not_applicable）。\"],\"sop\":{\"applicability\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"category\",\"value\":\"桌面灯\"},{\"op\":\"eq\",\"field\":\"power_mode\",\"value\":\"可充电\"}]},\"facts_to_check\":[{\"fact_id\":\"package_texts\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"package_texts\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"required_phrases\":[\"充电前阅读说明\"],\"allow_line_break\":false,\"case_sensitive\":true},\"checks\":[{\"step_id\":\"check_package_required_phrase\",\"phase\":\"compliance\",\"cap_id\":\"cap.fixed_phrase\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"texts\":\"$facts.package_texts\",\"required\":\"$params.required_phrases\",\"forbidden_pairs\":null,\"ordered_steps\":null,\"allow_line_break\":\"$params.allow_line_break\",\"case_sensitive\":\"$params.case_sensitive\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装须包含“充电前阅读说明”\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+        "validation_errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "original_compile_seconds": 18.234
 }

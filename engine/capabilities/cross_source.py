@@ -145,8 +145,50 @@ def check_cross_source_consistency(
 
     if mode == "pair_map_exact":
         has_unreadable = bool(cfg.get("has_unreadable", False))
-        actual_map = sources.get("actual_pairs")
-        declared_map = sources.get("declared_pairs")
+
+        def _coerce_pair_map(raw: Any) -> dict[str, Any] | None:
+            if isinstance(raw, dict):
+                return raw
+            if isinstance(raw, list):
+                out_map: dict[str, Any] = {}
+                for item in raw:
+                    if not isinstance(item, dict):
+                        continue
+                    cid = (
+                        item.get("component_id")
+                        or item.get("id")
+                        or item.get("key")
+                        or item.get("component")
+                    )
+                    val = (
+                        item.get("model")
+                        or item.get("declared_model")
+                        or item.get("value")
+                        or item.get("code")
+                    )
+                    if cid is not None and str(cid).strip():
+                        out_map[str(cid).strip()] = val
+                return out_map if out_map else None
+            return None
+
+        raw_actual = (
+            sources.get("actual_pairs")
+            if sources.get("actual_pairs") is not None
+            else sources.get("certificate_pairs")
+            if sources.get("certificate_pairs") is not None
+            else sources.get("observed_pairs")
+            if sources.get("observed_pairs") is not None
+            else sources.get("actual")
+        )
+        raw_declared = (
+            sources.get("declared_pairs")
+            if sources.get("declared_pairs") is not None
+            else sources.get("declared_components")
+            if sources.get("declared_components") is not None
+            else sources.get("declared")
+        )
+        actual_map = _coerce_pair_map(raw_actual)
+        declared_map = _coerce_pair_map(raw_declared)
         if not isinstance(declared_map, dict) or not declared_map:
             return make_outcome("ambiguous", "declared_pairs_missing", "申报组件配对清单缺失", cap_ref, evidence)
         if not isinstance(actual_map, dict):

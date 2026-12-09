@@ -1,7 +1,44 @@
 {
   "rule_id": "R029",
   "rule_version": "3.0",
-  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
-  "artifact_sha256": "0b1f46343e3b150cf9373dedddab5187ff79af8b06372ee316139c22099d9139",
-  "build_seconds": 0.0
+  "reused": true,
+  "reused_from": "fresh_build_v14",
+  "artifact_sha256": "57eceb3092b24812fbbdf64783a284ecbe475e70727115da26d6fc682bebba8a",
+  "reuse_seconds": 0.031,
+  "build_seconds": 0.031,
+  "original_compile_trace": {
+    "rule_id": "R029",
+    "rule_version": "3.0",
+    "source_sha256": "d0d28dfb9d13a4a68d0a0ee801132b4a728b3d2724b17077632a9f8f8122a922",
+    "passed": true,
+    "build_seconds": 35.969,
+    "call_count": 1,
+    "errors": [],
+    "attempts": [
+      {
+        "attempt": 1,
+        "call_count": 1,
+        "model": "deepseek-flash",
+        "escalated_fallback": false,
+        "latency_ms": 35969.0,
+        "usage": {
+          "prompt_tokens": 8956,
+          "completion_tokens": 7481,
+          "total_tokens": 16437,
+          "prompt_tokens_details": {
+            "cached_tokens": 8704
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 6770
+          },
+          "prompt_cache_hit_tokens": 8704,
+          "prompt_cache_miss_tokens": 252
+        },
+        "raw_response": "{\"source_quotes\":[\"包装正面须恰好出现三个未作废的实心星形标志。\",\"两枚或四枚均不符合；主面未完整展示时不能认定数量满足。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"package_front_star_icons\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"front_face_complete\",\"non_void_solid_star_icons\",\"non_void_solid_star_count\"],\"visual_checks\":[{\"check_id\":\"front_face_complete\",\"description\":\"判断包装正面是否完整展示，边界未被裁切或关键区域未被遮挡。\"},{\"check_id\":\"non_void_solid_star_count\",\"target\":\"non_void_solid_star_icons\",\"include\":\"实心星形且未作废\",\"exclude\":[\"空心星形\",\"带作废标记的星形\",\"非星形图案\"],\"count_field\":\"non_void_solid_star_count\",\"only_when\":\"front_face_complete == true\"}]}],\"evidence_requirements\":[\"保留包装正面完整视图及每个星形标志的 material_id、page_index、bbox、实心或空心属性、作废状态和计数；主面不完整时记录定位限制和不确定原因。\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"expected_count\":3},\"checks\":[{\"step_id\":\"R029_front_face_complete\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"front_face_complete\",\"value\":true},\"metadata\":\"$facts.package_front_visual\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"主面未完整展示时不能认定数量满足。\"},{\"step_id\":\"R029_exact_three_non_void_solid_star_icons\",\"phase\":\"compliance\",\"cap_id\":\"cap.spatial_visual\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"icon_count_exact\",\"visual_facts\":\"$facts.package_front_visual\",\"params\":{\"expected_count\":\"$params.expected_count\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装正面须恰好出现三个未作废的实心星形标志。两枚或四枚均不符合；\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且主面完整展示，未作废的实心星形标志数量恰好为3\",\"规则明确不适用（not_applicable）\"],\"reject\":[\"无优先冲突或缺口，主面完整展示，未作废的实心星形标志数量明确为2或4（或任何确定非3的数量）\"],\"ambiguous\":[\"主面未完整展示\",\"适用条件未知\",\"星形标志数量、实心属性或作废状态不可读，无法确定是否恰好为3\"]},\"clarifications\":[]}}",
+        "validation_errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "original_compile_seconds": 35.969
 }

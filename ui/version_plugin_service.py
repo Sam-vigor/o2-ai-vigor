@@ -19,11 +19,70 @@ from pathlib import Path
 from typing import Any
 
 from builder.version_manager import VersionRegistry
+from engine.official import contracts
 from engine.official.artifact_hash import path_digest
+from runtime.loader import load_and_verify_build_dir
 from ui.schemas import ActionableErrorCard, EvalRunResponse, NextAction, VersionComparePayload
 from ui.state_store import StateStore
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _verify_build_dir_loadable(bdir: Path) -> dict[str, Any]:
+    """Strictly verify BUILD_DIR manifest, rule hashes, and capability hashes via runtime loader (C01/C02)."""
+    try:
+        return load_and_verify_build_dir(bdir)
+    except Exception as exc:
+        raise ValueError(f"产物目录校验失败，不可执行 ({bdir.name}): {exc}") from exc
+
+
+def _verify_predictions_belong_to_version(
+    outputs_path: Path,
+    ver: dict[str, Any] | None,
+    role_label: str,
+) -> None:
+    """Verify prediction rows actually belong to the selected version's compiled rules & artifact_version (C03)."""
+    if ver is None:
+        raise ValueError(f"拒绝比较：{role_label}版本未注册，无法验证预测文件归属")
+    bdir = Path(ver["artifact_dir"]).resolve()
+    loaded = _verify_build_dir_loadable(bdir)
+    compiled_rules = loaded.get("rules_by_key") or {}
+    rule_versions: dict[str, str] = {}
+    for rk, art in compiled_rules.items():
+        if isinstance(art, dict):
+            key_str = f"{rk[0]}@{rk[1]}" if isinstance(rk, tuple) and len(rk) == 2 else str(rk)
+            rule_versions[key_str] = str(art.get("artifact_version") or "")
+
+    rows = contracts.read_rows(outputs_path, missing_ok=False)
+    if not rows:
+        raise ValueError(f"拒绝比较：{role_label}预测文件为空 ({outputs_path})")
+
+    missing_rules: set[str] = set()
+    version_mismatches: list[str] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        rid = str(row.get("rule_id") or "")
+        rver = str(row.get("rule_version") or "")
+        rk = f"{rid}@{rver}"
+        if rk not in rule_versions:
+            missing_rules.add(rk)
+            continue
+        row_av = str(row.get("artifact_version") or "").strip()
+        exp_av = rule_versions[rk].strip()
+        if row_av and row_av != "unloaded" and exp_av and row_av != exp_av:
+            if len(version_mismatches) < 3:
+                version_mismatches.append(f"{rk}(预测={row_av}, 版本={exp_av})")
+
+    if missing_rules:
+        sample = ", ".join(sorted(missing_rules)[:5])
+        raise ValueError(
+            f"拒绝比较：{role_label}版本 {ver['version_id']} 不包含预测中的规则 ({sample} 等共 {len(missing_rules)} 项)"
+        )
+    if version_mismatches:
+        raise ValueError(
+            f"拒绝比较：{role_label}预测文件 artifact_version 与所选版本 {ver['version_id']} 不匹配: {'; '.join(version_mismatches)}"
+        )
 
 
 def sync_registry_and_store(registry_path: Path, store: StateStore) -> None:
@@ -38,6 +97,11 @@ def sync_registry_and_store(registry_path: Path, store: StateStore) -> None:
     for vid, entry in sorted((data.get("releases") or {}).items()):
         bdir = str(entry.get("build_dir") or "")
         if not bdir or not Path(bdir).is_dir():
+            continue
+        try:
+            _verify_build_dir_loadable(Path(bdir))
+        except ValueError:
+            # C02: Never register or activate an unloadable/corrupted artifact dir
             continue
         sha = str(entry.get("root_sha256") or "")
         source_type = "iterate" if "iter" in str(entry.get("note") or "").lower() else "build"
@@ -67,6 +131,7 @@ def register_build_dir_as_version(
     bdir = Path(build_dir).resolve()
     if not bdir.is_dir():
         raise FileNotFoundError(f"构建产物目录不存在: {bdir}")
+    _verify_build_dir_loadable(bdir)
     root_sha = path_digest(bdir)
     vid = f"rel-{root_sha[:12]}"
     if registry_path is not None:
@@ -99,6 +164,7 @@ def activate_candidate_version(
     bdir = Path(ver["artifact_dir"]).resolve()
     if not bdir.is_dir():
         raise FileNotFoundError(f"候选版本目录不存在: {bdir}")
+    _verify_build_dir_loadable(bdir)
     actual_sha = path_digest(bdir)
     if actual_sha != ver["artifact_sha256"]:
         raise ValueError(
@@ -137,6 +203,7 @@ def rollback_to_version(
     bdir = Path(ver["artifact_dir"]).resolve()
     if not bdir.is_dir():
         raise FileNotFoundError(f"基线版本目录不存在: {bdir}")
+    _verify_build_dir_loadable(bdir)
     actual_sha = path_digest(bdir)
     if actual_sha != ver["artifact_sha256"]:
         raise ValueError(
@@ -172,6 +239,15 @@ def run_version_compare(
     cand_ver = store.get_version(candidate_version_id)
     base_sha = base_ver["artifact_sha256"] if base_ver else ""
     cand_sha = cand_ver["artifact_sha256"] if cand_ver else ""
+
+    base_out_p = Path(base_outputs).resolve()
+    cand_out_p = Path(candidate_outputs).resolve()
+    if base_version_id != candidate_version_id and base_sha != cand_sha and base_out_p == cand_out_p:
+        raise ValueError(
+            f"拒绝自比：基线版本 ({base_version_id}) 与候选版本 ({candidate_version_id}) 不同，不能使用同一份预测文件 ({base_out_p.name})"
+        )
+    _verify_predictions_belong_to_version(base_out_p, base_ver, "基线")
+    _verify_predictions_belong_to_version(cand_out_p, cand_ver, "候选")
 
     reports_dir = Path(reports_dir).resolve()
     reports_dir.mkdir(parents=True, exist_ok=True)

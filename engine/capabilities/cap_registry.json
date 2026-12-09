@@ -32,7 +32,7 @@
   {
     "cap_id": "cap.cross_source_match",
     "category": "cross_source",
-    "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+    "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
     "description": "跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）",
     "input_schema": {
       "sources": "dict"

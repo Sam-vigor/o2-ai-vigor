@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "be36dcb29ae4969096000f6ea2664d954cfca4584be932c2cb371c55822fcf2a",
-    "version": "v1.0.0-e15ec3efbbbc"
+    "version": "v1.0.0-07005dca4c09"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -93,13 +93,13 @@
       {
         "capability": "cap.carrier_threshold@1.0.0",
         "code_sha256": "364339b7a53eb787560e1d639361b583f2c0de1ae8805c856bd70f65ddb44bc1",
-        "rationale": "复用版本化确定性能力 cap.carrier_threshold@1.0.0（类别: carrier，按申报包装尺寸与显式阈值参数裁决标签载体（外包装 vs 附签及连接关系）），规则特有参数 {\"on_attached_tag\": \"$facts.material_number_on_attached_tag\", \"on_outer_package\": \"$facts.material_number_on_outer_package\", \"size_mm\": \"$metadata.package_longest_edge_mm\", \"tag_connected\": \"$facts.attached_tag_connected\", \"threshold_mm\": 80} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.carrier_threshold@1.0.0（类别: carrier，按申报包装尺寸与显式阈值参数裁决标签载体（外包装 vs 附签及连接关系）），规则特有参数 {\"on_attached_tag\": \"$facts.material_number_carrier.on_attached_tag\", \"on_outer_package\": \"$facts.material_number_carrier.on_outer_package\", \"size_mm\": \"$metadata.package_longest_edge_mm\", \"tag_connected\": \"$facts.material_number_carrier.tag_connected\", \"threshold_mm\": 80} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
-          "on_attached_tag": "$facts.material_number_on_attached_tag",
-          "on_outer_package": "$facts.material_number_on_outer_package",
+          "on_attached_tag": "$facts.material_number_carrier.on_attached_tag",
+          "on_outer_package": "$facts.material_number_carrier.on_outer_package",
           "size_mm": "$metadata.package_longest_edge_mm",
-          "tag_connected": "$facts.attached_tag_connected",
+          "tag_connected": "$facts.material_number_carrier.tag_connected",
           "threshold_mm": 80
         }
       },
@@ -133,10 +133,10 @@
     "checks": [
       {
         "args": {
-          "on_attached_tag": "$facts.material_number_on_attached_tag",
-          "on_outer_package": "$facts.material_number_on_outer_package",
+          "on_attached_tag": "$facts.material_number_carrier.on_attached_tag",
+          "on_outer_package": "$facts.material_number_carrier.on_outer_package",
           "size_mm": "$metadata.package_longest_edge_mm",
-          "tag_connected": "$facts.attached_tag_connected",
+          "tag_connected": "$facts.material_number_carrier.tag_connected",
           "threshold_mm": "$params.threshold_mm"
         },
         "cap_id": "cap.carrier_threshold",
@@ -145,7 +145,7 @@
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "package_longest_edge_mm 小于 80 时，材料编号可位于固定附签；大于或等于 80 时须在外包装。尺寸缺失判为 ambiguous，不从照片估计。",
-        "step_id": "check_material_number_carrier"
+        "step_id": "s01_carrier_threshold"
       }
     ],
     "clarifications": [],
@@ -157,15 +157,16 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox；记录材料编号所在载体、附签是否固定连接、包装最长边申报值及不确定原因。"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
     ],
     "facts_to_check": [
       {
-        "fact_id": "material_number_carrier",
+        "fact_id": "f01",
         "fields": [
-          "material_number_on_outer_package",
-          "material_number_on_attached_tag",
-          "attached_tag_connected"
+          "material_number",
+          "on_attached_tag",
+          "on_outer_package",
+          "tag_connected"
         ],
         "group_by_label_box": true,
         "target_roles": [
@@ -177,8 +178,7 @@
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读",
-        "package_longest_edge_mm 缺失，或材料编号载位/附签连接关系不可确认"
+        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
       ],
       "pass": [
         "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"

@@ -16,6 +16,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from builder.sop_canonicalizer import canonicalize_compiled_payload
 from builder.sop_validator import validate_sop_artifact
 from engine.model_config import load_dotenv, resolve_role_model
 
@@ -363,47 +364,7 @@ def compile_sop_with_agent(
             }
         )
         if passed:
-            return _canonicalize_compiled_payload(parsed), traces, []
+            return canonicalize_compiled_payload(parsed), traces, []
         last_errors = val_errors
 
     return None, traces, last_errors
-
-
-def _canonicalize_compiled_payload(payload: dict[str, Any]) -> dict[str, Any]:
-    """Deterministically normalize compiled SOP structure for cross-build uniformity."""
-    out = dict(payload)
-    if isinstance(out.get("source_quotes"), list):
-        seen_q: set[str] = set()
-        dedup_q: list[str] = []
-        for q in out["source_quotes"]:
-            if isinstance(q, str) and q not in seen_q:
-                seen_q.add(q)
-                dedup_q.append(q)
-        out["source_quotes"] = dedup_q
-
-    sop = out.get("sop")
-    if isinstance(sop, dict):
-        sop_c = dict(sop)
-        if isinstance(sop_c.get("params"), dict):
-            sop_c["params"] = {k: sop_c["params"][k] for k in sorted(sop_c["params"])}
-        if isinstance(sop_c.get("normalization"), list):
-            seen_n: set[str] = set()
-            dedup_n: list[str] = []
-            for x in sop_c["normalization"]:
-                if isinstance(x, str) and x not in seen_n:
-                    seen_n.add(x)
-                    dedup_n.append(x)
-            sop_c["normalization"] = dedup_n
-        if isinstance(sop_c.get("checks"), list):
-            norm_checks: list[Any] = []
-            for chk in sop_c["checks"]:
-                if isinstance(chk, dict):
-                    c = dict(chk)
-                    if c.get("condition") == {"op": "always_true"}:
-                        c.pop("condition", None)
-                    norm_checks.append(c)
-                else:
-                    norm_checks.append(chk)
-            sop_c["checks"] = norm_checks
-        out["sop"] = sop_c
-    return out

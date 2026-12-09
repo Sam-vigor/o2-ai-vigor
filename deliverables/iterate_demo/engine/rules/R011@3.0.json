@@ -8,7 +8,7 @@
       },
       {
         "cap_id": "cap.cross_source_match",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
         "version": "1.0.0"
       },
       {
@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "bfef1cad6e70832f095e34105008a967e71d429b9cee075e6b5514ea793938a1",
-    "version": "v1.0.0-b75d5fd1467a"
+    "version": "v1.0.0-d693c88d9f9a"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -91,14 +91,15 @@
       },
       {
         "capability": "cap.cross_source_match@1.0.0",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
-        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {}, \"sources\": {\"expected_no_violation\": \"$params.expected_no_violation\", \"violates_r011\": \"$facts.r011_assessment.violates_r011\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
+        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"sources\": {\"certificate\": \"$facts.r011_certificate_model_mapping\", \"declared_model\": \"$metadata.declared_model\", \"old_model\": \"$metadata.old_model\", \"package\": \"$facts.r011_package_model_usage\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
-          "params": {},
           "sources": {
-            "expected_no_violation": "$params.expected_no_violation",
-            "violates_r011": "$facts.r011_assessment.violates_r011"
+            "certificate": "$facts.r011_certificate_model_mapping",
+            "declared_model": "$metadata.declared_model",
+            "old_model": "$metadata.old_model",
+            "package": "$facts.r011_package_model_usage"
           }
         }
       },
@@ -132,23 +133,25 @@
     "checks": [
       {
         "args": {
-          "mode": "all_equal",
-          "params": {},
+          "mode": "pair_map_exact",
           "sources": {
-            "expected_no_violation": "$params.expected_no_violation",
-            "violates_r011": "$facts.r011_assessment.violates_r011"
+            "certificate": "$facts.r011_certificate_model_mapping",
+            "declared_model": "$metadata.declared_model",
+            "old_model": "$metadata.old_model",
+            "package": "$facts.r011_package_model_usage"
           }
         },
         "cap_id": "cap.cross_source_match",
         "cap_version": "1.0.0",
         "condition": {
-          "op": "always_true"
+          "field": "old_model",
+          "op": "exists"
         },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "只同时列出两个型号而无替代关系不满足要求。",
-        "step_id": "check_r011_violation_status"
+        "source_quote": "若包装使用 old_model，证明文件须明确写出 old_model 到 declared_model 的一对一替代关系。",
+        "step_id": "s01_cross_source_match"
       }
     ],
     "clarifications": [],
@@ -160,34 +163,18 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "包装使用 old_model 的结论须基于包装照片可见内容，不得从商品名称或申报信息猜测",
-      "证明文件是否写出 old_model 到 declared_model 的一对一替代关系，须保留对应页面、文本事实及定位信息",
-      "仅同时列出两个型号而无替代关系时，记录为不满足要求的事实"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
     ],
     "facts_to_check": [
       {
-        "fact_id": "r011_package_old_model_usage",
+        "fact_id": "f01",
         "fields": [
-          "uses_old_model",
-          "observed_model_text"
-        ],
-        "group_by_label_box": false,
-        "target_roles": [
-          "package_photos"
-        ],
-        "visual_checks": []
-      },
-      {
-        "fact_id": "r011_certificate_replacement",
-        "fields": [
-          "mentions_old_model",
-          "mentions_declared_model",
-          "explicit_replacement_relation",
-          "one_to_one_relation",
-          "only_lists_both_models_without_replacement",
-          "stated_old_model",
-          "stated_declared_model"
+          "declared_model",
+          "mapping_pairs",
+          "old_model",
+          "only_both_models_listed",
+          "replacement_relation_text",
+          "visible_model_texts"
         ],
         "group_by_label_box": false,
         "target_roles": [
@@ -196,13 +183,27 @@
         "visual_checks": []
       },
       {
-        "fact_id": "r011_assessment",
+        "fact_id": "f02",
         "fields": [
-          "violates_r011"
+          "declared_model",
+          "old_model"
         ],
         "group_by_label_box": false,
         "target_roles": [
           "declared_metadata"
+        ],
+        "visual_checks": []
+      },
+      {
+        "fact_id": "f03",
+        "fields": [
+          "uses_old_model",
+          "visible_model_texts"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "package_photos",
+          "product_photos"
         ],
         "visual_checks": []
       }
@@ -219,12 +220,9 @@
       ]
     },
     "normalization": [
-      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
-      "型号比较使用 cap.model_norm 规则：忽略拉丁字母大小写、半角空格和半角连字符，不把 O/0、I/1 视为等价"
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
-    "params": {
-      "expected_no_violation": false
-    }
+    "params": {}
   },
   "source_quotes": [
     "若包装使用 old_model，证明文件须明确写出 old_model 到 declared_model 的一对一替代关系。",

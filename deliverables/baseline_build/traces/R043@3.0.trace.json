@@ -1,7 +1,44 @@
 {
   "rule_id": "R043",
   "rule_version": "3.0",
-  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
-  "artifact_sha256": "88011d2d92868f3821a1e0747f1708add5b9aa2118a026f01f659c24b550a340",
-  "build_seconds": 0.016
+  "reused": true,
+  "reused_from": "fresh_build_v14",
+  "artifact_sha256": "f12fb0e1f4bdb57c3f2380fa877e1bcb4fe3e6cdaefcf894a20cb0a8c23699d4",
+  "reuse_seconds": 0.016,
+  "build_seconds": 0.016,
+  "original_compile_trace": {
+    "rule_id": "R043",
+    "rule_version": "3.0",
+    "source_sha256": "f07247c9bd8baecd2c070eba694e54a56592f8752fca44294efb628dfc4041e7",
+    "passed": true,
+    "build_seconds": 38.297,
+    "call_count": 1,
+    "errors": [],
+    "attempts": [
+      {
+        "attempt": 1,
+        "call_count": 1,
+        "model": "deepseek-flash",
+        "escalated_fallback": false,
+        "latency_ms": 38297.0,
+        "usage": {
+          "prompt_tokens": 8950,
+          "completion_tokens": 8252,
+          "total_tokens": 17202,
+          "prompt_tokens_details": {
+            "cached_tokens": 8704
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 7632
+          },
+          "prompt_cache_hit_tokens": 8704,
+          "prompt_cache_miss_tokens": 246
+        },
+        "raw_response": "{\"source_quotes\":[\"证明文件首页须有非空“材料编号”字段。\",\"不能用文件名、二维码或页脚流水号替代首页字段。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"certificate_first_page_material_number\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"page_index\",\"is_first_page\",\"material_number_field_present\",\"material_number_field_value\",\"material_number_field_bbox\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留证明文件首页的 material_id、page_index、材料编号字段事实及可选 bbox。\",\"不得以文件名、二维码或页脚流水号替代证明文件首页的“材料编号”字段证据。\",\"仅当证明文件首页完整清晰可见时，才可认定材料编号字段缺失或为空；不可读按证据不足处理。\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"cap.pattern_format@1.0.0 内部对字段值先执行 Unicode NFKC + 首尾去空白\"],\"params\":{\"non_empty_pattern\":\"^[\\\\s\\\\S]+$\",\"require_exact_case\":false},\"checks\":[{\"step_id\":\"check_first_page_material_number_field_presence\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"material_number_field_present\",\"value\":true},\"metadata\":\"$facts.certificate_first_page_material_number\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"证明文件首页须有非空“材料编号”字段。\"},{\"step_id\":\"check_first_page_material_number_field_non_empty\",\"phase\":\"compliance\",\"cap_id\":\"cap.pattern_format\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"raw\":\"$facts.certificate_first_page_material_number.material_number_field_value\",\"pattern\":\"$params.non_empty_pattern\",\"require_exact_case\":\"$params.require_exact_case\",\"date_prefix_fmt\":null},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"证明文件首页须有非空“材料编号”字段。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+        "validation_errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "original_compile_seconds": 38.297
 }

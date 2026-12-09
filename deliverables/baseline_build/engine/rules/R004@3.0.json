@@ -18,7 +18,7 @@
       }
     ],
     "source_hash": "1c80e52de59c29a3954d08ef4b81c762f312aade3fd554cbbd49bb6e11b181d0",
-    "version": "v1.0.0-85872d34c9b8"
+    "version": "v1.0.0-d866a3c277d2"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -79,15 +79,15 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"joint_evidence_found\", \"op\": \"eq\", \"value\": true}, \"metadata\": \"$facts.r004_attachment_evidence\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"has_simultaneous_tag_connector_and_connected_item\", \"op\": \"eq\", \"value\": true}, \"metadata\": \"$facts.attachment_connection_evidence\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "expr": {
-            "field": "joint_evidence_found",
+            "field": "has_simultaneous_tag_connector_and_connected_item",
             "op": "eq",
             "value": true
           },
-          "metadata": "$facts.r004_attachment_evidence"
+          "metadata": "$facts.attachment_connection_evidence"
         }
       },
       {
@@ -123,22 +123,19 @@
       {
         "args": {
           "expr": {
-            "field": "joint_evidence_found",
+            "field": "has_simultaneous_tag_connector_and_connected_item",
             "op": "eq",
             "value": true
           },
-          "metadata": "$facts.r004_attachment_evidence"
+          "metadata": "$facts.attachment_connection_evidence"
         },
         "cap_id": "cap.applicability_eval",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "至少一张图须同时显示附签、连接件和相连的商品或包装",
-        "step_id": "r004_check_joint_tag_attachment"
+        "source_quote": "使用附签承载审核字段时，至少一张图须同时显示附签、连接件和相连的商品或包装。",
+        "step_id": "s01_applicability_eval"
       }
     ],
     "clarifications": [],
@@ -150,38 +147,37 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "对每张候选图记录附签、连接件、相连商品或包装是否同时可见，并记录不可读原因"
+      "保留所有用于判断附签连接关系的 material_id、page_index、fact；如可定位，保留附签、连接件和相连商品或包装的 bbox"
     ],
     "facts_to_check": [
       {
-        "fact_id": "r004_attachment_evidence",
+        "fact_id": "f01",
         "fields": [
-          "attached_tag_present",
-          "connector_present",
-          "connected_product_or_package_present",
-          "joint_evidence_found",
-          "detached_tag_only",
-          "evidence_unreadable"
+          "connected_item_visible",
+          "connector_visible",
+          "has_simultaneous_tag_connector_and_connected_item",
+          "tag_visible"
         ],
         "group_by_label_box": false,
         "target_roles": [
-          "product_photos",
           "package_photos",
-          "certificate_pages"
+          "product_photos"
         ],
-        "visual_checks": []
+        "visual_checks": [
+          "至少一张图同时显示附签、连接件和相连的商品或包装"
+        ]
       }
     ],
     "label_conditions": {
       "ambiguous": [
-        "scenario.uses_tag 未知，或连接关系/关键证据不可读导致无法判断是否满足"
+        "适用条件未知，或附签连接关系关键证据不可读/无法确认"
       ],
       "pass": [
-        "scenario.uses_tag 明确为 false（规则不适用），或适用且至少一张图同时显示附签、连接件和相连的商品或包装"
+        "适用且至少一张图同时显示附签、连接件和相连的商品或包装",
+        "或适用条件明确为假(not_applicable)"
       ],
       "reject": [
-        "适用且无优先冲突/缺口，仅提交脱离载体的附签照片，或不存在同时显示附签、连接件和相连商品或包装的图像"
+        "适用但无合格图，或仅提交脱离载体的附签照片"
       ]
     },
     "normalization": [

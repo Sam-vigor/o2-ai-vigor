@@ -12,18 +12,24 @@
         "version": "1.0.0"
       },
       {
+        "cap_id": "cap.numeric_relation",
+        "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
+        "version": "1.0.0"
+      },
+      {
         "cap_id": "cap.text_norm",
         "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
         "version": "1.0.0"
       }
     ],
     "source_hash": "ede8b6ef97f5e49d6f07ffbeccaabe35b36299b997e2a7db102c2d3909b1706c",
-    "version": "v1.0.0-d1ac38e98cae"
+    "version": "v1.0.0-662707a1eef6"
   },
   "build_policy": {
     "atomic_capabilities": [
       "cap.applicability_eval@1.0.0",
       "cap.evidence_builder@1.0.0",
+      "cap.numeric_relation@1.0.0",
       "cap.text_norm@1.0.0"
     ],
     "data_requirements": [
@@ -79,15 +85,15 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"all_four_boundaries_visible\", \"op\": \"eq\", \"value\": true}, \"metadata\": \"$facts.r001_package_main_view\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"occlusion_prevents_boundary_confirmation\", \"op\": \"eq\", \"value\": false}, \"metadata\": \"$facts.package_main_view_boundaries\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "expr": {
-            "field": "all_four_boundaries_visible",
+            "field": "occlusion_prevents_boundary_confirmation",
             "op": "eq",
-            "value": true
+            "value": false
           },
-          "metadata": "$facts.r001_package_main_view"
+          "metadata": "$facts.package_main_view_boundaries"
         }
       },
       {
@@ -96,6 +102,19 @@
         "rationale": "复用版本化确定性能力 cap.evidence_builder@1.0.0（类别: evidence，构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）），统一执行通用核验与结构化输出，未硬编码规则 ID。",
         "reused": true,
         "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.numeric_relation@1.0.0",
+        "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
+        "rationale": "复用版本化确定性能力 cap.numeric_relation@1.0.0（类别: numeric，基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance），规则特有参数 {\"operator\": \"exact_equal\", \"values\": {\"a\": \"$facts.package_main_view_boundaries.visible_boundary_count\", \"b\": \"$params.required_boundary_count\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "operator": "exact_equal",
+          "values": {
+            "a": "$facts.package_main_view_boundaries.visible_boundary_count",
+            "b": "$params.required_boundary_count"
+          }
+        }
       },
       {
         "capability": "cap.text_norm@1.0.0",
@@ -123,102 +142,69 @@
       {
         "args": {
           "expr": {
-            "field": "main_face_photo_submitted",
-            "op": "eq",
-            "value": true
-          },
-          "metadata": "$facts.r001_package_main_view"
-        },
-        "cap_id": "cap.applicability_eval",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "reject",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "未提交主视图",
-        "step_id": "r001_check_main_view_submitted"
-      },
-      {
-        "args": {
-          "expr": {
-            "field": "is_real_shot_photo",
-            "op": "eq",
-            "value": true
-          },
-          "metadata": "$facts.r001_package_main_view"
-        },
-        "cap_id": "cap.applicability_eval",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "reject",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "实拍图",
-        "step_id": "r001_check_real_shot_photo"
-      },
-      {
-        "args": {
-          "expr": {
-            "field": "explicitly_cropped_boundary",
+            "field": "explicitly_cropped_any",
             "op": "eq",
             "value": false
           },
-          "metadata": "$facts.r001_package_main_view"
+          "metadata": "$facts.package_main_view_boundaries"
         },
         "cap_id": "cap.applicability_eval",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "明确裁去任一边界，判为 reject",
-        "step_id": "r001_check_explicit_crop"
+        "step_id": "s01_applicability_eval"
       },
       {
         "args": {
           "expr": {
-            "field": "boundary_occluded_or_unconfirmable",
+            "field": "main_view_submitted",
             "op": "eq",
-            "value": false
+            "value": true
           },
-          "metadata": "$facts.r001_package_main_view"
+          "metadata": "$facts.package_main_view_boundaries"
         },
         "cap_id": "cap.applicability_eval",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "未提交主视图，或明确裁去任一边界，判为 reject",
+        "step_id": "s02_applicability_eval"
+      },
+      {
+        "args": {
+          "expr": {
+            "field": "occlusion_prevents_boundary_confirmation",
+            "op": "eq",
+            "value": false
+          },
+          "metadata": "$facts.package_main_view_boundaries"
         },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
         "on_fail": "ambiguous",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "遮挡导致不能确认边界时判为 ambiguous",
-        "step_id": "r001_check_occlusion"
+        "step_id": "s03_applicability_eval"
       },
       {
         "args": {
-          "expr": {
-            "field": "all_four_boundaries_visible",
-            "op": "eq",
-            "value": true
-          },
-          "metadata": "$facts.r001_package_main_view"
+          "operator": "exact_equal",
+          "values": {
+            "a": "$facts.package_main_view_boundaries.visible_boundary_count",
+            "b": "$params.required_boundary_count"
+          }
         },
-        "cap_id": "cap.applicability_eval",
+        "cap_id": "cap.numeric_relation",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "ambiguous",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "须提交一张可见包装主面四个边界的实拍图",
-        "step_id": "r001_check_all_four_boundaries_visible"
+        "step_id": "s04_numeric_relation"
       }
     ],
     "clarifications": [],
@@ -230,28 +216,22 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "对不可确认边界的情形记录遮挡或定位限制原因"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
     ],
     "facts_to_check": [
       {
-        "fact_id": "r001_package_main_view",
+        "fact_id": "f01",
         "fields": [
-          "main_face_photo_submitted",
-          "is_real_shot_photo",
-          "explicitly_cropped_boundary",
-          "boundary_occluded_or_unconfirmable",
-          "all_four_boundaries_visible"
+          "explicitly_cropped_any",
+          "main_view_submitted",
+          "occlusion_prevents_boundary_confirmation",
+          "visible_boundary_count"
         ],
         "group_by_label_box": false,
         "target_roles": [
           "package_photos"
         ],
-        "visual_checks": [
-          "核验是否存在可见包装主面的实拍图",
-          "核验包装主面四个边界是否完整可见",
-          "区分明确裁去边界与遮挡导致不能确认边界"
-        ]
+        "visual_checks": []
       }
     ],
     "label_conditions": {
@@ -268,7 +248,9 @@
     "normalization": [
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
-    "params": {}
+    "params": {
+      "required_boundary_count": 4
+    }
   },
   "source_quotes": [
     "所有有外包装的商品，须提交一张可见包装主面四个边界的实拍图。",

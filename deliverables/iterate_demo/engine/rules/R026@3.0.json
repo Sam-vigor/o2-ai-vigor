@@ -18,7 +18,7 @@
       }
     ],
     "source_hash": "185947d7754f09f19a095847ef1b5650b8edb9666c285f8bfe08ea060f68db4a",
-    "version": "v1.0.0-d99bd6ed39e3"
+    "version": "v1.0.0-4bc49be67e95"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -77,15 +77,30 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"all_dots_inside_triangle\", \"op\": \"eq\", \"value\": \"$params.require_all_dots_inside\"}, \"metadata\": \"$facts.triangle_dot_mark_structure\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"children\": [{\"field\": \"dot_inside_triangle\", \"op\": \"eq\", \"value\": true}, {\"field\": \"has_closed_triangle_border\", \"op\": \"eq\", \"value\": true}, {\"field\": \"solid_dot_count\", \"op\": \"eq\", \"value\": \"$params.expected_dot_count\"}], \"op\": \"AND\"}, \"metadata\": \"$facts.triangle_dot_mark\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "expr": {
-            "field": "all_dots_inside_triangle",
-            "op": "eq",
-            "value": "$params.require_all_dots_inside"
+            "children": [
+              {
+                "field": "dot_inside_triangle",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "field": "has_closed_triangle_border",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "field": "solid_dot_count",
+                "op": "eq",
+                "value": "$params.expected_dot_count"
+              }
+            ],
+            "op": "AND"
           },
-          "metadata": "$facts.triangle_dot_mark_structure"
+          "metadata": "$facts.triangle_dot_mark"
         }
       },
       {
@@ -119,82 +134,34 @@
       {
         "args": {
           "expr": {
-            "field": "triangle_border_closed",
-            "op": "eq",
-            "value": "$params.require_closed_triangle"
+            "children": [
+              {
+                "field": "dot_inside_triangle",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "field": "has_closed_triangle_border",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "field": "solid_dot_count",
+                "op": "eq",
+                "value": "$params.expected_dot_count"
+              }
+            ],
+            "op": "AND"
           },
-          "metadata": "$facts.triangle_dot_mark_structure"
+          "metadata": "$facts.triangle_dot_mark"
         },
         "cap_id": "cap.applicability_eval",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "闭合三角形边框",
-        "step_id": "r026_triangle_border_closed"
-      },
-      {
-        "args": {
-          "expr": {
-            "field": "dot_count",
-            "op": "eq",
-            "value": "$params.expected_dot_count"
-          },
-          "metadata": "$facts.triangle_dot_mark_structure"
-        },
-        "cap_id": "cap.applicability_eval",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "reject",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "有多个点不符合",
-        "step_id": "r026_dot_count_exact"
-      },
-      {
-        "args": {
-          "expr": {
-            "field": "solid_dot_count",
-            "op": "eq",
-            "value": "$params.expected_solid_dot_count"
-          },
-          "metadata": "$facts.triangle_dot_mark_structure"
-        },
-        "cap_id": "cap.applicability_eval",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "reject",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "框内一个实心点",
-        "step_id": "r026_solid_dot_count_exact"
-      },
-      {
-        "args": {
-          "expr": {
-            "field": "all_dots_inside_triangle",
-            "op": "eq",
-            "value": "$params.require_all_dots_inside"
-          },
-          "metadata": "$facts.triangle_dot_mark_structure"
-        },
-        "cap_id": "cap.applicability_eval",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "reject",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "点在框外",
-        "step_id": "r026_dots_inside_triangle"
+        "source_quote": "“三角点标”由闭合三角形边框与框内一个实心点组成。",
+        "step_id": "s01_applicability_eval"
       }
     ],
     "clarifications": [],
@@ -210,12 +177,11 @@
     ],
     "facts_to_check": [
       {
-        "fact_id": "triangle_dot_mark_structure",
+        "fact_id": "f01",
         "fields": [
-          "triangle_border_closed",
-          "dot_count",
-          "solid_dot_count",
-          "all_dots_inside_triangle"
+          "dot_inside_triangle",
+          "has_closed_triangle_border",
+          "solid_dot_count"
         ],
         "group_by_label_box": false,
         "target_roles": [
@@ -239,13 +205,11 @@
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
     "params": {
-      "expected_dot_count": 1,
-      "expected_solid_dot_count": 1,
-      "require_all_dots_inside": true,
-      "require_closed_triangle": true
+      "expected_dot_count": 1
     }
   },
   "source_quotes": [
-    "“三角点标”由闭合三角形边框与框内一个实心点组成。缺少任一元素、点在框外或有多个点不符合。"
+    "“三角点标”由闭合三角形边框与框内一个实心点组成。",
+    "缺少任一元素、点在框外或有多个点不符合。"
   ]
 }

@@ -118,14 +118,19 @@ class TestUIWave3APIAndStatic(unittest.TestCase):
                 self.assertEqual(job["status"], "completed")
                 self.assertGreater(job["pid"], 0)
 
-                # Evidence & Media & Export on seeded baseline-dev-v6
-                r_units = client.get("/api/infer/runs/baseline-dev-v6/units")
+                # Evidence & Media & Export on seeded baseline run
+                r_runs = client.get("/api/infer/runs")
+                self.assertEqual(r_runs.status_code, 200)
+                runs_list = r_runs.json().get("runs") or []
+                self.assertGreaterEqual(len(runs_list), 1)
+                seeded_run_id = runs_list[0]["run_id"]
+                r_units = client.get(f"/api/infer/runs/{seeded_run_id}/units")
                 self.assertEqual(r_units.status_code, 200)
                 units = r_units.json()["units"]
                 self.assertEqual(len(units), 64)
 
                 uid = "uc6adebe94d8dd1bbe360263760a4bdd0"
-                r_ev = client.get(f"/api/evidence/baseline-dev-v6/{uid}")
+                r_ev = client.get(f"/api/evidence/{seeded_run_id}/{uid}")
                 self.assertEqual(r_ev.status_code, 200)
                 ev = r_ev.json()
                 self.assertEqual(ev["rule_id"], "B001")
@@ -135,7 +140,7 @@ class TestUIWave3APIAndStatic(unittest.TestCase):
                 self.assertEqual(r_media.status_code, 200)
                 self.assertGreater(len(r_media.content), 1000)
 
-                r_csv = client.get("/api/results/baseline-dev-v6/export?fmt=csv")
+                r_csv = client.get(f"/api/results/{seeded_run_id}/export?fmt=csv")
                 self.assertEqual(r_csv.status_code, 200)
                 self.assertEqual(r_csv.headers.get("X-O2-Row-Count"), "64")
 

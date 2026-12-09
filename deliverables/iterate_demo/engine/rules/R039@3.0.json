@@ -17,11 +17,6 @@
         "version": "1.0.0"
       },
       {
-        "cap_id": "cap.pattern_format",
-        "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
-        "version": "1.0.0"
-      },
-      {
         "cap_id": "cap.text_norm",
         "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
         "version": "1.0.0"
@@ -33,14 +28,13 @@
       }
     ],
     "source_hash": "c4c9f84298c0857e6fca3dd60048bb7b51af44cdde5d3193ec702ac09a30282a",
-    "version": "v1.0.0-69421a51e459"
+    "version": "v1.0.0-ed78a68f0678"
   },
   "build_policy": {
     "atomic_capabilities": [
       "cap.applicability_eval@1.0.0",
       "cap.evidence_builder@1.0.0",
       "cap.numeric_relation@1.0.0",
-      "cap.pattern_format@1.0.0",
       "cap.text_norm@1.0.0",
       "cap.unit_convert@1.0.0"
     ],
@@ -110,28 +104,16 @@
       {
         "capability": "cap.numeric_relation@1.0.0",
         "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
-        "rationale": "复用版本化确定性能力 cap.numeric_relation@1.0.0（类别: numeric，基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance），规则特有参数 {\"operator\": \"in_closed_range\", \"params\": {}, \"values\": {\"max\": \"$step.convert_interval_upper_to_cm.result\", \"min\": \"$step.convert_interval_lower_to_cm.result\", \"value\": \"$metadata.declared_height_cm\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.numeric_relation@1.0.0（类别: numeric，基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance），规则特有参数 {\"operator\": \"in_closed_range\", \"params\": {}, \"values\": {\"max\": \"$step.s01_unit_convert.result\", \"min\": \"$step.s02_unit_convert.result\", \"value\": \"$metadata.declared_height_cm\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "operator": "in_closed_range",
           "params": {},
           "values": {
-            "max": "$step.convert_interval_upper_to_cm.result",
-            "min": "$step.convert_interval_lower_to_cm.result",
+            "max": "$step.s01_unit_convert.result",
+            "min": "$step.s02_unit_convert.result",
             "value": "$metadata.declared_height_cm"
           }
-        }
-      },
-      {
-        "capability": "cap.pattern_format@1.0.0",
-        "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
-        "rationale": "复用版本化确定性能力 cap.pattern_format@1.0.0（类别: format，先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式），规则特有参数 {\"date_prefix_fmt\": null, \"raw\": \"$facts.interval_unit\", \"unit_case_sensitive\": true, \"unit_pattern\": \"^(cm|mm)$\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
-        "reused": true,
-        "rule_specific_params": {
-          "date_prefix_fmt": null,
-          "raw": "$facts.interval_unit",
-          "unit_case_sensitive": true,
-          "unit_pattern": "^(cm|mm)$"
         }
       },
       {
@@ -144,16 +126,18 @@
       {
         "capability": "cap.unit_convert@1.0.0",
         "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
-        "rationale": "复用版本化确定性能力 cap.unit_convert@1.0.0（类别: numeric，使用 Decimal 进行精确单位换算，拒绝任何不在显式 allowed_conversions 内的隐式换算），规则特有参数 {\"allowed_conversions\": {\"cm->cm\": \"1\", \"mm->cm\": \"0.1\"}, \"from_unit\": \"$facts.interval_unit\", \"target_unit\": \"cm\", \"value\": \"$facts.interval_upper\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.unit_convert@1.0.0（类别: numeric，使用 Decimal 进行精确单位换算，拒绝任何不在显式 allowed_conversions 内的隐式换算），规则特有参数 {\"allowed_conversions\": {\"cm->cm\": \"1\", \"cm->mm\": \"10\", \"mm->cm\": \"0.1\", \"mm->mm\": \"1\"}, \"from_unit\": \"$facts.package_adjustable_height_unit\", \"to_unit\": \"cm\", \"value\": \"$facts.package_adjustable_height_min\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "allowed_conversions": {
             "cm->cm": "1",
-            "mm->cm": "0.1"
+            "cm->mm": "10",
+            "mm->cm": "0.1",
+            "mm->mm": "1"
           },
-          "from_unit": "$facts.interval_unit",
-          "target_unit": "cm",
-          "value": "$facts.interval_upper"
+          "from_unit": "$facts.package_adjustable_height_unit",
+          "to_unit": "cm",
+          "value": "$facts.package_adjustable_height_min"
         }
       }
     ],
@@ -172,78 +156,51 @@
     "checks": [
       {
         "args": {
-          "date_prefix_fmt": null,
-          "pattern": "$params.unit_pattern",
-          "raw": "$facts.interval_unit",
-          "require_exact_case": "$params.unit_case_sensitive"
+          "allowed_conversions": "$params.allowed_conversions",
+          "from_unit": "$facts.package_adjustable_height_unit",
+          "to_unit": "$params.to_unit",
+          "value": "$facts.package_adjustable_height_max"
         },
-        "cap_id": "cap.pattern_format",
+        "cap_id": "cap.unit_convert",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "只允许 cm 与 mm 按 10 倍换算。",
-        "step_id": "check_interval_unit_format"
+        "step_id": "s01_unit_convert"
       },
       {
         "args": {
           "allowed_conversions": "$params.allowed_conversions",
-          "from_unit": "$facts.interval_unit",
-          "to_unit": "$params.target_unit",
-          "value": "$facts.interval_lower"
+          "from_unit": "$facts.package_adjustable_height_unit",
+          "to_unit": "$params.to_unit",
+          "value": "$facts.package_adjustable_height_min"
         },
         "cap_id": "cap.unit_convert",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "只允许 cm 与 mm 按 10 倍换算。",
-        "step_id": "convert_interval_lower_to_cm"
-      },
-      {
-        "args": {
-          "allowed_conversions": "$params.allowed_conversions",
-          "from_unit": "$facts.interval_unit",
-          "to_unit": "$params.target_unit",
-          "value": "$facts.interval_upper"
-        },
-        "cap_id": "cap.unit_convert",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "reject",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "只允许 cm 与 mm 按 10 倍换算。",
-        "step_id": "convert_interval_upper_to_cm"
+        "step_id": "s02_unit_convert"
       },
       {
         "args": {
           "operator": "in_closed_range",
           "params": {},
           "values": {
-            "max": "$step.convert_interval_upper_to_cm.result",
-            "min": "$step.convert_interval_lower_to_cm.result",
+            "max": "$step.s01_unit_convert.result",
+            "min": "$step.s02_unit_convert.result",
             "value": "$metadata.declared_height_cm"
           }
         },
         "cap_id": "cap.numeric_relation",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "包装声明的可调高度区间须包含 declared_height_cm，区间端点允许等于申报值。",
-        "step_id": "check_declared_height_in_interval"
+        "step_id": "s03_numeric_relation"
       }
     ],
     "clarifications": [],
@@ -255,17 +212,17 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留包装可调高度区间上下限、单位及对应 material_id、page_index、fact 和可选 bbox"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
     ],
     "facts_to_check": [
       {
-        "fact_id": "package_adjustable_height_interval",
+        "fact_id": "f01",
         "fields": [
-          "interval_lower",
-          "interval_upper",
-          "interval_unit"
+          "package_adjustable_height_max",
+          "package_adjustable_height_min",
+          "package_adjustable_height_unit"
         ],
-        "group_by_label_box": true,
+        "group_by_label_box": false,
         "target_roles": [
           "package_photos"
         ],
@@ -289,14 +246,15 @@
     "params": {
       "allowed_conversions": {
         "cm->cm": "1",
-        "mm->cm": "0.1"
+        "cm->mm": "10",
+        "mm->cm": "0.1",
+        "mm->mm": "1"
       },
-      "target_unit": "cm",
-      "unit_case_sensitive": true,
-      "unit_pattern": "^(cm|mm)$"
+      "to_unit": "cm"
     }
   },
   "source_quotes": [
+    "包装声明的可调高度区间须包含 declared_height_cm，区间端点允许等于申报值。只允许 cm 与 mm 按 10 倍换算。",
     "包装声明的可调高度区间须包含 declared_height_cm，区间端点允许等于申报值。",
     "只允许 cm 与 mm 按 10 倍换算。"
   ]

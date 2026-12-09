@@ -16,6 +16,7 @@ from typing import Any
 
 from builder.packager import clean_junk_and_verify_safe
 from builder.policy_builder import compute_artifact_version
+from builder.sop_canonicalizer import canonicalize_sop
 from builder.sop_validator import extract_runtime_dependencies, validate_sop_artifact
 from engine.official.artifact_hash import path_digest
 from iterate.dossier_builder import load_rule_authority_docs
@@ -114,6 +115,8 @@ def apply_sop_diff(compiled_rule: dict[str, Any], sop_diff: list[dict[str, Any]]
                 parent[int(key)] = val
             elif isinstance(parent, dict):
                 parent[str(key)] = val
+    if isinstance(patched.get("sop"), dict):
+        patched["sop"] = canonicalize_sop(patched["sop"])
     return patched
 
 

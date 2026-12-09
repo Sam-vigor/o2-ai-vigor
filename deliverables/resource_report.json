@@ -1,19 +1,49 @@
 {
-  "schema_version": "1.3.1",
-  "clock": "monotonic",
-  "cost_units": null,
-  "pricing_note": "unpriced_self_report_diagnostic_only",
-  "build_summary": {
-    "rule_count": 62,
-    "median_seconds": 0.015,
-    "avg_seconds": 1.452,
-    "min_seconds": 0.0,
-    "max_seconds": 89.297
+  "schema_version": "2.0",
+  "baseline_artifact_dir": "deliverables/baseline_build",
+  "baseline_root_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
+  "iterate_candidate_dir": "deliverables/iterate_demo",
+  "iterate_candidate_root_sha256": "a8b29fc01519cf3a53227e010398108339dbb9e6639a1a687ebaf17c9e346267",
+  "traces_present": {
+    "compile_traces_count": 62,
+    "dev_predictions_trace": "deliverables/dev_predictions.trace.jsonl",
+    "annotations_trace": "deliverables/annotations.trace.jsonl"
   },
-  "infer_dev_summary": {
-    "unit_count": 64,
-    "completed_count": 64,
-    "error_count": 0,
-    "avg_latency_ms": 26862.83
+  "phases": {
+    "full_from_zero_compile": {
+      "description": "全部 62 条规则首次从零编译的原始耗时统计（取自 traces/*.trace.json 的 original_compile_seconds / build_seconds）",
+      "rule_count": 62,
+      "median_seconds": 32.25,
+      "mean_seconds": 36.21,
+      "sum_rule_seconds": 2245.025
+    },
+    "incremental_completion_build": {
+      "description": "补编 2 条超时规则 + 复用 60 条已编译规则的增量封存耗时",
+      "reused_rules": 60,
+      "recompiled_rules": 2,
+      "reuse_median_seconds": 0.016
+    },
+    "dev_64_infer": {
+      "description": "64 条公开开发集真实多模态推理耗时与官方指标",
+      "unit_count": 64,
+      "completed_count": 64,
+      "error_count": 0,
+      "median_seconds": 19.945,
+      "mean_seconds": 24.695,
+      "sum_unit_seconds": 1580.456,
+      "quality_Q": 0.9556,
+      "accuracy": 0.9531,
+      "correct": 61,
+      "all": 64
+    },
+    "annotate_3_samples": {
+      "description": "3 条公开标注样例官方校验得分",
+      "target_count": 3,
+      "score7": 7.0
+    },
+    "iterate_llm_review": {
+      "description": "真实审查模型驱动的 iterate 候选评估（非 --no-llm）",
+      "report_path": "deliverables/iterate_demo/iteration_report.json"
+    }
   }
 }

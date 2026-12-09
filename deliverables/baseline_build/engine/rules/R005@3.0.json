@@ -18,7 +18,7 @@
       }
     ],
     "source_hash": "c3f258f5b98c79e22e2120c5960968feca6e4473a27910a47a05baf3eddaf82f",
-    "version": "v1.0.0-297e636cbbc0"
+    "version": "v1.0.0-385bdb5679a9"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -79,43 +79,33 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"children\": [{\"child\": {\"field\": \"primary_occluded\", \"op\": \"eq\", \"value\": true}, \"op\": \"NOT\"}, {\"children\": [{\"field\": \"supplement_provided\", \"op\": \"eq\", \"value\": true}, {\"field\": \"supplement_same_field_status\", \"op\": \"eq\", \"value\": \"same\"}, {\"field\": \"supplement_unobstructed\", \"op\": \"eq\", \"value\": true}], \"op\": \"AND\"}], \"op\": \"OR\"}, \"metadata\": \"$facts.occlusion_facts\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"child\": {\"children\": [{\"field\": \"supplement_provided\", \"op\": \"eq\", \"value\": true}, {\"field\": \"supplement_same_field\", \"op\": \"eq\", \"value\": \"unknown\"}, {\"field\": \"target_field_obstructed\", \"op\": \"eq\", \"value\": true}], \"op\": \"AND\"}, \"op\": \"NOT\"}, \"metadata\": \"$facts.r005_evidence\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "expr": {
-            "children": [
-              {
-                "child": {
-                  "field": "primary_occluded",
+            "child": {
+              "children": [
+                {
+                  "field": "supplement_provided",
                   "op": "eq",
                   "value": true
                 },
-                "op": "NOT"
-              },
-              {
-                "children": [
-                  {
-                    "field": "supplement_provided",
-                    "op": "eq",
-                    "value": true
-                  },
-                  {
-                    "field": "supplement_same_field_status",
-                    "op": "eq",
-                    "value": "same"
-                  },
-                  {
-                    "field": "supplement_unobstructed",
-                    "op": "eq",
-                    "value": true
-                  }
-                ],
-                "op": "AND"
-              }
-            ],
-            "op": "OR"
+                {
+                  "field": "supplement_same_field",
+                  "op": "eq",
+                  "value": "unknown"
+                },
+                {
+                  "field": "target_field_obstructed",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "op": "AND"
+            },
+            "op": "NOT"
           },
-          "metadata": "$facts.occlusion_facts"
+          "metadata": "$facts.r005_evidence"
         }
       },
       {
@@ -152,80 +142,142 @@
             "child": {
               "children": [
                 {
-                  "field": "supplement_provided",
-                  "op": "eq",
-                  "value": true
+                  "child": {
+                    "field": "supplement_provided",
+                    "op": "eq",
+                    "value": true
+                  },
+                  "op": "NOT"
                 },
                 {
-                  "field": "supplement_same_field_status",
+                  "field": "target_field_obstructed",
                   "op": "eq",
-                  "value": "unknown"
+                  "value": true
                 }
               ],
               "op": "AND"
             },
             "op": "NOT"
           },
-          "metadata": "$facts.occlusion_facts"
+          "metadata": "$facts.r005_evidence"
         },
         "cap_id": "cap.applicability_eval",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "ambiguous",
-        "on_unknown": "ambiguous",
-        "phase": "special_conflict",
-        "source_quote": "补图是否同一字段不能确认判为 ambiguous。",
-        "step_id": "R005_supplement_identity_ambiguous"
-      },
-      {
-        "args": {
-          "expr": {
-            "children": [
-              {
-                "child": {
-                  "field": "primary_occluded",
-                  "op": "eq",
-                  "value": true
-                },
-                "op": "NOT"
-              },
-              {
-                "children": [
-                  {
-                    "field": "supplement_provided",
-                    "op": "eq",
-                    "value": true
-                  },
-                  {
-                    "field": "supplement_same_field_status",
-                    "op": "eq",
-                    "value": "same"
-                  },
-                  {
-                    "field": "supplement_unobstructed",
-                    "op": "eq",
-                    "value": true
-                  }
-                ],
-                "op": "AND"
-              }
-            ],
-            "op": "OR"
-          },
-          "metadata": "$facts.occlusion_facts"
-        },
-        "cap_id": "cap.applicability_eval",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "已明确遮挡且未补图判为 reject",
-        "step_id": "R005_occlusion_supplement_compliance"
+        "step_id": "s01_applicability_eval"
+      },
+      {
+        "args": {
+          "expr": {
+            "child": {
+              "children": [
+                {
+                  "field": "supplement_provided",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "supplement_same_field",
+                  "op": "eq",
+                  "value": "different"
+                },
+                {
+                  "field": "target_field_obstructed",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "op": "AND"
+            },
+            "op": "NOT"
+          },
+          "metadata": "$facts.r005_evidence"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "须提供同一字段无遮挡的补充视图",
+        "step_id": "s02_applicability_eval"
+      },
+      {
+        "args": {
+          "expr": {
+            "child": {
+              "children": [
+                {
+                  "field": "supplement_provided",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "supplement_same_field",
+                  "op": "eq",
+                  "value": "same"
+                },
+                {
+                  "field": "supplement_unobstructed",
+                  "op": "eq",
+                  "value": false
+                },
+                {
+                  "field": "target_field_obstructed",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "op": "AND"
+            },
+            "op": "NOT"
+          },
+          "metadata": "$facts.r005_evidence"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "须提供同一字段无遮挡的补充视图",
+        "step_id": "s03_applicability_eval"
+      },
+      {
+        "args": {
+          "expr": {
+            "child": {
+              "children": [
+                {
+                  "field": "supplement_provided",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "supplement_same_field",
+                  "op": "eq",
+                  "value": "unknown"
+                },
+                {
+                  "field": "target_field_obstructed",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "op": "AND"
+            },
+            "op": "NOT"
+          },
+          "metadata": "$facts.r005_evidence"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "ambiguous",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "补图是否同一字段不能确认判为 ambiguous",
+        "step_id": "s04_applicability_eval"
       }
     ],
     "clarifications": [],
@@ -237,38 +289,38 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "记录主视图遮挡判断、补充视图是否提供、补充视图与目标字段同一性判断及补充视图无遮挡判断的证据来源"
+      "保留主视图与补充视图的 material_id、page_index、fact 及可选 bbox",
+      "无法确定补图与主视图为同一字段时记录不确定原因"
     ],
     "facts_to_check": [
       {
-        "fact_id": "occlusion_facts",
+        "fact_id": "f01",
         "fields": [
-          "target_field",
-          "primary_occluded",
           "supplement_provided",
-          "supplement_target_field",
-          "supplement_same_field_status",
-          "supplement_unobstructed"
+          "supplement_same_field",
+          "supplement_unobstructed",
+          "target_field_obstructed"
         ],
         "group_by_label_box": false,
         "target_roles": [
-          "product_photos",
+          "certificate_pages",
+          "declared_metadata",
           "package_photos",
-          "certificate_pages"
+          "product_photos"
         ],
         "visual_checks": []
       }
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+        "是否遮挡未知，或补图是否同一字段不能确认，或补图无遮挡性不可确认"
       ],
       "pass": [
-        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+        "适用且全部 checks 通过，或主视图待核验字段未被可见遮挡物覆盖、无需补证"
       ],
       "reject": [
-        "无优先冲突/缺口且任一 compliance check 明确不满足"
+        "主视图待核验字段明确被可见遮挡物覆盖且未提供补充视图",
+        "补图明确为不同字段或补图仍被遮挡，未满足同一字段无遮挡补证"
       ]
     },
     "normalization": [

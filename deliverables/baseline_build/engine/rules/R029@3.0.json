@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "d0d28dfb9d13a4a68d0a0ee801132b4a728b3d2724b17077632a9f8f8122a922",
-    "version": "v1.0.0-7652cff38ceb"
+    "version": "v1.0.0-2e659c3bb040"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -83,9 +83,16 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"front_face_complete\", \"op\": \"eq\", \"value\": true}, \"metadata\": \"$facts.package_front_visual\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
-        "rule_specific_params": {}
+        "rule_specific_params": {
+          "expr": {
+            "field": "front_face_complete",
+            "op": "eq",
+            "value": true
+          },
+          "metadata": "$facts.package_front_visual"
+        }
       },
       {
         "capability": "cap.evidence_builder@1.0.0",
@@ -97,13 +104,13 @@
       {
         "capability": "cap.spatial_visual@1.0.0",
         "code_sha256": "364339b7a53eb787560e1d639361b583f2c0de1ae8805c856bd70f65ddb44bc1",
-        "rationale": "复用版本化确定性能力 cap.spatial_visual@1.0.0（类别: spatial，基于结构化视觉坐标与属性的确定性几何裁决（upper_half / left_of / min_height_ratio / no_cut_line_cross / icon_count_exact / same_label_box）），规则特有参数 {\"params\": {\"expected_count\": \"$params.expected_star_icon_count\"}, \"visual_facts\": \"$facts.front_face_star_icons\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.spatial_visual@1.0.0（类别: spatial，基于结构化视觉坐标与属性的确定性几何裁决（upper_half / left_of / min_height_ratio / no_cut_line_cross / icon_count_exact / same_label_box）），规则特有参数 {\"params\": {\"expected_count\": \"$params.expected_count\"}, \"visual_facts\": \"$facts.package_front_visual\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "params": {
-            "expected_count": "$params.expected_star_icon_count"
+            "expected_count": "$params.expected_count"
           },
-          "visual_facts": "$facts.front_face_star_icons"
+          "visual_facts": "$facts.package_front_visual"
         }
       },
       {
@@ -129,19 +136,36 @@
     "checks": [
       {
         "args": {
+          "expr": {
+            "field": "front_face_complete",
+            "op": "eq",
+            "value": true
+          },
+          "metadata": "$facts.package_front_visual"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "ambiguous",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "主面未完整展示时不能认定数量满足。",
+        "step_id": "s01_applicability_eval"
+      },
+      {
+        "args": {
           "mode": "icon_count_exact",
           "params": {
-            "expected_count": "$params.expected_star_icon_count"
+            "expected_count": "$params.expected_count"
           },
-          "visual_facts": "$facts.front_face_star_icons"
+          "visual_facts": "$facts.package_front_visual"
         },
         "cap_id": "cap.spatial_visual",
         "cap_version": "1.0.0",
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "包装正面须恰好出现三个未作废的实心星形标志。",
-        "step_id": "check_non_void_solid_star_icon_count"
+        "source_quote": "包装正面须恰好出现三个未作废的实心星形标志。两枚或四枚均不符合；",
+        "step_id": "s02_spatial_visual"
       }
     ],
     "clarifications": [],
@@ -153,42 +177,45 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "包装正面未完整展示时，未作废实心星形标志数量应记为 unknown，不能认定数量满足"
+      "保留包装正面完整视图及每个星形标志的 material_id、page_index、bbox、实心或空心属性、作废状态和计数；主面不完整时记录定位限制和不确定原因。"
     ],
     "facts_to_check": [
       {
-        "fact_id": "front_face_star_icons",
+        "fact_id": "f01",
         "fields": [
           "front_face_complete",
-          "icon_count"
+          "non_void_solid_star_count",
+          "non_void_solid_star_icons"
         ],
         "group_by_label_box": false,
         "target_roles": [
           "package_photos"
         ],
         "visual_checks": [
-          "包装正面是否完整展示",
-          "未作废实心星形标志数量"
+          "{'check_id': 'front_face_complete', 'description': '判断包装正面是否完整展示，边界未被裁切或关键区域未被遮挡。'}",
+          "{'check_id': 'non_void_solid_star_count', 'target': 'non_void_solid_star_icons', 'include': '实心星形且未作废', 'exclude': ['空心星形', '带作废标记的星形', '非星形图案'], 'count_field': 'non_void_solid_star_count', 'only_when': 'front_face_complete == true'}"
         ]
       }
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+        "主面未完整展示",
+        "适用条件未知",
+        "星形标志数量、实心属性或作废状态不可读，无法确定是否恰好为3"
       ],
       "pass": [
-        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+        "适用且主面完整展示，未作废的实心星形标志数量恰好为3",
+        "规则明确不适用（not_applicable）"
       ],
       "reject": [
-        "无优先冲突/缺口且任一 compliance check 明确不满足"
+        "无优先冲突或缺口，主面完整展示，未作废的实心星形标志数量明确为2或4（或任何确定非3的数量）"
       ]
     },
     "normalization": [
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
     "params": {
-      "expected_star_icon_count": 3
+      "expected_count": 3
     }
   },
   "source_quotes": [

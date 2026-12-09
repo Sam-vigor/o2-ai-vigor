@@ -1,7 +1,44 @@
 {
   "rule_id": "R057",
   "rule_version": "3.0",
-  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
-  "artifact_sha256": "ab3e57adbc5faa79ccbb6f2ff6761b67b5c00897137918f9ed0fce3002129001",
-  "build_seconds": 0.015
+  "reused": true,
+  "reused_from": "fresh_build_v14",
+  "artifact_sha256": "c16468ba148b30dd5a40314f53a4d3c5a957ca883debacf4f17037456b40cedd",
+  "reuse_seconds": 0.016,
+  "build_seconds": 0.016,
+  "original_compile_trace": {
+    "rule_id": "R057",
+    "rule_version": "3.0",
+    "source_sha256": "c6f1c08747cc05cbdcc98b7edebc25a343d073f1e1b3a1f116ef9b1f0b2356e2",
+    "passed": true,
+    "build_seconds": 37.687,
+    "call_count": 1,
+    "errors": [],
+    "attempts": [
+      {
+        "attempt": 1,
+        "call_count": 1,
+        "model": "deepseek-flash",
+        "escalated_fallback": false,
+        "latency_ms": 37687.0,
+        "usage": {
+          "prompt_tokens": 8972,
+          "completion_tokens": 7277,
+          "total_tokens": 16249,
+          "prompt_tokens_details": {
+            "cached_tokens": 8832
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 6587
+          },
+          "prompt_cache_hit_tokens": 8832,
+          "prompt_cache_miss_tokens": 140
+        },
+        "raw_response": "{\"source_quotes\":[\"材料编号可选择“包装上可见”或“固定附签上可见且连接关系明确”两种方案。\",\"任一方案完整满足即可，不得拼接两个不完整方案。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"r057_scheme_facts\",\"target_roles\":[\"package_photos\",\"tag_photos\"],\"group_by_label_box\":false,\"fields\":[\"package_number_complete_visible\",\"tag_number_complete_visible\",\"tag_is_fixed_attached\",\"tag_connection_clear\",\"tag_same_label_box\"],\"visual_checks\":[\"对 package_photos：仅当包装上的材料编号完整、清晰可见时，package_number_complete_visible=true；部分可见、遮挡或不可读不得记为 true。\",\"对 tag_photos：tag_number_complete_visible、tag_is_fixed_attached、tag_connection_clear 必须针对同一个可辨认标签框评估；只有同一标签框内固定附签上的材料编号完整可见且连接关系明确时，tag_same_label_box=true。\",\"不得将包装上的部分编号与附签上的部分编号拼接，也不得将不同标签框中的材料编号与连接关系拼接为同一方案。\"]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"包装方案证据需能证明材料编号在包装上完整可见\",\"附签方案证据需能证明同一标签框内附签固定、材料编号完整可见且连接关系明确\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"r057_scheme_complete\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"OR\",\"children\":[{\"op\":\"eq\",\"field\":\"package_number_complete_visible\",\"value\":true},{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"tag_number_complete_visible\",\"value\":true},{\"op\":\"eq\",\"field\":\"tag_is_fixed_attached\",\"value\":true},{\"op\":\"eq\",\"field\":\"tag_connection_clear\",\"value\":true},{\"op\":\"eq\",\"field\":\"tag_same_label_box\",\"value\":true}]}]},\"metadata\":\"$facts.r057_scheme_facts\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"任一方案完整满足即可，不得拼接两个不完整方案。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且包装方案或固定附签方案之一完整满足\",\"或适用条件明确为假(not_applicable)\"],\"reject\":[\"适用且包装方案与固定附签方案均被明确证明不完整或不满足\"],\"ambiguous\":[\"适用条件未知，或材料编号可见性、附签固定/连接关系、是否同一标签框等关键证据不可确认\"]},\"clarifications\":[]}}",
+        "validation_errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "original_compile_seconds": 37.687
 }

@@ -13,6 +13,7 @@ Enforces:
 from __future__ import annotations
 
 import copy
+import json
 import re
 import unicodedata
 from decimal import Decimal, InvalidOperation
@@ -757,6 +758,12 @@ def validate_sop_artifact(
                 allowed_metadata_fields=allowed_meta_fields,
             )
         )
+        # Guard against adding scenario.has_outer_package when rule_text does not declare an outer-package scope condition
+        app_str = json.dumps(sop["applicability"], ensure_ascii=False)
+        if "scenario.has_outer_package" in app_str and "有外包装" not in _norm_ws(str(rule_packet.get("rule_text", ""))):
+            errors.append(
+                "sop.applicability 引用了 scenario.has_outer_package，但规则原文未声明“有外包装”适用范围前提，请改用 always_true"
+            )
 
     # Validate label_conditions structure
     lc = sop.get("label_conditions")
@@ -797,6 +804,21 @@ def validate_sop_artifact(
             capability_catalog,
         )
     )
+    # Guard against hallucinating `unique_nonempty` when rule_text has no uniqueness/serial semantics
+    if isinstance(checks, list):
+        norm_rule_unique = _norm_ws(rule_text)
+        _unique_hints = ("唯一", "不重复", "互不相同", "各不相同", "序列号", "流水号", "单件编号", "去重")
+        for idx, chk in enumerate(checks):
+            if (
+                isinstance(chk, dict)
+                and chk.get("cap_id") == "cap.cross_source_match"
+                and isinstance(chk.get("args"), dict)
+                and chk["args"].get("mode") == "unique_nonempty"
+                and not any(h in norm_rule_unique for h in _unique_hints)
+            ):
+                errors.append(
+                    f"sop.checks[{idx}] 使用了 mode='unique_nonempty'（用于序列号唯一性），但当前规则原文未要求唯一性/序列号检查，请移除冗余步骤或改用对应模式"
+                )
 
     # 5. Decision order & conflict-first priority
     errors.extend(

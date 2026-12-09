@@ -1,7 +1,44 @@
 {
   "rule_id": "R005",
   "rule_version": "3.0",
-  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
-  "artifact_sha256": "17b33f612d6458104eb408d1b54f73223d809dc65b5d38dd26de1c499a6d1a42",
-  "build_seconds": 0.016
+  "reused": true,
+  "reused_from": "fresh_build_v14",
+  "artifact_sha256": "8c5e75037295d7b928338a6e60edae3e185bc0f8a1a777c58b9d3597d501e5c9",
+  "reuse_seconds": 0.032,
+  "build_seconds": 0.032,
+  "original_compile_trace": {
+    "rule_id": "R005",
+    "rule_version": "3.0",
+    "source_sha256": "c3f258f5b98c79e22e2120c5960968feca6e4473a27910a47a05baf3eddaf82f",
+    "passed": true,
+    "build_seconds": 36.281,
+    "call_count": 1,
+    "errors": [],
+    "attempts": [
+      {
+        "attempt": 1,
+        "call_count": 1,
+        "model": "deepseek-flash",
+        "escalated_fallback": false,
+        "latency_ms": 36266.0,
+        "usage": {
+          "prompt_tokens": 8980,
+          "completion_tokens": 7267,
+          "total_tokens": 16247,
+          "prompt_tokens_details": {
+            "cached_tokens": 8832
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 6278
+          },
+          "prompt_cache_hit_tokens": 8832,
+          "prompt_cache_miss_tokens": 148
+        },
+        "raw_response": "{\"source_quotes\":[\"待核验字段在主视图被可见遮挡物覆盖时，须提供同一字段无遮挡的补充视图。\",\"已明确遮挡且未补图判为 reject；补图是否同一字段不能确认判为 ambiguous。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"r005_evidence\",\"target_roles\":[\"product_photos\",\"package_photos\",\"certificate_pages\",\"declared_metadata\"],\"group_by_label_box\":false,\"fields\":[\"target_field_obstructed\",\"supplement_provided\",\"supplement_same_field\",\"supplement_unobstructed\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留主视图与补充视图的 material_id、page_index、fact 及可选 bbox\",\"无法确定补图与主视图为同一字段时记录不确定原因\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"r005_no_supplement_when_obstructed\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"NOT\",\"child\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"target_field_obstructed\",\"value\":true},{\"op\":\"NOT\",\"child\":{\"op\":\"eq\",\"field\":\"supplement_provided\",\"value\":true}}]}},\"metadata\":\"$facts.r005_evidence\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"已明确遮挡且未补图判为 reject\"},{\"step_id\":\"r005_supplement_different_field\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"NOT\",\"child\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"target_field_obstructed\",\"value\":true},{\"op\":\"eq\",\"field\":\"supplement_provided\",\"value\":true},{\"op\":\"eq\",\"field\":\"supplement_same_field\",\"value\":\"different\"}]}},\"metadata\":\"$facts.r005_evidence\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"须提供同一字段无遮挡的补充视图\"},{\"step_id\":\"r005_supplement_same_field_unknown\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"NOT\",\"child\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"target_field_obstructed\",\"value\":true},{\"op\":\"eq\",\"field\":\"supplement_provided\",\"value\":true},{\"op\":\"eq\",\"field\":\"supplement_same_field\",\"value\":\"unknown\"}]}},\"metadata\":\"$facts.r005_evidence\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"补图是否同一字段不能确认判为 ambiguous\"},{\"step_id\":\"r005_supplement_still_obstructed\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"NOT\",\"child\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"target_field_obstructed\",\"value\":true},{\"op\":\"eq\",\"field\":\"supplement_provided\",\"value\":true},{\"op\":\"eq\",\"field\":\"supplement_same_field\",\"value\":\"same\"},{\"op\":\"eq\",\"field\":\"supplement_unobstructed\",\"value\":false}]}},\"metadata\":\"$facts.r005_evidence\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"须提供同一字段无遮挡的补充视图\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或主视图待核验字段未被可见遮挡物覆盖、无需补证\"],\"reject\":[\"主视图待核验字段明确被可见遮挡物覆盖且未提供补充视图\",\"补图明确为不同字段或补图仍被遮挡，未满足同一字段无遮挡补证\"],\"ambiguous\":[\"是否遮挡未知，或补图是否同一字段不能确认，或补图无遮挡性不可确认\"]},\"clarifications\":[]}}",
+        "validation_errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "original_compile_seconds": 36.281
 }

@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from builder.sop_canonicalizer import canonicalize_sop
 from engine.official.artifact_hash import digest_obj
 
 _SECRET_KEY_SUBSTRINGS = ("api_key", "apikey", "token", "secret", "password", "authorization")
@@ -206,11 +207,12 @@ def assemble_compiled_rule_artifact(
     if missing_policy:
         raise ValueError(f"build_policy 缺少必填字段: {sorted(missing_policy)}")
 
+    sop_canonical = canonicalize_sop(sop_payload)
     version_str = artifact_version or compute_artifact_version(
         rule_id=rule_id,
         rule_version=rule_version,
         source_quotes=source_quotes,
-        sop_payload=sop_payload,
+        sop_payload=sop_canonical,
         build_policy=build_policy,
         source_hash=source_hash,
         dependencies=dependencies,
@@ -220,7 +222,7 @@ def assemble_compiled_rule_artifact(
         "rule_id": rule_id,
         "rule_version": rule_version,
         "source_quotes": list(source_quotes),
-        "sop": copy.deepcopy(sop_payload),
+        "sop": sop_canonical,
         "build_policy": copy.deepcopy(build_policy),
         "artifact": {
             "version": version_str,

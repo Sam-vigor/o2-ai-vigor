@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "0e53d337335eb0d67e735577ee8736005ef3af817d32147edd6178cc51ee050e",
-    "version": "v1.0.0-6b416e0b2fce"
+    "version": "v1.0.0-f7d0ae914b69"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -90,11 +90,11 @@
       {
         "capability": "cap.date_interval@1.0.0",
         "code_sha256": "dcf96e0639c12b54ec61dffcbc6539a2a2639df296b364b48156af2f3d1940bb",
-        "rationale": "复用版本化确定性能力 cap.date_interval@1.0.0（类别: date，严格公历日期解析与闭区间/有效期/撤回日边界校验，严禁使用系统当前时间），规则特有参数 {\"end_date\": \"$facts.certificate_valid_end_date\", \"start_date\": \"$facts.certificate_valid_start_date\", \"target_date\": \"$metadata.review_date\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.date_interval@1.0.0（类别: date，严格公历日期解析与闭区间/有效期/撤回日边界校验，严禁使用系统当前时间），规则特有参数 {\"end_date\": \"$facts.certificate_valid_to\", \"start_date\": \"$facts.certificate_valid_from\", \"target_date\": \"$metadata.review_date\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
-          "end_date": "$facts.certificate_valid_end_date",
-          "start_date": "$facts.certificate_valid_start_date",
+          "end_date": "$facts.certificate_valid_to",
+          "start_date": "$facts.certificate_valid_from",
           "target_date": "$metadata.review_date"
         }
       },
@@ -128,21 +128,18 @@
     "checks": [
       {
         "args": {
-          "end_date": "$facts.certificate_valid_end_date",
+          "end_date": "$facts.certificate_valid_to",
           "mode": "closed_interval",
-          "start_date": "$facts.certificate_valid_start_date",
+          "start_date": "$facts.certificate_valid_from",
           "target_date": "$metadata.review_date"
         },
         "cap_id": "cap.date_interval",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "证明文件有效起始日与截止日须合法且有序，审核基准日期须位于闭区间内。",
-        "step_id": "check_certificate_validity_closed_interval"
+        "source_quote": "证明文件有效起始日与截止日须合法且有序，审核基准日期须位于闭区间内。到期日当天仍满足本条。",
+        "step_id": "s01_date_interval"
       }
     ],
     "clarifications": [],
@@ -154,15 +151,14 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "读取证明文件上的有效起始日与截止日，并记录审核基准日期来源"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
     ],
     "facts_to_check": [
       {
-        "fact_id": "certificate_validity_dates",
+        "fact_id": "f01",
         "fields": [
-          "certificate_valid_start_date",
-          "certificate_valid_end_date"
+          "certificate_valid_from",
+          "certificate_valid_to"
         ],
         "group_by_label_box": false,
         "target_roles": [
@@ -173,23 +169,21 @@
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或证明文件有效起始日/截止日/关键日期证据不可读、缺失导致无法判断"
+        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
       ],
       "pass": [
-        "适用且证明文件有效起始日与截止日合法、有序，且审核基准日期位于闭区间内；包含到期日当天"
+        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
       ],
       "reject": [
-        "无优先冲突/缺口且证明文件日期非法、起始日晚于截止日，或审核基准日期不在闭区间内"
+        "无优先冲突/缺口且任一 compliance check 明确不满足"
       ]
     },
     "normalization": [
-      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
-      "日期按 YYYY-MM-DD 解析为真实公历日期"
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
     "params": {}
   },
   "source_quotes": [
-    "证明文件有效起始日与截止日须合法且有序，审核基准日期须位于闭区间内。",
-    "到期日当天仍满足本条。"
+    "证明文件有效起始日与截止日须合法且有序，审核基准日期须位于闭区间内。到期日当天仍满足本条。"
   ]
 }

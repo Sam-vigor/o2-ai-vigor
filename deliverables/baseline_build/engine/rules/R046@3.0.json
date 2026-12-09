@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "6451cc25897eefdcb9537e231bb8de27551a0510eca2c8360905b793e8972cf1",
-    "version": "v1.0.0-0473e105ab1a"
+    "version": "v1.0.0-b5da31554b7b"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -83,15 +83,18 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"blurred_void_mark\", \"op\": \"eq\", \"value\": false}, \"metadata\": \"$facts.certificate_void_evidence\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"child\": {\"field\": \"void_mark_unconfirmable\", \"op\": \"eq\", \"value\": true}, \"op\": \"NOT\"}, \"metadata\": \"$facts.certificate_void_mark_facts\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "expr": {
-            "field": "blurred_void_mark",
-            "op": "eq",
-            "value": false
+            "child": {
+              "field": "void_mark_unconfirmable",
+              "op": "eq",
+              "value": true
+            },
+            "op": "NOT"
           },
-          "metadata": "$facts.certificate_void_evidence"
+          "metadata": "$facts.certificate_void_mark_facts"
         }
       },
       {
@@ -104,13 +107,13 @@
       {
         "capability": "cap.pattern_format@1.0.0",
         "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
-        "rationale": "复用版本化确定性能力 cap.pattern_format@1.0.0（类别: format，先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式），规则特有参数 {\"date_prefix_fmt\": null, \"raw\": \"$facts.certificate_void_evidence.void_mark_text\", \"require_exact_case\": true, \"void_mark_absence_pattern\": \"^(?!.*作废).*$\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.pattern_format@1.0.0（类别: format，先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式），规则特有参数 {\"date_prefix_fmt\": null, \"non_void_pattern\": \"^(?!作废$).*$\", \"raw\": \"$facts.certificate_void_mark_facts.clear_void_mark_text\", \"require_exact_case\": true} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "date_prefix_fmt": null,
-          "raw": "$facts.certificate_void_evidence.void_mark_text",
-          "require_exact_case": true,
-          "void_mark_absence_pattern": "^(?!.*作废).*$"
+          "non_void_pattern": "^(?!作废$).*$",
+          "raw": "$facts.certificate_void_mark_facts.clear_void_mark_text",
+          "require_exact_case": true
         }
       },
       {
@@ -136,61 +139,38 @@
     "checks": [
       {
         "args": {
+          "expr": {
+            "child": {
+              "field": "void_mark_unconfirmable",
+              "op": "eq",
+              "value": true
+            },
+            "op": "NOT"
+          },
+          "metadata": "$facts.certificate_void_mark_facts"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "ambiguous",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "模糊到无法确认是否为作废标记时判为 ambiguous。",
+        "step_id": "s01_applicability_eval"
+      },
+      {
+        "args": {
           "date_prefix_fmt": null,
-          "pattern": "$params.void_mark_absence_pattern",
-          "raw": "$facts.certificate_void_evidence.void_mark_text",
-          "require_exact_case": "$params.require_exact_case"
+          "pattern": "$params.non_void_pattern",
+          "raw": "$facts.certificate_void_mark_facts.clear_void_mark_text",
+          "require_exact_case": true
         },
         "cap_id": "cap.pattern_format",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
-        "phase": "special_conflict",
+        "phase": "compliance",
         "source_quote": "证明文件出现清晰“作废”标记时，不论有效期是否覆盖审核日，均判为 reject。",
-        "step_id": "R046_clear_void_text"
-      },
-      {
-        "args": {
-          "expr": {
-            "field": "clear_void_mark",
-            "op": "eq",
-            "value": false
-          },
-          "metadata": "$facts.certificate_void_evidence"
-        },
-        "cap_id": "cap.applicability_eval",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "reject",
-        "on_unknown": "ambiguous",
-        "phase": "special_conflict",
-        "source_quote": "证明文件出现清晰“作废”标记时，不论有效期是否覆盖审核日，均判为 reject。",
-        "step_id": "R046_clear_void_visual"
-      },
-      {
-        "args": {
-          "expr": {
-            "field": "blurred_void_mark",
-            "op": "eq",
-            "value": false
-          },
-          "metadata": "$facts.certificate_void_evidence"
-        },
-        "cap_id": "cap.applicability_eval",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "ambiguous",
-        "on_unknown": "ambiguous",
-        "phase": "special_conflict",
-        "source_quote": "模糊到无法确认是否为作废标记时判为 ambiguous。",
-        "step_id": "R046_blurred_void_mark"
+        "step_id": "s02_pattern_format"
       }
     ],
     "clarifications": [],
@@ -202,16 +182,19 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "对清晰或模糊的“作废”标记，记录可见区域定位；无法定位时使用整页引用并说明定位限制"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox；对每个独立标签框记录“作废”标记的可见文本与清晰度。",
+      "若标记模糊，记录模糊原因及所在区域；不得编造坐标，可用整页引用并说明定位限制。",
+      "同一图片含多个独立标签框时分别记录后汇总：任一清晰“作废”即使 clear_void_mark_text 为“作废”；任一模糊到无法确认是否为作废标记即使 void_mark_unconfirmable 为 true。"
     ],
     "facts_to_check": [
       {
-        "fact_id": "certificate_void_evidence",
+        "fact_id": "f01",
         "fields": [
-          "void_mark_text",
-          "clear_void_mark",
-          "blurred_void_mark"
+          "clear_void_mark_text",
+          "label_box_id",
+          "material_id",
+          "page_index",
+          "void_mark_unconfirmable"
         ],
         "group_by_label_box": false,
         "target_roles": [
@@ -222,21 +205,21 @@
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+        "适用但‘作废’标记模糊到无法确认，或关键证据不可读/缺失导致无法判断"
       ],
       "pass": [
-        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+        "适用且未发现清晰‘作废’标记，且不存在无法确认是否为作废标记的情形",
+        "适用条件明确为假(not_applicable)"
       ],
       "reject": [
-        "无优先冲突/缺口且任一 compliance check 明确不满足"
+        "无优先冲突/缺口且证明文件出现清晰‘作废’标记（不论有效期是否覆盖审核日）"
       ]
     },
     "normalization": [
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
     "params": {
-      "require_exact_case": true,
-      "void_mark_absence_pattern": "^(?!.*作废).*$"
+      "non_void_pattern": "^(?!作废$).*$"
     }
   },
   "source_quotes": [

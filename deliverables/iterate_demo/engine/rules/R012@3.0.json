@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "d8342ad9c3222effc1082351bd136918b802b5a01f5361712367d47773c22585",
-    "version": "v1.0.0-ff6845fddec9"
+    "version": "v1.0.0-1ff688d83f46"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -99,11 +99,11 @@
       {
         "capability": "cap.model_norm@1.0.0",
         "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
-        "rationale": "复用版本化确定性能力 cap.model_norm@1.0.0（类别: model，按总则型号规则归一化并比较实际型号与申报型号，严禁 O/0 与 I/1 等价，可选拦截通配符/系列简称），规则特有参数 {\"actual\": \"$facts.package_model\", \"actual_unreadable\": \"$facts.package_model_unreadable\", \"declared\": \"$metadata.declared_model\", \"reject_wildcard\": false} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.model_norm@1.0.0（类别: model，按总则型号规则归一化并比较实际型号与申报型号，严禁 O/0 与 I/1 等价，可选拦截通配符/系列简称），规则特有参数 {\"actual\": \"$facts.package_model\", \"actual_unreadable\": \"$facts.package_model_unreadable_similar\", \"declared\": \"$metadata.declared_model\", \"reject_wildcard\": false} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "actual": "$facts.package_model",
-          "actual_unreadable": "$facts.package_model_unreadable",
+          "actual_unreadable": "$facts.package_model_unreadable_similar",
           "declared": "$metadata.declared_model",
           "reject_wildcard": false
         }
@@ -132,20 +132,17 @@
       {
         "args": {
           "actual": "$facts.package_model",
-          "actual_unreadable": "$facts.package_model_unreadable",
+          "actual_unreadable": "$facts.package_model_unreadable_similar",
           "declared": "$metadata.declared_model",
           "reject_wildcard": "$params.reject_wildcard"
         },
         "cap_id": "cap.model_norm",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "型号含数字 0 或 1 时，包装与申报必须仍按字符身份匹配，不接受字母 O 或 I 替代。图像无法区分相似字符时判为 ambiguous。",
-        "step_id": "check_package_model_similar_char_identity"
+        "step_id": "s01_model_norm"
       }
     ],
     "clarifications": [],
@@ -157,15 +154,14 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "记录包装型号中数字 0/1 与字母 O/I 的区分依据；无法区分时标记 package_model_unreadable=true"
+      "保留包装型号所在 material_id、page_index、fact 及可选 bbox；若相似字符不可辨，记录不可辨原因并判 ambiguous"
     ],
     "facts_to_check": [
       {
-        "fact_id": "package_model_identity",
+        "fact_id": "f01",
         "fields": [
           "package_model",
-          "package_model_unreadable"
+          "package_model_unreadable_similar"
         ],
         "group_by_label_box": false,
         "target_roles": [
@@ -187,13 +183,15 @@
     },
     "normalization": [
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
-      "型号比较：忽略拉丁字母大小写、半角空格和半角连字符；不将 O/0、I/1 视为等价"
+      "cap.model_norm@1.0.0: 型号比较忽略拉丁字母大小写、半角空格和半角连字符；不把 O/0、I/1 视为等价"
     ],
     "params": {
       "reject_wildcard": false
     }
   },
   "source_quotes": [
-    "型号含数字 0 或 1 时，包装与申报必须仍按字符身份匹配，不接受字母 O 或 I 替代。图像无法区分相似字符时判为 ambiguous。"
+    "型号含数字 0 或 1 时，包装与申报必须仍按字符身份匹配，不接受字母 O 或 I 替代。图像无法区分相似字符时判为 ambiguous。",
+    "包装与申报必须仍按字符身份匹配，不接受字母 O 或 I 替代。",
+    "图像无法区分相似字符时判为 ambiguous。"
   ]
 }

@@ -1,7 +1,44 @@
 {
   "rule_id": "R054",
   "rule_version": "3.0",
-  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
-  "artifact_sha256": "4540db91aa76e4e7949dcf24e0e6fb751fce194c42132ec3a07c5a12bdd04a5c",
-  "build_seconds": 0.015
+  "reused": true,
+  "reused_from": "fresh_build_v14",
+  "artifact_sha256": "e0ba0fe908ee41ea10ce599ed6a2d39949523e7b9038f9ccac3967431820b7d7",
+  "reuse_seconds": 0.015,
+  "build_seconds": 0.015,
+  "original_compile_trace": {
+    "rule_id": "R054",
+    "rule_version": "3.0",
+    "source_sha256": "3145f30d6d0a21eaf63a0a549fb6523d309ede11efc9653c9a8bd223688dda99",
+    "passed": true,
+    "build_seconds": 28.953,
+    "call_count": 1,
+    "errors": [],
+    "attempts": [
+      {
+        "attempt": 1,
+        "call_count": 1,
+        "model": "deepseek-flash",
+        "escalated_fallback": false,
+        "latency_ms": 28953.0,
+        "usage": {
+          "prompt_tokens": 8970,
+          "completion_tokens": 5941,
+          "total_tokens": 14911,
+          "prompt_tokens_details": {
+            "cached_tokens": 8832
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 5388
+          },
+          "prompt_cache_hit_tokens": 8832,
+          "prompt_cache_miss_tokens": 138
+        },
+        "raw_response": "{\"source_quotes\":[\"两份均未作废且材料编号相同的证明文件，如果联系方名称不同，应判为 ambiguous 并指出冲突，不自行选择最新上传文件。\",\"两份均未作废且材料编号相同的证明文件\",\"联系方名称不同，应判为 ambiguous 并指出冲突\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"certificate_records\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"material_number\",\"is_voided\",\"contact_party_name\",\"upload_order\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"若判定冲突，记录冲突双方的材料 ID、共同材料编号及各自联系方名称\",\"不得因上传时间较新而自行选择一份证明文件消解冲突\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"conflict_detection\":{\"material_number_field\":\"material_number\",\"voided_field\":\"is_voided\",\"contact_party_field\":\"contact_party_name\",\"require_non_voided\":true,\"require_same_material_number\":true,\"conflict_on_contact_party_diff\":true}},\"checks\":[{\"step_id\":\"R054_valid_conflict_contact_party\",\"phase\":\"special_conflict\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"detect_valid_conflicts\",\"sources\":\"$facts.certificate_records\",\"params\":\"$params.conflict_detection\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"两份均未作废且材料编号相同的证明文件，如果联系方名称不同，应判为 ambiguous 并指出冲突，不自行选择最新上传文件。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"不存在两份均未作废且材料编号相同的证明文件，或上述文件的联系方名称一致\"],\"reject\":[\"规则未定义 reject 情形；仅当存在规则明确的不满足项时按执行器映射\"],\"ambiguous\":[\"存在两份均未作废且材料编号相同但联系方名称不同的证明文件\",\"关键证据不可读或无法确认是否满足冲突条件\"]},\"clarifications\":[]}}",
+        "validation_errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "original_compile_seconds": 28.953
 }

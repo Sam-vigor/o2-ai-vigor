@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "ccadec24a90812425ed629ebffd9657c28d6130801a84374fdd8d7368fddd8c9",
-    "version": "v1.0.0-87cf69fa804b"
+    "version": "v1.0.0-8d2673f08cea"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -100,14 +100,14 @@
       {
         "capability": "cap.spatial_visual@1.0.0",
         "code_sha256": "364339b7a53eb787560e1d639361b583f2c0de1ae8805c856bd70f65ddb44bc1",
-        "rationale": "复用版本化确定性能力 cap.spatial_visual@1.0.0（类别: spatial，基于结构化视觉坐标与属性的确定性几何裁决（upper_half / left_of / min_height_ratio / no_cut_line_cross / icon_count_exact / same_label_box）），规则特有参数 {\"params\": {\"require_discernible_boundary\": \"$params.require_discernible_boundary\", \"target_fields\": \"$params.same_label_target_fields\"}, \"visual_facts\": \"$facts.tag_layout\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.spatial_visual@1.0.0（类别: spatial，基于结构化视觉坐标与属性的确定性几何裁决（upper_half / left_of / min_height_ratio / no_cut_line_cross / icon_count_exact / same_label_box）），规则特有参数 {\"params\": {\"require_label_boundary\": \"$params.require_label_boundary\", \"target_fields\": \"$params.target_fields\"}, \"visual_facts\": \"$facts.r021_same_label_fields\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "params": {
-            "require_discernible_boundary": "$params.require_discernible_boundary",
-            "target_fields": "$params.same_label_target_fields"
+            "require_label_boundary": "$params.require_label_boundary",
+            "target_fields": "$params.target_fields"
           },
-          "visual_facts": "$facts.tag_layout"
+          "visual_facts": "$facts.r021_same_label_fields"
         }
       },
       {
@@ -135,18 +135,18 @@
         "args": {
           "mode": "same_label_box",
           "params": {
-            "require_discernible_boundary": "$params.require_discernible_boundary",
-            "target_fields": "$params.same_label_target_fields"
+            "require_label_boundary": "$params.require_label_boundary",
+            "target_fields": "$params.target_fields"
           },
-          "visual_facts": "$facts.tag_layout"
+          "visual_facts": "$facts.r021_same_label_fields"
         },
         "cap_id": "cap.spatial_visual",
         "cap_version": "1.0.0",
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "“型号”和“材料编号”须位于同一张具有可辨认边界的标签中。",
-        "step_id": "same_label_box_check"
+        "source_quote": "“型号”和“材料编号”须位于同一张具有可辨认边界的标签中。分散在两张标签上，即使同框也不满足要求。",
+        "step_id": "s01_spatial_visual"
       }
     ],
     "clarifications": [],
@@ -158,22 +158,25 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
+      "保留所有涉及“型号”和“材料编号”的标签图像证据的 material_id、page_index、fact 及可选 bbox；标签边界不可辨认或字段不可读时记录不确定原因。"
     ],
     "facts_to_check": [
       {
-        "fact_id": "tag_layout",
+        "fact_id": "f01",
         "fields": [
-          "型号",
-          "材料编号"
+          "label_boundary",
+          "material_number",
+          "model"
         ],
         "group_by_label_box": true,
         "target_roles": [
+          "instruction_photos",
+          "package_photos",
+          "product_photos",
           "tag_photos"
         ],
         "visual_checks": [
-          "label_boundary_discernible",
-          "same_label_box"
+          "same_label_box:model_and_material_number"
         ]
       }
     ],
@@ -192,15 +195,15 @@
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
     "params": {
-      "require_discernible_boundary": true,
-      "same_label_target_fields": [
+      "require_label_boundary": true,
+      "target_fields": [
         "型号",
         "材料编号"
       ]
     }
   },
   "source_quotes": [
-    "“型号”和“材料编号”须位于同一张具有可辨认边界的标签中。",
-    "分散在两张标签上，即使同框也不满足要求。"
+    "“型号”和“材料编号”须位于同一张具有可辨认边界的标签中。分散在两张标签上，即使同框也不满足要求。",
+    "同一图片可能包含多张独立标签。每个可辨认边框内的字段和“作废”标记属于该张标签，不能把一张标签的作废状态作用到整幅图片，也不能将不同标签的字段拼成“同一标签”。"
   ]
 }

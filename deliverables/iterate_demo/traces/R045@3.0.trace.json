@@ -1,7 +1,44 @@
 {
   "rule_id": "R045",
   "rule_version": "3.0",
-  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
-  "artifact_sha256": "c169b8d5e68e2c752fd18707dd1989c2833ca3d1c05beb5b68b924063eff3eeb",
-  "build_seconds": 0.015
+  "reused": true,
+  "reused_from": "fresh_build_v14",
+  "artifact_sha256": "e50c515ad97ab0d91274c2f6e43c22aadbb3c41e6734de98908eb5374c3f0377",
+  "reuse_seconds": 0.015,
+  "build_seconds": 0.015,
+  "original_compile_trace": {
+    "rule_id": "R045",
+    "rule_version": "3.0",
+    "source_sha256": "a8b7692404437573c1db575731aa1a8f0f64438971aba323ce1928cc302015b4",
+    "passed": true,
+    "build_seconds": 83.829,
+    "call_count": 1,
+    "errors": [],
+    "attempts": [
+      {
+        "attempt": 1,
+        "call_count": 1,
+        "model": "deepseek-flash",
+        "escalated_fallback": false,
+        "latency_ms": 83829.0,
+        "usage": {
+          "prompt_tokens": 8955,
+          "completion_tokens": 19846,
+          "total_tokens": 28801,
+          "prompt_tokens_details": {
+            "cached_tokens": 8704
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 18944
+          },
+          "prompt_cache_hit_tokens": 8704,
+          "prompt_cache_miss_tokens": 251
+        },
+        "raw_response": "{\n  \"source_quotes\": [\n    \"证明文件“覆盖型号”须逐项列出完整型号并包含 declared_model。\",\n    \"通配符、系列名和“全部型号”不满足要求。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"certificate_coverage_models\",\n        \"target_roles\": [\n          \"certificate_pages\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"覆盖型号\",\n          \"coverage_models\",\n          \"coverage_models_text\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\n      \"cap.model_norm@1.0.0: 忽略拉丁字母大小写、半角空格和半角连字符；不将 O/0、I/1 视为等价\"\n    ],\n    \"params\": {\n      \"coverage_model_list_pattern\": \"(?s)^(?!.*(?:全部型号|系列|[*?×✕✖])).+$\",\n      \"require_exact_case\": false,\n      \"reject_wildcard\": true,\n      \"reject_series\": true,\n      \"reject_all_models\": true,\n      \"all_models_phrase\": \"全部型号\"\n    },\n    \"checks\": [\n      {\n        \"step_id\": \"check_coverage_contains_declared_model\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.cross_source_match\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"mode\": \"member_in_list\",\n          \"sources\": {\n            \"list\": \"$facts.coverage_models\",\n            \"member\": \"$metadata.declared_model\"\n          },\n          \"params\": {\n            \"normalize\": \"model\",\n            \"reject_wildcard\": \"$params.reject_wildcard\",\n            \"reject_series\": \"$params.reject_series\",\n            \"reject_all_models\": \"$params.reject_all_models\",\n            \"all_models_phrase\": \"$params.all_models_phrase\"\n          }\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"证明文件“覆盖型号”须逐项列出完整型号并包含 declared_model。\"\n      },\n      {\n        \"step_id\": \"check_coverage_models_no_forbidden_tokens\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.pattern_format\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"raw\": \"$facts.coverage_models_text\",\n          \"pattern\": \"$params.coverage_model_list_pattern\",\n          \"require_exact_case\": \"$params.require_exact_case\",\n          \"date_prefix_fmt\": null\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"通配符、系列名和“全部型号”不满足要求。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
+        "validation_errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "original_compile_seconds": 83.829
 }

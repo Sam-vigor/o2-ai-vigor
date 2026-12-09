@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "e04e8df528d033b172e1c164ba2944b4e3d247b0f3c07718c11b73f549ccbc35",
-    "version": "v1.0.0-f9ac668709e7"
+    "version": "v1.0.0-a77056eea219"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -97,13 +97,13 @@
       {
         "capability": "cap.pattern_format@1.0.0",
         "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
-        "rationale": "复用版本化确定性能力 cap.pattern_format@1.0.0（类别: format，先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式），规则特有参数 {\"date_prefix_fmt\": null, \"quantity_field_pattern\": \"^[1-9][0-9]*件$\", \"raw\": \"$facts.quantity_field_text\", \"require_exact_case\": true} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.pattern_format@1.0.0（类别: format，先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式），规则特有参数 {\"date_prefix_fmt\": null, \"quantity_pattern\": \"^[1-9][0-9]*件$\", \"quantity_require_exact_case\": true, \"raw\": \"$facts.quantity_field_text\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "date_prefix_fmt": null,
-          "quantity_field_pattern": "^[1-9][0-9]*件$",
-          "raw": "$facts.quantity_field_text",
-          "require_exact_case": true
+          "quantity_pattern": "^[1-9][0-9]*件$",
+          "quantity_require_exact_case": true,
+          "raw": "$facts.quantity_field_text"
         }
       },
       {
@@ -130,20 +130,17 @@
       {
         "args": {
           "date_prefix_fmt": null,
-          "pattern": "$params.quantity_field_pattern",
+          "pattern": "$params.quantity_pattern",
           "raw": "$facts.quantity_field_text",
-          "require_exact_case": "$params.require_exact_case"
+          "require_exact_case": "$params.quantity_require_exact_case"
         },
         "cap_id": "cap.pattern_format",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "“件数”字段须为不带小数点的正整数，后接“件”",
-        "step_id": "check_quantity_field_format"
+        "source_quote": "“件数”字段须为不带小数点的正整数，后接“件”；0、负数、小数或仅写“一套”不满足要求。",
+        "step_id": "s01_pattern_format"
       }
     ],
     "clarifications": [],
@@ -155,15 +152,16 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
+      "保留“件数”字段所在包装面/区域及原始文本，便于复核格式判定"
     ],
     "facts_to_check": [
       {
-        "fact_id": "quantity_field_text",
+        "fact_id": "f01",
         "fields": [
-          "quantity_field_text"
+          "件数"
         ],
-        "group_by_label_box": true,
+        "group_by_label_box": false,
         "target_roles": [
           "package_photos"
         ],
@@ -185,12 +183,11 @@
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
     "params": {
-      "quantity_field_pattern": "^[1-9][0-9]*件$",
-      "require_exact_case": true
+      "quantity_pattern": "^[1-9][0-9]*件$",
+      "quantity_require_exact_case": true
     }
   },
   "source_quotes": [
-    "“件数”字段须为不带小数点的正整数，后接“件”；0、负数、小数或仅写“一套”不满足要求。",
-    "0、负数、小数或仅写“一套”不满足要求。"
+    "“件数”字段须为不带小数点的正整数，后接“件”；0、负数、小数或仅写“一套”不满足要求。"
   ]
 }

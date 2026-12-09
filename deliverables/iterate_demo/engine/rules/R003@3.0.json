@@ -8,7 +8,7 @@
       },
       {
         "cap_id": "cap.cross_source_match",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
         "version": "1.0.0"
       },
       {
@@ -28,7 +28,7 @@
       }
     ],
     "source_hash": "e3f1015c08afc8cfe770e690cbb03d3e5a16d2ec7fde3ba1fb1dfb5ea9e535cf",
-    "version": "v1.0.0-dd793563ec3c"
+    "version": "v1.0.0-2df6d544fbe1"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -97,18 +97,16 @@
       },
       {
         "capability": "cap.cross_source_match@1.0.0",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
-        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {\"max\": \"$metadata.expected_page_count\", \"min\": \"$params.min_page_number\", \"require_all_integers\": true, \"unique\": true}, \"sources\": {\"page_numbers\": \"$facts.certificate_page_numbers\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
+        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {\"max\": \"$metadata.expected_page_count\", \"min\": \"$params.first_page\"}, \"sources\": {\"page_numbers\": \"$facts.certificate_pages_summary.readable_page_numbers\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "params": {
             "max": "$metadata.expected_page_count",
-            "min": "$params.min_page_number",
-            "require_all_integers": true,
-            "unique": true
+            "min": "$params.first_page"
           },
           "sources": {
-            "page_numbers": "$facts.certificate_page_numbers"
+            "page_numbers": "$facts.certificate_pages_summary.readable_page_numbers"
           }
         }
       },
@@ -122,14 +120,14 @@
       {
         "capability": "cap.numeric_relation@1.0.0",
         "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
-        "rationale": "复用版本化确定性能力 cap.numeric_relation@1.0.0（类别: numeric，基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance），规则特有参数 {\"operator\": \"exact_equal\", \"params\": {}, \"values\": {\"actual\": \"$facts.unreadable_page_count\", \"expected\": \"$params.max_unreadable_pages\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.numeric_relation@1.0.0（类别: numeric，基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance），规则特有参数 {\"operator\": \"le_positive\", \"params\": {}, \"values\": {\"a\": \"$metadata.expected_page_count\", \"b\": \"$facts.certificate_pages_summary.max_possible_distinct_page_number_count\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
-          "operator": "exact_equal",
+          "operator": "le_positive",
           "params": {},
           "values": {
-            "actual": "$facts.unreadable_page_count",
-            "expected": "$params.max_unreadable_pages"
+            "a": "$metadata.expected_page_count",
+            "b": "$facts.certificate_pages_summary.max_possible_distinct_page_number_count"
           }
         }
       },
@@ -151,38 +149,29 @@
   "rule_version": "3.0",
   "sop": {
     "applicability": {
-      "field": "expected_page_count",
-      "op": "exists"
+      "children": [
+        {
+          "field": "expected_page_count",
+          "op": "exists"
+        },
+        {
+          "field": "expected_page_count",
+          "op": "gt",
+          "value": 0
+        }
+      ],
+      "op": "AND"
     },
     "checks": [
-      {
-        "args": {
-          "operator": "exact_equal",
-          "params": {},
-          "values": {
-            "actual": "$facts.certificate_page_count",
-            "expected": "$metadata.expected_page_count"
-          }
-        },
-        "cap_id": "cap.numeric_relation",
-        "cap_version": "1.0.0",
-        "on_fail": "reject",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "须提交第 1 至 N 页",
-        "step_id": "check_page_count_exact"
-      },
       {
         "args": {
           "mode": "int_in_closed_range",
           "params": {
             "max": "$metadata.expected_page_count",
-            "min": "$params.min_page_number",
-            "require_all_integers": true,
-            "unique": true
+            "min": "$params.first_page"
           },
           "sources": {
-            "page_numbers": "$facts.certificate_page_numbers"
+            "page_numbers": "$facts.certificate_pages_summary.readable_page_numbers"
           }
         },
         "cap_id": "cap.cross_source_match",
@@ -190,16 +179,16 @@
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "须提交第 1 至 N 页且每页页码可核对",
-        "step_id": "check_page_numbers_in_range_unique"
+        "source_quote": "页码超范围判为 reject",
+        "step_id": "s01_cross_source_match"
       },
       {
         "args": {
           "operator": "exact_equal",
           "params": {},
           "values": {
-            "actual": "$facts.unreadable_page_count",
-            "expected": "$params.max_unreadable_pages"
+            "a": "$facts.certificate_pages_summary.unreadable_page_count",
+            "b": "$params.max_unreadable_page_numbers"
           }
         },
         "cap_id": "cap.numeric_relation",
@@ -208,7 +197,24 @@
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "页码不可读判为 ambiguous",
-        "step_id": "check_page_numbers_readable"
+        "step_id": "s02_numeric_relation"
+      },
+      {
+        "args": {
+          "operator": "le_positive",
+          "params": {},
+          "values": {
+            "a": "$metadata.expected_page_count",
+            "b": "$facts.certificate_pages_summary.max_possible_distinct_page_number_count"
+          }
+        },
+        "cap_id": "cap.numeric_relation",
+        "cap_version": "1.0.0",
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "明确缺页或页码超范围判为 reject",
+        "step_id": "s03_numeric_relation"
       }
     ],
     "clarifications": [],
@@ -220,17 +226,17 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "记录每张证明文件图片中可见的页码值及其可读性",
-      "记录提交证明文件页数与不可读页码数量"
+      "保留所有证明文件页材料的 material_id、page_index、图内识别页码、页码可读性及可选 bbox"
     ],
     "facts_to_check": [
       {
-        "fact_id": "certificate_pages",
+        "fact_id": "f01",
         "fields": [
-          "page_number",
-          "page_number_readable",
-          "page_count",
+          "distinct_readable_page_count",
+          "max_possible_distinct_page_number_count",
+          "readable_page_count",
+          "readable_page_numbers",
+          "submitted_page_count",
           "unreadable_page_count"
         ],
         "group_by_label_box": false,
@@ -242,21 +248,21 @@
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+        "页码不可读，或关键事实未知，或适用性未知"
       ],
       "pass": [
-        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+        "适用且缺页、页码超范围和页码可读性检查全部通过，或 applicable 明确为 not_applicable"
       ],
       "reject": [
-        "无优先冲突/缺口且任一 compliance check 明确不满足"
+        "存在明确缺页或页码超范围，且无更优先的歧义结论"
       ]
     },
     "normalization": [
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
     "params": {
-      "max_unreadable_pages": 0,
-      "min_page_number": 1
+      "first_page": 1,
+      "max_unreadable_page_numbers": 0
     }
   },
   "source_quotes": [

@@ -8,7 +8,7 @@
       },
       {
         "cap_id": "cap.cross_source_match",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
         "version": "1.0.0"
       },
       {
@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "c0c95ca121dc626f259932e20922160b4d60af4ba0b66ff4ebdf56bb159916bb",
-    "version": "v1.0.0-cdcb8fe60df0"
+    "version": "v1.0.0-abf663843603"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -91,14 +91,14 @@
       },
       {
         "capability": "cap.cross_source_match@1.0.0",
-        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
-        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {}, \"sources\": {\"certificate_first_page\": \"$facts.certificate_first_page_material_number\", \"declared_metadata\": \"$metadata.declared_material_number\", \"package\": \"$facts.package_material_number\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "code_sha256": "70815643774b41fb0ff48cca552109354956085c056ae95a276e50ace8f9796a",
+        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {}, \"sources\": {\"certificate_first_page\": \"$facts.certificate_first_page_material_number\", \"declared\": \"$metadata.declared_material_number\", \"package\": \"$facts.package_material_number\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "params": {},
           "sources": {
             "certificate_first_page": "$facts.certificate_first_page_material_number",
-            "declared_metadata": "$metadata.declared_material_number",
+            "declared": "$metadata.declared_material_number",
             "package": "$facts.package_material_number"
           }
         }
@@ -137,20 +137,17 @@
           "params": {},
           "sources": {
             "certificate_first_page": "$facts.certificate_first_page_material_number",
-            "declared_metadata": "$metadata.declared_material_number",
+            "declared": "$metadata.declared_material_number",
             "package": "$facts.package_material_number"
           }
         },
         "cap_id": "cap.cross_source_match",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "包装、证明首页和商品申报的材料编号须三方一致。",
-        "step_id": "r049_three_party_material_number_equal"
+        "step_id": "s01_cross_source_match"
       }
     ],
     "clarifications": [],
@@ -162,15 +159,27 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "包装来源需保留显示材料编号的 material_id、page_index、fact 及可选 bbox。",
-      "证明首页需保留显示材料编号的 material_id、page_index、fact 及可选 bbox，并明确该页为证明首页。",
-      "商品申报材料编号引用 $metadata.declared_material_number，无需从图片猜测。"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
+      "包装材料编号需来自包装图片的清晰可见内容",
+      "证明首页材料编号需来自证明文件首页的清晰可见内容",
+      "商品申报材料编号需来自任务申报元数据"
     ],
     "facts_to_check": [
       {
-        "fact_id": "package_material_number",
+        "fact_id": "f01",
         "fields": [
-          "material_number"
+          "declared_material_number"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "declared_metadata"
+        ],
+        "visual_checks": []
+      },
+      {
+        "fact_id": "f02",
+        "fields": [
+          "材料编号"
         ],
         "group_by_label_box": false,
         "target_roles": [
@@ -179,9 +188,9 @@
         "visual_checks": []
       },
       {
-        "fact_id": "certificate_first_page_material_number",
+        "fact_id": "f03",
         "fields": [
-          "material_number"
+          "证明首页材料编号"
         ],
         "group_by_label_box": false,
         "target_roles": [
@@ -192,17 +201,18 @@
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或任一来源材料编号缺失/不可读导致无法确认三方一致"
+        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
       ],
       "pass": [
-        "适用且三方材料编号一致，或适用条件明确为假(not_applicable)"
+        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
       ],
       "reject": [
-        "无优先冲突/缺口且包装、证明首页、商品申报三方材料编号存在明确不一致"
+        "无优先冲突/缺口且任一 compliance check 明确不满足"
       ]
     },
     "normalization": [
-      "cap.text_norm@1.0.0: 对材料编号执行 Unicode NFKC 与首尾去空白，内部字符保持原样，不做 O/0、I/1 合并。"
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
+      "材料编号比较仅执行 NFKC 和首尾去空白，内部字符必须一致"
     ],
     "params": {}
   },

@@ -16,7 +16,7 @@
    - 动态观测输入使用 `"$facts.<slot_path>"`，已知元数据使用 `"$metadata.<official_field_path>"`，前置步骤输出使用 `"$step.<step_id>.result"`。
    - **严禁**把必填日期或比较参数写成字面量 `null`（例如 `cap.date_interval` 的 `start_date`/`end_date` 不能为 `null`）。
 4. **适用性（`sop.applicability`）与条件分支（`checks[*].condition`）**：
-   - `sop.applicability` **只能**使用《官方元数据字段字典》中的真实路径（例如 `scenario.has_outer_package`、`declared_quantity`、`scenario.declared_mark_type`、`declared_model`、`language_mode` 等），**严禁**使用未经字典定义的缩写（如 `has_outer_package`、`quantity`、`mark_type`、`model`）或 `$facts.*`。若规则输入声明了 `required_metadata`，`sop.applicability` 仅可使用其中的字段。**只有规则原文明确限定“适用于…/仅当…适用/若…则不适用”时才写入 `sop.applicability`；仅用于按类别分支选择检查项的字段（如 `language_mode`）应放在 `checks[*].condition`，`sop.applicability` 保持 `{"op": "always_true"}`**。
+   - `sop.applicability` **只能**使用《官方元数据字段字典》中的真实路径（例如 `scenario.has_outer_package`、`declared_quantity`、`scenario.declared_mark_type`、`declared_model`、`language_mode`、`withdrawal_date`、`scenario.is_practice_box` 等），**严禁**使用未经字典定义的缩写或 `$facts.*`。若规则输入声明了 `required_metadata`，`sop.applicability` 仅可使用其中的字段。**适用范围统一约定**：凡规则原文明确限定特定商品/场景前提（如“所有有外包装的商品…”→`scenario.has_outer_package==true`、“独立销售的多件…”→`scenario.independent_sale==true AND declared_quantity>1`、“圆标…”→`scenario.declared_mark_type=="圆标"`、“练习盒…”→`scenario.is_practice_box==true`、“被撤回/撤回日…”→`exists(withdrawal_date)`），**必须**写入 `sop.applicability`；若原文仅提及检查对象（如“包装正面与背面…”）而未声明“有外包装的商品”等前置适用范围，或字段仅为覆盖全部分支的开关（如 `language_mode`），则 `sop.applicability` 保持 `{"op": "always_true"}`。
    - AST 合法算子**仅限**：`always_true`、`always_false`、`AND`、`OR`、`NOT`、`exists`、`eq`、`ne`、`in`、`not_in`、`gt`、`ge`、`lt`、`le`。**严禁**输出无 `op` 的 `{"var": ...}` 节点；每个比较节点必须带 `"op"`、`"field"`、`"value"`（`exists` 只需 `"op"` 和 `"field"`）；`AND`/`OR` 使用 `"children": [...]` 列表，**`NOT` 必须使用单对象 `"child": {...}`**（不可用 `children`）。
    - 若规则按条件分分支检查（如 `language_mode == "中文"` / `"英文"` / `"双语"`），**必须**在对应 `checks[i]` 上填写 `"condition"`（合法 AST 表达式），执行器会仅运行满足条件的分支。注意：`condition` 仅用于元数据中**必有明确取值**的分支字段，**严禁**对可能缺失的可选布尔字段写 `eq false` 拦截主检步骤；当 `clarifications` 已拦截语义缺口分支时，非缺口主检步骤应直接设 `condition: {"op": "always_true"}` 或省略 `condition`。
 5. **区分“型号存在/载体位置检查”与“申报型号一致性检查”**：
@@ -50,7 +50,7 @@
   - `mode` **仅限以下 6 种**（严禁自创模式名）：`"upper_half"` | `"left_of"` | `"min_height_ratio"` | `"no_cut_line_cross"` | `"icon_count_exact"` | `"same_label_box"`
   - `args`: `{"mode": "<上述6选1>", "visual_facts": "$facts.<obj>", "params": {...}}`（若 `icon_count_exact` 则 `params.expected_count` 必填且指向整数；若 `min_height_ratio` 则 `params.ratio` 必填且为正数；若规则检查三角形/框/点等非以上 6 种枚举的结构存在性，请改用 `cap.applicability_eval` 对 `$facts.*` 做布尔组合判定，绝不自创 `spatial_visual` 的 `mode`！）
 - **`cap.cross_source_match@1.0.0`**
-  - `mode` **仅限以下 7 种**：`"detect_valid_conflicts"` | `"all_equal"` | `"set_equal_models"` | `"pair_map_exact"` | `"member_in_list"` | `"unique_nonempty"` | `"int_in_closed_range"`
+  - `mode` **仅限以下 7 种**：`"detect_valid_conflicts"` | `"all_equal"` | `"set_equal_models"` | `"pair_map_exact"` | `"member_in_list"` | `"unique_nonempty"`（**仅限原文明确要求序列号/单件编号唯一不重复时使用**） | `"int_in_closed_range"`
   - `args`: `{"mode": "<7选1>", "sources": "$facts.<obj>" 或 {...}, "params": {...}}`
 - **`cap.unit_convert@1.0.0`**
   - `args`: `{"value": "$facts.<val>", "from_unit": "$facts.<u1>", "to_unit": "$params.<u2>", "allowed_conversions": "$params.<dict>"}`

@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "dc637fa17765deec13ca431904b3072a05b9386109822c6b53ed893c001306f6",
-    "version": "v1.0.0-6461a3358dcd"
+    "version": "v1.0.0-b499668c003c"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -86,9 +86,16 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"is_standard_front_view\", \"op\": \"eq\", \"value\": true}, \"metadata\": \"$facts.display_face_practice_mark\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
-        "rule_specific_params": {}
+        "rule_specific_params": {
+          "expr": {
+            "field": "is_standard_front_view",
+            "op": "eq",
+            "value": true
+          },
+          "metadata": "$facts.display_face_practice_mark"
+        }
       },
       {
         "capability": "cap.evidence_builder@1.0.0",
@@ -100,14 +107,11 @@
       {
         "capability": "cap.spatial_visual@1.0.0",
         "code_sha256": "364339b7a53eb787560e1d639361b583f2c0de1ae8805c856bd70f65ddb44bc1",
-        "rationale": "复用版本化确定性能力 cap.spatial_visual@1.0.0（类别: spatial，基于结构化视觉坐标与属性的确定性几何裁决（upper_half / left_of / min_height_ratio / no_cut_line_cross / icon_count_exact / same_label_box）），规则特有参数 {\"params\": {\"include_midline\": \"$params.include_midline\", \"require_standard_front_view\": \"$params.require_standard_front_view\"}, \"visual_facts\": \"$facts.practice_mark_upper_half_position\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.spatial_visual@1.0.0（类别: spatial，基于结构化视觉坐标与属性的确定性几何裁决（upper_half / left_of / min_height_ratio / no_cut_line_cross / icon_count_exact / same_label_box）），规则特有参数 {\"params\": {}, \"visual_facts\": \"$facts.display_face_practice_mark\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
-          "params": {
-            "include_midline": "$params.include_midline",
-            "require_standard_front_view": "$params.require_standard_front_view"
-          },
-          "visual_facts": "$facts.practice_mark_upper_half_position"
+          "params": {},
+          "visual_facts": "$facts.display_face_practice_mark"
         }
       },
       {
@@ -133,23 +137,34 @@
     "checks": [
       {
         "args": {
-          "mode": "upper_half",
-          "params": {
-            "include_midline": "$params.include_midline",
-            "require_standard_front_view": "$params.require_standard_front_view"
+          "expr": {
+            "field": "is_standard_front_view",
+            "op": "eq",
+            "value": true
           },
-          "visual_facts": "$facts.practice_mark_upper_half_position"
+          "metadata": "$facts.display_face_practice_mark"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "on_fail": "ambiguous",
+        "on_unknown": "ambiguous",
+        "phase": "special_conflict",
+        "source_quote": "非标准正视图不足以判定比例时判为 ambiguous。",
+        "step_id": "s01_applicability_eval"
+      },
+      {
+        "args": {
+          "mode": "upper_half",
+          "params": {},
+          "visual_facts": "$facts.display_face_practice_mark"
         },
         "cap_id": "cap.spatial_visual",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "指定标准正视图中，练习标志的中心点须位于展示面上半区，正好在水平中线允许。非标准正视图不足以判定比例时判为 ambiguous。",
-        "step_id": "check_practice_mark_center_upper_half"
+        "source_quote": "指定标准正视图中，练习标志的中心点须位于展示面上半区，正好在水平中线允许。",
+        "step_id": "s02_spatial_visual"
       }
     ],
     "clarifications": [],
@@ -161,50 +176,44 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所检查标准正视图的 material_id、page_index、练习标志中心点或边界框、展示面边界框、水平中线事实及可选 bbox",
-      "非标准正视图或比例不可判定时记录原因，并按 ambiguous 处理"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
+      "仅使用任务指定的标准正视图判断练习标志中心点与展示面上半区的关系",
+      "非标准正视图不能用于位置比例判断，须记录为视图类型不满足并保留不确定原因"
     ],
     "facts_to_check": [
       {
-        "fact_id": "practice_mark_upper_half_position",
+        "fact_id": "f01",
         "fields": [
+          "display_face_bounds",
+          "display_face_midline_y",
           "is_standard_front_view",
-          "view_type",
-          "display_face_bbox",
-          "horizontal_midline_y",
-          "practice_mark_bbox",
-          "practice_mark_center"
+          "practice_mark_center_point"
         ],
         "group_by_label_box": false,
         "target_roles": [
-          "product_photos",
           "package_photos",
-          "tag_photos",
-          "instruction_photos"
+          "product_photos"
         ],
         "visual_checks": [
-          "practice_mark_center_in_upper_half"
+          "upper_half"
         ]
       }
     ],
     "label_conditions": {
       "ambiguous": [
-        "非标准正视图导致比例不可判定，或关键视觉事实不可读/缺失，或适用性未知"
+        "非标准正视图导致不足以判定比例，或标准正视图有效但练习标志中心点/展示面边界/水平中线无法确认"
       ],
       "pass": [
-        "适用且视图标准，练习标志中心点位于展示面上半区（含水平中线）"
+        "适用且标准正视图有效，练习标志中心点位于展示面上半区，或正好位于水平中线"
       ],
       "reject": [
-        "视图标准且练习标志中心点明确位于展示面下半区"
+        "标准正视图有效，且练习标志中心点明确位于展示面水平中线以下"
       ]
     },
     "normalization": [
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
-    "params": {
-      "include_midline": true,
-      "require_standard_front_view": true
-    }
+    "params": {}
   },
   "source_quotes": [
     "指定标准正视图中，练习标志的中心点须位于展示面上半区，正好在水平中线允许。",

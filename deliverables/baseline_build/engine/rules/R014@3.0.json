@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "855d5d555d213e9914f4d9bcfd7eed0930f40ea87d06bc64a49ca17119fc2399",
-    "version": "v1.0.0-69f954ecc889"
+    "version": "v1.0.0-d9df08fc7829"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -97,12 +97,12 @@
       {
         "capability": "cap.pattern_format@1.0.0",
         "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
-        "rationale": "复用版本化确定性能力 cap.pattern_format@1.0.0（类别: format，先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式），规则特有参数 {\"batch_number_pattern\": \"^[0-9]{8}-[0-9]{3}$\", \"date_prefix_fmt\": \"%Y%m%d\", \"raw\": \"$facts.package_batch_number\", \"require_exact_case\": true} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.pattern_format@1.0.0（类别: format，先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式），规则特有参数 {\"batch_pattern\": \"^[0-9]{8}-[0-9]{3}$\", \"date_prefix_fmt\": \"%Y%m%d\", \"raw\": \"$facts.batch_number\", \"require_exact_case\": true} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
-          "batch_number_pattern": "^[0-9]{8}-[0-9]{3}$",
+          "batch_pattern": "^[0-9]{8}-[0-9]{3}$",
           "date_prefix_fmt": "%Y%m%d",
-          "raw": "$facts.package_batch_number",
+          "raw": "$facts.batch_number",
           "require_exact_case": true
         }
       },
@@ -130,20 +130,17 @@
       {
         "args": {
           "date_prefix_fmt": "%Y%m%d",
-          "pattern": "$params.batch_number_pattern",
-          "raw": "$facts.package_batch_number",
+          "pattern": "$params.batch_pattern",
+          "raw": "$facts.batch_number",
           "require_exact_case": "$params.require_exact_case"
         },
         "cap_id": "cap.pattern_format",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "包装“批次号”须为真实公历日期 YYYYMMDD、一个半角连字符、3 位数字流水号。非法日期或字段结构错误判为 reject。",
-        "step_id": "check_batch_number_format"
+        "source_quote": "包装“批次号”须为真实公历日期 YYYYMMDD、一个半角连字符、3 位数字流水号。",
+        "step_id": "s01_pattern_format"
       }
     ],
     "clarifications": [],
@@ -155,12 +152,11 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留包装批次号所在材料的 material_id、page_index、识别文本及可选 bbox",
-      "若批次号不可读或无法定位，记录不确定原因"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
     ],
     "facts_to_check": [
       {
-        "fact_id": "package_batch_number",
+        "fact_id": "f01",
         "fields": [
           "batch_number"
         ],
@@ -186,11 +182,12 @@
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
     "params": {
-      "batch_number_pattern": "^[0-9]{8}-[0-9]{3}$",
+      "batch_pattern": "^[0-9]{8}-[0-9]{3}$",
       "require_exact_case": true
     }
   },
   "source_quotes": [
-    "包装“批次号”须为真实公历日期 YYYYMMDD、一个半角连字符、3 位数字流水号。非法日期或字段结构错误判为 reject。"
+    "包装“批次号”须为真实公历日期 YYYYMMDD、一个半角连字符、3 位数字流水号。",
+    "非法日期或字段结构错误判为 reject。"
   ]
 }

@@ -18,7 +18,7 @@
       }
     ],
     "source_hash": "3dadbffd08817c1b2222cdb19b27108988cb32e1fc5a60cda42533fc543842b5",
-    "version": "v1.0.0-4e0af2ecdcd0"
+    "version": "v1.0.0-5da6fe143fa1"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -79,15 +79,15 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"hollow_circle_present_on_front\", \"op\": \"eq\", \"value\": true}, \"metadata\": \"$facts.front_face_visual\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"field\": \"has_hollow_circle\", \"op\": \"eq\", \"value\": true}, \"metadata\": \"$facts.practice_box_front_symbol\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "expr": {
-            "field": "hollow_circle_present_on_front",
+            "field": "has_hollow_circle",
             "op": "eq",
             "value": true
           },
-          "metadata": "$facts.front_face_visual"
+          "metadata": "$facts.practice_box_front_symbol"
         }
       },
       {
@@ -123,47 +123,45 @@
       {
         "args": {
           "expr": {
-            "field": "hollow_circle_present_on_front",
+            "field": "has_hollow_circle",
             "op": "eq",
             "value": true
           },
-          "metadata": "$facts.front_face_visual"
+          "metadata": "$facts.practice_box_front_symbol"
         },
         "cap_id": "cap.applicability_eval",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "本条要求所有练习盒都在正面展示空心圆",
-        "step_id": "check_front_face_hollow_circle"
+        "step_id": "s01_applicability_eval"
       }
     ],
     "clarifications": [
       {
-        "clarification_id": "R059-peer-conflict-blue-hollow-circle",
+        "clarification_id": "clar_01_peer_conflict",
         "gap_type": "peer_conflict",
-        "message": "规则同时要求所有练习盒正面展示空心圆，并禁止蓝色练习盒正面出现空心圆，且未指定例外或优先级；对蓝色练习盒构成同级冲突，无法确定应满足哪项要求，判为 ambiguous。",
+        "message": "同一规则同时要求练习盒正面展示空心圆、又规定蓝色练习盒正面不得出现空心圆，且未给出例外或优先级，蓝色练习盒的结论无法确定。",
         "non_gap_fallback": "continue_checks",
-        "reason_code": "R059_PEER_CONFLICT_BLUE_HOLLOW_CIRCLE",
+        "reason_code": "peer_conflict_blue_practice_box_hollow_circle",
         "result_label": "ambiguous",
         "source_quotes": [
           "本条要求所有练习盒都在正面展示空心圆",
-          "本条另规定蓝色练习盒正面不得出现空心圆"
+          "本条另规定蓝色练习盒正面不得出现空心圆",
+          "两项为同级要求，未指定例外或优先级。"
         ],
         "trigger_condition": {
           "children": [
             {
-              "field": "scenario.is_practice_box",
-              "op": "eq",
-              "value": true
-            },
-            {
               "field": "scenario.declared_color_version",
               "op": "eq",
               "value": "蓝色"
+            },
+            {
+              "field": "scenario.is_practice_box",
+              "op": "eq",
+              "value": true
             }
           ],
           "op": "AND"
@@ -178,51 +176,44 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox。",
-      "正面是否展示空心圆的证据需引用对应图片区域；无法定位时使用整页引用并说明定位限制。",
-      "蓝色颜色版本仅使用申报元数据 scenario.declared_color_version，不得从图片外观推断颜色。"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
+      "若正面空心圆不可辨，记录遮挡或分辨率限制，不得编造坐标"
     ],
     "facts_to_check": [
       {
-        "fact_id": "front_face_visual",
+        "fact_id": "f01",
         "fields": [
           "front_face_visible",
-          "hollow_circle_present_on_front"
+          "has_hollow_circle",
+          "hollow_circle_bbox"
         ],
         "group_by_label_box": false,
         "target_roles": [
-          "product_photos",
-          "package_photos"
+          "package_photos",
+          "product_photos"
         ],
-        "visual_checks": [
-          "确认目标正面是否为练习盒正面且完整清晰可见",
-          "确认正面是否展示空心圆；无法确认时记录为 null，不得直接记为 false"
-        ]
+        "visual_checks": []
       }
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用性未知",
-        "或命中蓝色练习盒同级冲突澄清",
-        "或正面空心圆存在性/正面可见性不可确认"
+        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
       ],
       "pass": [
-        "适用条件明确为假（非练习盒）",
-        "或适用且全部 compliance checks 通过且未命中冲突澄清"
+        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
       ],
       "reject": [
-        "适用且无优先冲突/缺口，且正面展示空心圆的要求明确不满足"
+        "无优先冲突/缺口且任一 compliance check 明确不满足"
       ]
     },
     "normalization": [
-      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
-      "颜色名称精确比较，内部字符与大小写保留"
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白"
     ],
     "params": {}
   },
   "source_quotes": [
     "本条要求所有练习盒都在正面展示空心圆",
     "本条另规定蓝色练习盒正面不得出现空心圆",
-    "两项为同级要求，未指定例外或优先级"
+    "两项为同级要求，未指定例外或优先级。"
   ]
 }

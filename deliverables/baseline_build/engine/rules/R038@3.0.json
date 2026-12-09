@@ -28,7 +28,7 @@
       }
     ],
     "source_hash": "7dfe72351f86a474af75461c2693cd45d6da7aa9506446dc7bcf2fb6e82828e3",
-    "version": "v1.0.0-47cf48ff38ee"
+    "version": "v1.0.0-0ffc2fd9e062"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -90,9 +90,26 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"children\": [{\"field\": \"gross_weight_present\", \"op\": \"eq\", \"value\": true}, {\"field\": \"net_weight_present\", \"op\": \"eq\", \"value\": true}], \"op\": \"AND\"}, \"metadata\": \"$facts.weights\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
-        "rule_specific_params": {}
+        "rule_specific_params": {
+          "expr": {
+            "children": [
+              {
+                "field": "gross_weight_present",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "field": "net_weight_present",
+                "op": "eq",
+                "value": true
+              }
+            ],
+            "op": "AND"
+          },
+          "metadata": "$facts.weights"
+        }
       },
       {
         "capability": "cap.evidence_builder@1.0.0",
@@ -104,14 +121,14 @@
       {
         "capability": "cap.numeric_relation@1.0.0",
         "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
-        "rationale": "复用版本化确定性能力 cap.numeric_relation@1.0.0（类别: numeric，基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance），规则特有参数 {\"operator\": \"le_positive\", \"params\": {}, \"values\": {\"gross_weight_g\": \"$step.convert_gross_to_g.result\", \"net_weight_g\": \"$step.convert_net_to_g.result\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.numeric_relation@1.0.0（类别: numeric，基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance），规则特有参数 {\"operator\": \"le_positive\", \"params\": {}, \"values\": {\"a\": \"$step.s03_unit_convert.result\", \"b\": \"$step.s02_unit_convert.result\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "operator": "le_positive",
           "params": {},
           "values": {
-            "gross_weight_g": "$step.convert_gross_to_g.result",
-            "net_weight_g": "$step.convert_net_to_g.result"
+            "a": "$step.s03_unit_convert.result",
+            "b": "$step.s02_unit_convert.result"
           }
         }
       },
@@ -125,17 +142,18 @@
       {
         "capability": "cap.unit_convert@1.0.0",
         "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
-        "rationale": "复用版本化确定性能力 cap.unit_convert@1.0.0（类别: numeric，使用 Decimal 进行精确单位换算，拒绝任何不在显式 allowed_conversions 内的隐式换算），规则特有参数 {\"allowed_conversions\": {\"g->g\": \"1\", \"g->kg\": \"0.001\", \"kg->g\": \"1000\"}, \"canonical_unit\": \"g\", \"from_unit\": \"$facts.gross_weight_unit\", \"value\": \"$facts.gross_weight_value\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.unit_convert@1.0.0（类别: numeric，使用 Decimal 进行精确单位换算，拒绝任何不在显式 allowed_conversions 内的隐式换算），规则特有参数 {\"allowed_conversions\": {\"g->g\": \"1\", \"g->kg\": \"0.001\", \"kg->g\": \"1000\", \"kg->kg\": \"1\"}, \"base_unit\": \"g\", \"from_unit\": \"$facts.weights.net_weight_unit\", \"value\": \"$facts.weights.net_weight_value\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "allowed_conversions": {
             "g->g": "1",
             "g->kg": "0.001",
-            "kg->g": "1000"
+            "kg->g": "1000",
+            "kg->kg": "1"
           },
-          "canonical_unit": "g",
-          "from_unit": "$facts.gross_weight_unit",
-          "value": "$facts.gross_weight_value"
+          "base_unit": "g",
+          "from_unit": "$facts.weights.net_weight_unit",
+          "value": "$facts.weights.net_weight_value"
         }
       }
     ],
@@ -154,59 +172,77 @@
     "checks": [
       {
         "args": {
-          "allowed_conversions": "$params.allowed_conversions",
-          "from_unit": "$facts.net_weight_unit",
-          "to_unit": "$params.canonical_unit",
-          "value": "$facts.net_weight_value"
+          "expr": {
+            "children": [
+              {
+                "field": "gross_weight_present",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "field": "net_weight_present",
+                "op": "eq",
+                "value": true
+              }
+            ],
+            "op": "AND"
+          },
+          "metadata": "$facts.weights"
         },
-        "cap_id": "cap.unit_convert",
+        "cap_id": "cap.applicability_eval",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "ambiguous",
+        "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "仅允许 g 与 kg 按 1000 倍换算。",
-        "step_id": "convert_net_to_g"
+        "source_quote": "包装同时给出的净重和总重须为正数",
+        "step_id": "s01_applicability_eval"
       },
       {
         "args": {
           "allowed_conversions": "$params.allowed_conversions",
-          "from_unit": "$facts.gross_weight_unit",
-          "to_unit": "$params.canonical_unit",
-          "value": "$facts.gross_weight_value"
+          "from_unit": "$facts.weights.gross_weight_unit",
+          "to_unit": "$params.base_unit",
+          "value": "$facts.weights.gross_weight_value"
         },
         "cap_id": "cap.unit_convert",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "ambiguous",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "仅允许 g 与 kg 按 1000 倍换算。",
-        "step_id": "convert_gross_to_g"
+        "step_id": "s02_unit_convert"
+      },
+      {
+        "args": {
+          "allowed_conversions": "$params.allowed_conversions",
+          "from_unit": "$facts.weights.net_weight_unit",
+          "to_unit": "$params.base_unit",
+          "value": "$facts.weights.net_weight_value"
+        },
+        "cap_id": "cap.unit_convert",
+        "cap_version": "1.0.0",
+        "on_fail": "ambiguous",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "仅允许 g 与 kg 按 1000 倍换算。",
+        "step_id": "s03_unit_convert"
       },
       {
         "args": {
           "operator": "le_positive",
           "params": {},
           "values": {
-            "gross_weight_g": "$step.convert_gross_to_g.result",
-            "net_weight_g": "$step.convert_net_to_g.result"
+            "a": "$step.s03_unit_convert.result",
+            "b": "$step.s02_unit_convert.result"
           }
         },
         "cap_id": "cap.numeric_relation",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "包装同时给出的净重和总重须为正数，且净重不大于总重。",
-        "step_id": "net_le_gross_and_positive"
+        "source_quote": "净重不大于总重",
+        "step_id": "s04_numeric_relation"
       }
     ],
     "clarifications": [],
@@ -218,23 +254,22 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "记录净重和总重数值及其单位原文，并保留其所在包装、说明或申报元数据来源"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
     ],
     "facts_to_check": [
       {
-        "fact_id": "package_weight_facts",
+        "fact_id": "f01",
         "fields": [
-          "net_weight_value",
-          "net_weight_unit",
+          "gross_weight_present",
+          "gross_weight_unit",
           "gross_weight_value",
-          "gross_weight_unit"
+          "net_weight_present",
+          "net_weight_unit",
+          "net_weight_value"
         ],
         "group_by_label_box": false,
         "target_roles": [
-          "package_photos",
-          "instruction_photos",
-          "declared_metadata"
+          "package_photos"
         ],
         "visual_checks": []
       }
@@ -257,9 +292,10 @@
       "allowed_conversions": {
         "g->g": "1",
         "g->kg": "0.001",
-        "kg->g": "1000"
+        "kg->g": "1000",
+        "kg->kg": "1"
       },
-      "canonical_unit": "g"
+      "base_unit": "g"
     }
   },
   "source_quotes": [

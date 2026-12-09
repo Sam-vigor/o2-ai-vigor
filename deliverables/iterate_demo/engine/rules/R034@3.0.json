@@ -23,7 +23,7 @@
       }
     ],
     "source_hash": "7192462e846e9ca650d965f43c43f93d9b401da3e9564cd3aeedbff6685bc3c6",
-    "version": "v1.0.0-565e5873306a"
+    "version": "v1.0.0-ddb324d13ff6"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -146,14 +146,11 @@
         },
         "cap_id": "cap.fixed_phrase",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
-        "source_quote": "说明须同时给出“使用时不可拆卸”和“收纳时可拆卸”。缺失任一条件或将两条件互换不符合。",
-        "step_id": "check_storage_disassembly_phrases"
+        "source_quote": "申报可在收纳状态拆卸的商品，说明须同时给出“使用时不可拆卸”和“收纳时可拆卸”。",
+        "step_id": "s01_fixed_phrase"
       }
     ],
     "clarifications": [],
@@ -165,17 +162,18 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox；说明文案需保留其所在材料与页定位。"
     ],
     "facts_to_check": [
       {
-        "fact_id": "instruction_texts",
+        "fact_id": "f01",
         "fields": [
-          "texts"
+          "instruction_texts"
         ],
         "group_by_label_box": false,
         "target_roles": [
-          "instruction_photos"
+          "instruction_photos",
+          "package_photos"
         ],
         "visual_checks": []
       }
@@ -204,7 +202,7 @@
     }
   },
   "source_quotes": [
-    "申报可在收纳状态拆卸的商品，说明须同时给出“使用时不可拆卸”和“收纳时可拆卸”。缺失任一条件或将两条件互换不符合。",
-    "说明须同时给出“使用时不可拆卸”和“收纳时可拆卸”。缺失任一条件或将两条件互换不符合。"
+    "申报可在收纳状态拆卸的商品，说明须同时给出“使用时不可拆卸”和“收纳时可拆卸”。",
+    "缺失任一条件或将两条件互换不符合。"
   ]
 }

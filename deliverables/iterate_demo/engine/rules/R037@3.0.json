@@ -17,11 +17,6 @@
         "version": "1.0.0"
       },
       {
-        "cap_id": "cap.pattern_format",
-        "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
-        "version": "1.0.0"
-      },
-      {
         "cap_id": "cap.text_norm",
         "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
         "version": "1.0.0"
@@ -33,14 +28,13 @@
       }
     ],
     "source_hash": "fa3ad76900e5e8de8361cad35a974cfed1ffe007e2037a3bf45c8c069cf1243a",
-    "version": "v1.0.0-0ffababc6281"
+    "version": "v1.0.0-c191ecb934ce"
   },
   "build_policy": {
     "atomic_capabilities": [
       "cap.applicability_eval@1.0.0",
       "cap.evidence_builder@1.0.0",
       "cap.numeric_relation@1.0.0",
-      "cap.pattern_format@1.0.0",
       "cap.text_norm@1.0.0",
       "cap.unit_convert@1.0.0"
     ],
@@ -110,27 +104,15 @@
       {
         "capability": "cap.numeric_relation@1.0.0",
         "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
-        "rationale": "复用版本化确定性能力 cap.numeric_relation@1.0.0（类别: numeric，基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance），规则特有参数 {\"operator\": \"exact_equal\", \"params\": {}, \"values\": {\"converted_package_capacity_ml\": \"$step.convert_capacity_to_ml.result\", \"declared_capacity_ml\": \"$metadata.declared_capacity_ml\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.numeric_relation@1.0.0（类别: numeric，基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance），规则特有参数 {\"operator\": \"exact_equal\", \"params\": {}, \"values\": {\"a\": \"$step.s01_unit_convert.result\", \"b\": \"$metadata.declared_capacity_ml\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "operator": "exact_equal",
           "params": {},
           "values": {
-            "converted_package_capacity_ml": "$step.convert_capacity_to_ml.result",
-            "declared_capacity_ml": "$metadata.declared_capacity_ml"
+            "a": "$step.s01_unit_convert.result",
+            "b": "$metadata.declared_capacity_ml"
           }
-        }
-      },
-      {
-        "capability": "cap.pattern_format@1.0.0",
-        "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
-        "rationale": "复用版本化确定性能力 cap.pattern_format@1.0.0（类别: format，先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式），规则特有参数 {\"allowed_unit_pattern\": \"^(?:mL|L)$\", \"date_prefix_fmt\": null, \"raw\": \"$facts.package_capacity_unit\", \"require_exact_case\": true} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
-        "reused": true,
-        "rule_specific_params": {
-          "allowed_unit_pattern": "^(?:mL|L)$",
-          "date_prefix_fmt": null,
-          "raw": "$facts.package_capacity_unit",
-          "require_exact_case": true
         }
       },
       {
@@ -143,15 +125,15 @@
       {
         "capability": "cap.unit_convert@1.0.0",
         "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
-        "rationale": "复用版本化确定性能力 cap.unit_convert@1.0.0（类别: numeric，使用 Decimal 进行精确单位换算，拒绝任何不在显式 allowed_conversions 内的隐式换算），规则特有参数 {\"allowed_conversions\": {\"L->mL\": \"1000\", \"mL->mL\": \"1\"}, \"from_unit\": \"$facts.package_capacity_unit\", \"target_unit\": \"mL\", \"value\": \"$facts.package_capacity_value\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.unit_convert@1.0.0（类别: numeric，使用 Decimal 进行精确单位换算，拒绝任何不在显式 allowed_conversions 内的隐式换算），规则特有参数 {\"allowed_capacity_conversions\": {\"L->mL\": \"1000\", \"mL->mL\": \"1\"}, \"capacity_reference_unit\": \"mL\", \"from_unit\": \"$facts.package_capacity_unit\", \"value\": \"$facts.package_capacity_value\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
-          "allowed_conversions": {
+          "allowed_capacity_conversions": {
             "L->mL": "1000",
             "mL->mL": "1"
           },
+          "capacity_reference_unit": "mL",
           "from_unit": "$facts.package_capacity_unit",
-          "target_unit": "mL",
           "value": "$facts.package_capacity_value"
         }
       }
@@ -171,59 +153,35 @@
     "checks": [
       {
         "args": {
-          "date_prefix_fmt": null,
-          "pattern": "$params.allowed_unit_pattern",
-          "raw": "$facts.package_capacity_unit",
-          "require_exact_case": "$params.require_exact_case"
-        },
-        "cap_id": "cap.pattern_format",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "reject",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "允许 1 L 等于 1000 mL 的换算，不允许其他单位或额外误差。",
-        "step_id": "check_capacity_unit_allowed"
-      },
-      {
-        "args": {
-          "allowed_conversions": "$params.allowed_conversions",
+          "allowed_conversions": "$params.allowed_capacity_conversions",
           "from_unit": "$facts.package_capacity_unit",
-          "to_unit": "$params.target_unit",
+          "to_unit": "$params.capacity_reference_unit",
           "value": "$facts.package_capacity_value"
         },
         "cap_id": "cap.unit_convert",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "允许 1 L 等于 1000 mL 的换算，不允许其他单位或额外误差。",
-        "step_id": "convert_capacity_to_ml"
+        "step_id": "s01_unit_convert"
       },
       {
         "args": {
           "operator": "exact_equal",
           "params": {},
           "values": {
-            "converted_package_capacity_ml": "$step.convert_capacity_to_ml.result",
-            "declared_capacity_ml": "$metadata.declared_capacity_ml"
+            "a": "$step.s01_unit_convert.result",
+            "b": "$metadata.declared_capacity_ml"
           }
         },
         "cap_id": "cap.numeric_relation",
         "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
         "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "包装容量与 declared_capacity_ml 须一致",
-        "step_id": "compare_capacity_exact"
+        "step_id": "s02_numeric_relation"
       }
     ],
     "clarifications": [],
@@ -235,16 +193,15 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "包装容量读数须记录原始文本、数值和单位；换算结果保留为精确 mL 数值"
+      "保留包装容量数值与单位所在材料的 material_id、page_index、fact 及可选 bbox",
+      "保留转换后的容量数值及与 declared_capacity_ml 比较所依据的申报字段值"
     ],
     "facts_to_check": [
       {
-        "fact_id": "package_capacity",
+        "fact_id": "f01",
         "fields": [
-          "package_capacity_value",
           "package_capacity_unit",
-          "package_capacity_raw_text"
+          "package_capacity_value"
         ],
         "group_by_label_box": false,
         "target_roles": [
@@ -266,21 +223,19 @@
     },
     "normalization": [
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
-      "单位标识保持大小写，仅接受原样 `L` 或 `mL`，不进行同义词扩展"
+      "容量单位文本按原文识别，不自行扩展未授权的单位换算"
     ],
     "params": {
-      "allowed_conversions": {
+      "allowed_capacity_conversions": {
         "L->mL": "1000",
         "mL->mL": "1"
       },
-      "allowed_unit_pattern": "^(?:mL|L)$",
-      "require_exact_case": true,
-      "target_unit": "mL"
+      "capacity_reference_unit": "mL"
     }
   },
   "source_quotes": [
-    "包装容量与 declared_capacity_ml 须一致，允许 1 L 等于 1000 mL 的换算，不允许其他单位或额外误差。",
     "包装容量与 declared_capacity_ml 须一致",
-    "允许 1 L 等于 1000 mL 的换算，不允许其他单位或额外误差。"
+    "允许 1 L 等于 1000 mL 的换算",
+    "不允许其他单位或额外误差"
   ]
 }
