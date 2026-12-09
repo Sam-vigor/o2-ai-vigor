@@ -1,34 +1,7 @@
 {
   "rule_id": "R048",
   "rule_version": "3.0",
-  "source_sha256": "97d03c65b3ae4ff911099f72b3dc4c891903030e14c2e5cd64131471ed86798b",
-  "passed": true,
-  "build_seconds": 70.468,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 70468.0,
-      "usage": {
-        "prompt_tokens": 8195,
-        "completion_tokens": 14187,
-        "total_tokens": 22382,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 13632
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 259
-      },
-      "raw_response": "{\"source_quotes\":[\"任务提供撤回日期的证明文件，在审核基准日期早于撤回日时可继续按有效期判断\",\"在撤回日当天及之后判为 reject\",\"撤回日合法但早于签发日则判为 ambiguous\"],\"sop\":{\"applicability\":{\"op\":\"exists\",\"field\":\"withdrawal_date\"},\"facts_to_check\":[{\"fact_id\":\"certificate_dates\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"issue_date\",\"start_date\",\"end_date\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留证明文件各页的 material_id、page_index、issue_date/start_date/end_date 事实及可选 bbox；撤回日期使用任务 metadata.withdrawal_date\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"日期按 YYYY-MM-DD 严格解析，且仅使用任务提供的 review_date\"],\"params\":{},\"checks\":[{\"step_id\":\"withdrawal_not_before_issue\",\"phase\":\"special_conflict\",\"cap_id\":\"cap.date_interval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"closed_interval\",\"target_date\":\"$facts.issue_date\",\"start_date\":\"$facts.issue_date\",\"end_date\":\"$metadata.withdrawal_date\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"撤回日合法但早于签发日则判为 ambiguous\"},{\"step_id\":\"withdrawal_boundary\",\"phase\":\"compliance\",\"cap_id\":\"cap.date_interval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"withdrawal_boundary\",\"target_date\":\"$metadata.review_date\",\"withdrawal_date\":\"$metadata.withdrawal_date\",\"issue_date\":\"$facts.issue_date\",\"start_date\":\"$facts.start_date\",\"end_date\":\"$facts.end_date\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"在撤回日当天及之后判为 reject\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "6f4af7a67e1fade54fb17275550567149688bbb6667bae767de62860382c9d46",
+  "build_seconds": 0.016
 }

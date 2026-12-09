@@ -1,34 +1,7 @@
 {
   "rule_id": "R001",
   "rule_version": "3.0",
-  "source_sha256": "ede8b6ef97f5e49d6f07ffbeccaabe35b36299b997e2a7db102c2d3909b1706c",
-  "passed": true,
-  "build_seconds": 41.031,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 41015.0,
-      "usage": {
-        "prompt_tokens": 8210,
-        "completion_tokens": 7535,
-        "total_tokens": 15745,
-        "prompt_tokens_details": {
-          "cached_tokens": 0
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 6627
-        },
-        "prompt_cache_hit_tokens": 0,
-        "prompt_cache_miss_tokens": 8210
-      },
-      "raw_response": "{\"source_quotes\":[\"所有有外包装的商品，须提交一张可见包装主面四个边界的实拍图。\",\"未提交主视图，或明确裁去任一边界，判为 reject；遮挡导致不能确认边界时判为 ambiguous。\"],\"sop\":{\"applicability\":{\"op\":\"eq\",\"field\":\"scenario.has_outer_package\",\"value\":true},\"facts_to_check\":[{\"fact_id\":\"r001_package_main_view\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"main_face_photo_submitted\",\"is_real_shot_photo\",\"explicitly_cropped_boundary\",\"boundary_occluded_or_unconfirmable\",\"all_four_boundaries_visible\"],\"visual_checks\":[\"核验是否存在可见包装主面的实拍图\",\"核验包装主面四个边界是否完整可见\",\"区分明确裁去边界与遮挡导致不能确认边界\"]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"对不可确认边界的情形记录遮挡或定位限制原因\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"r001_check_main_view_submitted\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"main_face_photo_submitted\",\"value\":true},\"metadata\":\"$facts.r001_package_main_view\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"未提交主视图\"},{\"step_id\":\"r001_check_real_shot_photo\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"is_real_shot_photo\",\"value\":true},\"metadata\":\"$facts.r001_package_main_view\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"实拍图\"},{\"step_id\":\"r001_check_explicit_crop\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"explicitly_cropped_boundary\",\"value\":false},\"metadata\":\"$facts.r001_package_main_view\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"明确裁去任一边界，判为 reject\"},{\"step_id\":\"r001_check_occlusion\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"boundary_occluded_or_unconfirmable\",\"value\":false},\"metadata\":\"$facts.r001_package_main_view\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"遮挡导致不能确认边界时判为 ambiguous\"},{\"step_id\":\"r001_check_all_four_boundaries_visible\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"all_four_boundaries_visible\",\"value\":true},\"metadata\":\"$facts.r001_package_main_view\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"须提交一张可见包装主面四个边界的实拍图\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "21651a3c28187178e815faa0c8e7cfd1b8ae0cfc8c6a289b50a9c03212107286",
+  "build_seconds": 0.015
 }

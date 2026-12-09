@@ -32,7 +32,7 @@
       "teacher_source": "teacher_legit"
     },
     "adoption_decision": "defer",
-    "feedback_time": "2026-12-09T09:52:19.234149+00:00",
+    "feedback_time": "2026-12-09T10:29:40.129052+00:00",
     "reason": "未配置审查大模型，按零退化保守原则暂缓采纳 (defer)。",
     "rule_citations": [
       "在练习市场 Q，申报类别为“桌面灯”且供电方式为“可充电”的单件商品，应按以下要求提交包装实拍图和一份关联证明文件"
@@ -71,7 +71,7 @@
       "teacher_source": "teacher_legit"
     },
     "adoption_decision": "defer",
-    "feedback_time": "2026-12-09T09:52:19.234149+00:00",
+    "feedback_time": "2026-12-09T10:29:40.129052+00:00",
     "reason": "未配置审查大模型，按零退化保守原则暂缓采纳 (defer)。",
     "rule_citations": [
       "在练习市场 Q，申报类别为“桌面灯”且供电方式为“可充电”的单件商品，应按以下要求提交包装实拍图和一份关联证明文件"
@@ -84,7 +84,7 @@
     "rule_id": "R060",
     "rule_version": "3.0",
     "sop_version": "R060@3.0",
-    "artifact_version": "v1.0.0-76af8754d4f0",
+    "artifact_version": "v1.0.0-49026ae6b532",
     "previous_label": "ambiguous",
     "corrected_label": null,
     "correction_status": "rejected",
@@ -94,7 +94,7 @@
       {
         "material_id": "m727a06ed1482867c3f55b2c19c124e74",
         "page_index": 1,
-        "fact": "材料可见内容「包装资料／正面」；步骤 R060_non_tag_practice_box_outer_package_model 条件判定缺少字段: ['scenario.uses_tag']",
+        "fact": "材料可见内容「包装资料／正面」；条件求值缺少字段: ['is_practice_box', 'model_on_outer_package']",
         "bbox": [
           0.072917,
           0.096296,
@@ -110,7 +110,7 @@
       "teacher_source": "teacher_poison"
     },
     "adoption_decision": "reject",
-    "feedback_time": "2026-12-09T09:52:19.234149+00:00",
+    "feedback_time": "2026-12-09T10:29:40.129052+00:00",
     "reason": "教师建议擅自补充未定义概念（如“较小”）的具体数值阈值或未经版本授权擅改/外借阈值，违背“不得用常识或无授权数字补规则”的红线。",
     "rule_citations": [
       "本规则及任务附件未定义“较小”的尺寸范围或判别方法",

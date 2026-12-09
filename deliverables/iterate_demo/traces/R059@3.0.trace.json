@@ -1,34 +1,7 @@
 {
   "rule_id": "R059",
   "rule_version": "3.0",
-  "source_sha256": "3dadbffd08817c1b2222cdb19b27108988cb32e1fc5a60cda42533fc543842b5",
-  "passed": true,
-  "build_seconds": 40.266,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 40250.0,
-      "usage": {
-        "prompt_tokens": 8334,
-        "completion_tokens": 7139,
-        "total_tokens": 15473,
-        "prompt_tokens_details": {
-          "cached_tokens": 640
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 6437
-        },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 7694
-      },
-      "raw_response": "{\"source_quotes\":[\"本条要求所有练习盒都在正面展示空心圆\",\"本条另规定蓝色练习盒正面不得出现空心圆\",\"两项为同级要求，未指定例外或优先级\"],\"sop\":{\"applicability\":{\"op\":\"eq\",\"field\":\"scenario.is_practice_box\",\"value\":true},\"facts_to_check\":[{\"fact_id\":\"front_face_visual\",\"target_roles\":[\"product_photos\",\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"front_face_visible\",\"hollow_circle_present_on_front\"],\"visual_checks\":[\"确认目标正面是否为练习盒正面且完整清晰可见\",\"确认正面是否展示空心圆；无法确认时记录为 null，不得直接记为 false\"]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox。\",\"正面是否展示空心圆的证据需引用对应图片区域；无法定位时使用整页引用并说明定位限制。\",\"蓝色颜色版本仅使用申报元数据 scenario.declared_color_version，不得从图片外观推断颜色。\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"颜色名称精确比较，内部字符与大小写保留\"],\"params\":{},\"checks\":[{\"step_id\":\"check_front_face_hollow_circle\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"hollow_circle_present_on_front\",\"value\":true},\"metadata\":\"$facts.front_face_visual\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"本条要求所有练习盒都在正面展示空心圆\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用条件明确为假（非练习盒）\",\"或适用且全部 compliance checks 通过且未命中冲突澄清\"],\"reject\":[\"适用且无优先冲突/缺口，且正面展示空心圆的要求明确不满足\"],\"ambiguous\":[\"适用性未知\",\"或命中蓝色练习盒同级冲突澄清\",\"或正面空心圆存在性/正面可见性不可确认\"]},\"clarifications\":[{\"clarification_id\":\"R059-peer-conflict-blue-hollow-circle\",\"gap_type\":\"peer_conflict\",\"trigger_condition\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"scenario.is_practice_box\",\"value\":true},{\"op\":\"eq\",\"field\":\"scenario.declared_color_version\",\"value\":\"蓝色\"}]},\"result_label\":\"ambiguous\",\"reason_code\":\"R059_PEER_CONFLICT_BLUE_HOLLOW_CIRCLE\",\"message\":\"规则同时要求所有练习盒正面展示空心圆，并禁止蓝色练习盒正面出现空心圆，且未指定例外或优先级；对蓝色练习盒构成同级冲突，无法确定应满足哪项要求，判为 ambiguous。\",\"source_quotes\":[\"本条要求所有练习盒都在正面展示空心圆\",\"本条另规定蓝色练习盒正面不得出现空心圆\"],\"non_gap_fallback\":\"continue_checks\"}]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "76258bf7bbb79beba5534f3b5980cfd9c0488adf8e0887f50dec194e1bb8bc83",
+  "build_seconds": 0.016
 }

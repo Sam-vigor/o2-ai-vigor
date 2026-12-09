@@ -18,7 +18,7 @@
       }
     ],
     "source_hash": "c3f258f5b98c79e22e2120c5960968feca6e4473a27910a47a05baf3eddaf82f",
-    "version": "v1.0.0-cae89b64fff5"
+    "version": "v1.0.0-297e636cbbc0"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -79,30 +79,43 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"children\": [{\"field\": \"main_view_obstructed\", \"op\": \"eq\", \"value\": true}, {\"field\": \"supplementary_view_provided\", \"op\": \"eq\", \"value\": true}, {\"field\": \"same_field_confirmable\", \"op\": \"eq\", \"value\": false}], \"op\": \"AND\"}, \"metadata\": \"$facts.obstruction_facts\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"children\": [{\"child\": {\"field\": \"primary_occluded\", \"op\": \"eq\", \"value\": true}, \"op\": \"NOT\"}, {\"children\": [{\"field\": \"supplement_provided\", \"op\": \"eq\", \"value\": true}, {\"field\": \"supplement_same_field_status\", \"op\": \"eq\", \"value\": \"same\"}, {\"field\": \"supplement_unobstructed\", \"op\": \"eq\", \"value\": true}], \"op\": \"AND\"}], \"op\": \"OR\"}, \"metadata\": \"$facts.occlusion_facts\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "expr": {
             "children": [
               {
-                "field": "main_view_obstructed",
-                "op": "eq",
-                "value": true
+                "child": {
+                  "field": "primary_occluded",
+                  "op": "eq",
+                  "value": true
+                },
+                "op": "NOT"
               },
               {
-                "field": "supplementary_view_provided",
-                "op": "eq",
-                "value": true
-              },
-              {
-                "field": "same_field_confirmable",
-                "op": "eq",
-                "value": false
+                "children": [
+                  {
+                    "field": "supplement_provided",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "field": "supplement_same_field_status",
+                    "op": "eq",
+                    "value": "same"
+                  },
+                  {
+                    "field": "supplement_unobstructed",
+                    "op": "eq",
+                    "value": true
+                  }
+                ],
+                "op": "AND"
               }
             ],
-            "op": "AND"
+            "op": "OR"
           },
-          "metadata": "$facts.obstruction_facts"
+          "metadata": "$facts.occlusion_facts"
         }
       },
       {
@@ -136,31 +149,72 @@
       {
         "args": {
           "expr": {
+            "child": {
+              "children": [
+                {
+                  "field": "supplement_provided",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "supplement_same_field_status",
+                  "op": "eq",
+                  "value": "unknown"
+                }
+              ],
+              "op": "AND"
+            },
+            "op": "NOT"
+          },
+          "metadata": "$facts.occlusion_facts"
+        },
+        "cap_id": "cap.applicability_eval",
+        "cap_version": "1.0.0",
+        "condition": {
+          "op": "always_true"
+        },
+        "on_fail": "ambiguous",
+        "on_unknown": "ambiguous",
+        "phase": "special_conflict",
+        "source_quote": "补图是否同一字段不能确认判为 ambiguous。",
+        "step_id": "R005_supplement_identity_ambiguous"
+      },
+      {
+        "args": {
+          "expr": {
             "children": [
               {
-                "field": "main_view_obstructed",
-                "op": "eq",
-                "value": true
+                "child": {
+                  "field": "primary_occluded",
+                  "op": "eq",
+                  "value": true
+                },
+                "op": "NOT"
               },
               {
                 "children": [
                   {
-                    "field": "supplementary_view_provided",
+                    "field": "supplement_provided",
                     "op": "eq",
-                    "value": false
+                    "value": true
                   },
                   {
-                    "field": "supplementary_view_obstructed",
+                    "field": "supplement_same_field_status",
+                    "op": "eq",
+                    "value": "same"
+                  },
+                  {
+                    "field": "supplement_unobstructed",
                     "op": "eq",
                     "value": true
                   }
                 ],
-                "op": "OR"
+                "op": "AND"
               }
             ],
-            "op": "AND"
+            "op": "OR"
           },
-          "metadata": "$facts.obstruction_facts"
+          "metadata": "$facts.occlusion_facts"
         },
         "cap_id": "cap.applicability_eval",
         "cap_version": "1.0.0",
@@ -171,42 +225,7 @@
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "已明确遮挡且未补图判为 reject",
-        "step_id": "check_missing_or_obstructed_supplementary_view"
-      },
-      {
-        "args": {
-          "expr": {
-            "children": [
-              {
-                "field": "main_view_obstructed",
-                "op": "eq",
-                "value": true
-              },
-              {
-                "field": "supplementary_view_provided",
-                "op": "eq",
-                "value": true
-              },
-              {
-                "field": "same_field_confirmable",
-                "op": "eq",
-                "value": false
-              }
-            ],
-            "op": "AND"
-          },
-          "metadata": "$facts.obstruction_facts"
-        },
-        "cap_id": "cap.applicability_eval",
-        "cap_version": "1.0.0",
-        "condition": {
-          "op": "always_true"
-        },
-        "on_fail": "ambiguous",
-        "on_unknown": "ambiguous",
-        "phase": "compliance",
-        "source_quote": "补图是否同一字段不能确认判为 ambiguous",
-        "step_id": "check_unconfirmable_supplementary_view_identity"
+        "step_id": "R005_occlusion_supplement_compliance"
       }
     ],
     "clarifications": [],
@@ -218,21 +237,25 @@
       "all_passed_pass"
     ],
     "evidence_requirements": [
-      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox"
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
+      "记录主视图遮挡判断、补充视图是否提供、补充视图与目标字段同一性判断及补充视图无遮挡判断的证据来源"
     ],
     "facts_to_check": [
       {
-        "fact_id": "obstruction_facts",
+        "fact_id": "occlusion_facts",
         "fields": [
-          "main_view_obstructed",
-          "supplementary_view_provided",
-          "supplementary_view_obstructed",
-          "same_field_confirmable"
+          "target_field",
+          "primary_occluded",
+          "supplement_provided",
+          "supplement_target_field",
+          "supplement_same_field_status",
+          "supplement_unobstructed"
         ],
         "group_by_label_box": false,
         "target_roles": [
           "product_photos",
-          "package_photos"
+          "package_photos",
+          "certificate_pages"
         ],
         "visual_checks": []
       }
@@ -254,8 +277,7 @@
     "params": {}
   },
   "source_quotes": [
-    "待核验字段在主视图被可见遮挡物覆盖时，须提供同一字段无遮挡的补充视图。已明确遮挡且未补图判为 reject；补图是否同一字段不能确认判为 ambiguous。",
-    "已明确遮挡且未补图判为 reject",
-    "补图是否同一字段不能确认判为 ambiguous"
+    "待核验字段在主视图被可见遮挡物覆盖时，须提供同一字段无遮挡的补充视图。",
+    "已明确遮挡且未补图判为 reject；补图是否同一字段不能确认判为 ambiguous。"
   ]
 }

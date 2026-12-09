@@ -1,34 +1,7 @@
 {
   "rule_id": "R033",
   "rule_version": "3.0",
-  "source_sha256": "dc9812f6200cd0d92370b19e002ec12d29869779e224f69414630ce96a8bb3e5",
-  "passed": true,
-  "build_seconds": 33.344,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 33344.0,
-      "usage": {
-        "prompt_tokens": 8187,
-        "completion_tokens": 6390,
-        "total_tokens": 14577,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 5784
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 251
-      },
-      "raw_response": "{\"source_quotes\":[\"组装说明须按顺序标明“1 连接底座”“2 固定主体”“3 检查连接”。\",\"步骤缺失、重复编号或次序颠倒不符合。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"assembly_instruction\",\"target_roles\":[\"instruction_photos\",\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"assembly_instruction_texts\",\"assembly_step_numbers\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"按材料 ID 和 page_index 保留组装说明文本及步骤编号；无法精确定位时可用整页引用并说明定位限制\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"固定文案比较保留内部空格、标点与大小写\"],\"params\":{\"required_steps\":[\"1 连接底座\",\"2 固定主体\",\"3 检查连接\"],\"ordered_steps\":[\"1 连接底座\",\"2 固定主体\",\"3 检查连接\"],\"allow_line_break\":false,\"case_sensitive\":true},\"checks\":[{\"step_id\":\"check_assembly_steps_exact_and_ordered\",\"phase\":\"compliance\",\"cap_id\":\"cap.fixed_phrase\",\"cap_version\":\"1.0.0\",\"args\":{\"texts\":\"$facts.assembly_instruction_texts\",\"required\":\"$params.required_steps\",\"forbidden_pairs\":null,\"ordered_steps\":\"$params.ordered_steps\",\"allow_line_break\":\"$params.allow_line_break\",\"case_sensitive\":\"$params.case_sensitive\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"组装说明须按顺序标明“1 连接底座”“2 固定主体”“3 检查连接”。\"},{\"step_id\":\"check_assembly_step_numbers_unique\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"args\":{\"mode\":\"unique_nonempty\",\"sources\":{\"step_numbers\":\"$facts.assembly_step_numbers\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"步骤缺失、重复编号或次序颠倒不符合。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "6e732e9bdd6829e7208f3fed95fe6c1ac79545c6b33ff2bdd0fef411c929416d",
+  "build_seconds": 0.015
 }

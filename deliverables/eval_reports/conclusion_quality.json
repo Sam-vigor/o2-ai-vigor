@@ -4,21 +4,21 @@
   "input_schema_version": "1.3.1",
   "metrics": {
     "all": 64,
-    "correct": 57,
-    "label_only_correct": 57,
+    "correct": 62,
+    "label_only_correct": 62,
     "applicability_correct": 64,
-    "binary_correct": 46,
+    "binary_correct": 50,
     "binary_truth": 52,
-    "accuracy": 0.890625,
-    "label_only_accuracy": 0.890625,
+    "accuracy": 0.96875,
+    "label_only_accuracy": 0.96875,
     "applicability_accuracy": 1.0,
-    "machine_review_rate": 0.765625,
-    "machine_accuracy": 0.9387755102040817,
-    "correct_decisive_coverage": 0.8846153846153846,
-    "quality": 0.8888221153846154,
-    "pass": 20,
-    "reject": 29,
-    "ambiguous": 15,
+    "machine_review_rate": 0.78125,
+    "machine_accuracy": 1.0,
+    "correct_decisive_coverage": 0.9615384615384616,
+    "quality": 0.9665865384615384,
+    "pass": 23,
+    "reject": 27,
+    "ambiguous": 14,
     "invalid": 0,
     "missing": 0,
     "error": 0,
@@ -42,8 +42,8 @@
       "rule_version": "3.1",
       "expected_label": "pass",
       "expected_applicability": "applicable",
-      "outcome": "pass",
-      "joint_correct": true,
+      "outcome": "ambiguous",
+      "joint_correct": false,
       "issues": []
     },
     {
@@ -232,8 +232,8 @@
       "rule_version": "3.0",
       "expected_label": "pass",
       "expected_applicability": "applicable",
-      "outcome": "reject",
-      "joint_correct": false,
+      "outcome": "pass",
+      "joint_correct": true,
       "issues": []
     },
     {
@@ -252,8 +252,8 @@
       "rule_version": "3.0",
       "expected_label": "ambiguous",
       "expected_applicability": "applicable",
-      "outcome": "reject",
-      "joint_correct": false,
+      "outcome": "ambiguous",
+      "joint_correct": true,
       "issues": []
     },
     {
@@ -262,8 +262,8 @@
       "rule_version": "3.0",
       "expected_label": "pass",
       "expected_applicability": "applicable",
-      "outcome": "reject",
-      "joint_correct": false,
+      "outcome": "pass",
+      "joint_correct": true,
       "issues": []
     },
     {
@@ -482,8 +482,8 @@
       "rule_version": "3.0",
       "expected_label": "reject",
       "expected_applicability": "applicable",
-      "outcome": "ambiguous",
-      "joint_correct": false,
+      "outcome": "reject",
+      "joint_correct": true,
       "issues": []
     },
     {
@@ -492,8 +492,8 @@
       "rule_version": "3.0",
       "expected_label": "pass",
       "expected_applicability": "applicable",
-      "outcome": "ambiguous",
-      "joint_correct": false,
+      "outcome": "pass",
+      "joint_correct": true,
       "issues": []
     },
     {
@@ -592,8 +592,8 @@
       "rule_version": "3.0",
       "expected_label": "pass",
       "expected_applicability": "applicable",
-      "outcome": "ambiguous",
-      "joint_correct": false,
+      "outcome": "pass",
+      "joint_correct": true,
       "issues": []
     },
     {

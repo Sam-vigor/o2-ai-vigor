@@ -1,34 +1,7 @@
 {
   "rule_id": "R016",
   "rule_version": "3.0",
-  "source_sha256": "618c89b78eb8aafd6e35d129e4b491157257d207a136bbdc1de3ff143f41d153",
-  "passed": true,
-  "build_seconds": 35.157,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 35157.0,
-      "usage": {
-        "prompt_tokens": 8184,
-        "completion_tokens": 5575,
-        "total_tokens": 13759,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 4995
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 248
-      },
-      "raw_response": "{\"source_quotes\":[\"包装“支持地址”须以 https:// 开头并具有非空主机名。\",\"只印二维码而无可见地址文字不满足本条\",\"不要求联网访问。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"support_address\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"visible_address_text_present\",\"text\"],\"visual_checks\":[\"识别包装上是否印有可见的“支持地址”文字；仅有二维码不视为可见地址文字。\"]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox。\",\"对支持地址文字保留包装照片的 material_id、page_index、fact 及可选 bbox；不可读或无法定位时记录原因。\",\"需要区分“可见地址文字”“仅二维码”“完全不存在”“不可读/不可确认”等事实状态。\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"support_address_pattern\":\"^https://[^/\\\\s?#]+(?:[/?#]\\\\S*)?$\",\"require_exact_case\":true},\"checks\":[{\"step_id\":\"check_visible_address_text_present\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"visible_address_text_present\",\"value\":true},\"metadata\":\"$facts.support_address\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"只印二维码而无可见地址文字不满足本条\"},{\"step_id\":\"check_support_address_format\",\"phase\":\"compliance\",\"cap_id\":\"cap.pattern_format\",\"cap_version\":\"1.0.0\",\"args\":{\"raw\":\"$facts.support_address.text\",\"pattern\":\"$params.support_address_pattern\",\"require_exact_case\":\"$params.require_exact_case\",\"date_prefix_fmt\":null},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装“支持地址”须以 https:// 开头并具有非空主机名。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "9008476ccf7a4db6a328fd4ba803805e83f887f9ad0c1a38697af3cb08870082",
+  "build_seconds": 0.031
 }

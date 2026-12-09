@@ -1,34 +1,7 @@
 {
   "rule_id": "R018",
   "rule_version": "3.0",
-  "source_sha256": "c98e10fd0538ec80c30686e41ab791f8dd8d7dc5e08eb1f10f39e33d135178ac",
-  "passed": true,
-  "build_seconds": 53.843,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 53843.0,
-      "usage": {
-        "prompt_tokens": 8188,
-        "completion_tokens": 12014,
-        "total_tokens": 20202,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 11166
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 252
-      },
-      "raw_response": "{\n  \"source_quotes\": [\n    \"标为双语版的包装须同时提供“产品名称”和“Product Name”两个非空字段。\",\n    \"只判断字段存在与非空，不要求两个名称逐字翻译一致。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"eq\",\n      \"field\": \"language_mode\",\n      \"value\": \"双语\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"chinese_product_name_field_text\",\n        \"target_roles\": [\n          \"package_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"产品名称字段完整文本（含字段标签与值）\"\n        ],\n        \"visual_checks\": []\n      },\n      {\n        \"fact_id\": \"english_product_name_field_text\",\n        \"target_roles\": [\n          \"package_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"Product Name字段完整文本（含字段标签与值）\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\n      \"保留双语版标识、'产品名称'字段及非空值、'Product Name'字段及非空值的可见证据\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {\n      \"chinese_product_name_pattern\": \"^产品名称[\\\\s:：]*\\\\S[\\\\s\\\\S]*$\",\n      \"english_product_name_pattern\": \"^Product Name[\\\\s:：]*\\\\S[\\\\s\\\\S]*$\",\n      \"require_exact_case\": true\n    },\n    \"checks\": [\n      {\n        \"step_id\": \"check_chinese_product_name_field_nonempty\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.pattern_format\",\n        \"cap_version\": \"1.0.0\",\n        \"args\": {\n          \"raw\": \"$facts.chinese_product_name_field_text\",\n          \"pattern\": \"$params.chinese_product_name_pattern\",\n          \"require_exact_case\": \"$params.require_exact_case\",\n          \"date_prefix_fmt\": null\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"同时提供“产品名称”和“Product Name”两个非空字段\"\n      },\n      {\n        \"step_id\": \"check_english_product_name_field_nonempty\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.pattern_format\",\n        \"cap_version\": \"1.0.0\",\n        \"args\": {\n          \"raw\": \"$facts.english_product_name_field_text\",\n          \"pattern\": \"$params.english_product_name_pattern\",\n          \"require_exact_case\": \"$params.require_exact_case\",\n          \"date_prefix_fmt\": null\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"同时提供“产品名称”和“Product Name”两个非空字段\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "8ca043f4613f9b173ce3b2943226d14f70c0f5dc6cbc14ad436879f40c940d50",
+  "build_seconds": 0.015
 }

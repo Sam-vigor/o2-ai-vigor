@@ -107,6 +107,10 @@ def validate_clarification_branches(
             errors.append(
                 f"{prefix}.trigger_condition 禁止使用 always_true 一刀切扩散为全规则 ambiguous"
             )
+        elif isinstance(sop_payload.get("applicability"), dict) and trigger == sop_payload.get("applicability"):
+            errors.append(
+                f"{prefix}.trigger_condition 禁止与 sop.applicability 完全等价（否则所有适用样本都会被一刀切判为 ambiguous），必须收窄到真正命中语义缺口或冲突的具体子条件"
+            )
 
         if clr.get("result_label") != "ambiguous":
             errors.append(f"{prefix}.result_label 必须固定为 'ambiguous'")
@@ -142,6 +146,46 @@ def validate_clarification_branches(
             errors.append(
                 "存在语义缺口的规则仍须在 sop.checks 中保留不依赖缺口的正常判定分支，不得留空"
             )
+        else:
+            # Collect optional boolean fields gated as eq True in clarifications[*].trigger_condition
+            def _collect_eq_true_fields(node: Any) -> set[str]:
+                out: set[str] = set()
+                if not isinstance(node, dict):
+                    return out
+                if str(node.get("op", "")).lower() == "eq" and node.get("value") is True and isinstance(node.get("field"), str):
+                    out.add(node["field"].strip())
+                for ch in node.get("children", []) if isinstance(node.get("children"), list) else []:
+                    out.update(_collect_eq_true_fields(ch))
+                if isinstance(node.get("child"), dict):
+                    out.update(_collect_eq_true_fields(node["child"]))
+                return out
+
+            def _has_eq_false_on(node: Any, fields: set[str]) -> str | None:
+                if not isinstance(node, dict):
+                    return None
+                if str(node.get("op", "")).lower() == "eq" and node.get("value") is False and isinstance(node.get("field"), str):
+                    f = node["field"].strip()
+                    if f in fields:
+                        return f
+                for ch in node.get("children", []) if isinstance(node.get("children"), list) else []:
+                    hit = _has_eq_false_on(ch, fields)
+                    if hit:
+                        return hit
+                if isinstance(node.get("child"), dict):
+                    return _has_eq_false_on(node["child"], fields)
+                return None
+
+            clr_true_fields: set[str] = set()
+            for clr in clarifications:
+                if isinstance(clr, dict):
+                    clr_true_fields.update(_collect_eq_true_fields(clr.get("trigger_condition")))
+            for c_idx, chk in enumerate(checks):
+                if isinstance(chk, dict) and isinstance(chk.get("condition"), dict):
+                    bad_f = _has_eq_false_on(chk["condition"], clr_true_fields)
+                    if bad_f:
+                        errors.append(
+                            f"sop.checks[{c_idx}].condition 禁止对已被 clarifications 拦截的布尔字段 {bad_f!r} 写 eq false（缺失该字段时会导致 step_condition_unknown），请直接省略 condition 或设为 always_true"
+                        )
 
         # For undefined_threshold rules, forbid unauthorized borrowed numeric thresholds in sop.params
         if expected_gap == "undefined_threshold":

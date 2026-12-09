@@ -1,34 +1,7 @@
 {
   "rule_id": "R030",
   "rule_version": "3.0",
-  "source_sha256": "772397a1f2a9ae0c0ad6201c8ba2c2f642775fae98157e7853d4376a7b1541a6",
-  "passed": true,
-  "build_seconds": 41.172,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 41172.0,
-      "usage": {
-        "prompt_tokens": 8188,
-        "completion_tokens": 8133,
-        "total_tokens": 16321,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 7516
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 252
-      },
-      "raw_response": "{\"source_quotes\":[\"在指定标准正视图中\",\"练习标志高度须不小于同组型号文字字符高度的 1.5 倍\",\"透视或遮挡影响测量时判为 ambiguous\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"r030_visual_measurements\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"is_standard_front_view\",\"view_type\",\"measurement_affected\",\"practice_mark_height\",\"model_text_char_height\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"min_height_ratio\":1.5},\"checks\":[{\"step_id\":\"r030_standard_front_view\",\"phase\":\"special_conflict\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"is_standard_front_view\",\"value\":true},\"metadata\":\"$facts.r030_visual_measurements\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"在指定标准正视图中\"},{\"step_id\":\"r030_measurement_not_affected\",\"phase\":\"special_conflict\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"measurement_affected\",\"value\":false},\"metadata\":\"$facts.r030_visual_measurements\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"透视或遮挡影响测量时判为 ambiguous\"},{\"step_id\":\"r030_min_height_ratio\",\"phase\":\"compliance\",\"cap_id\":\"cap.spatial_visual\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"min_height_ratio\",\"visual_facts\":\"$facts.r030_visual_measurements\",\"params\":{\"ratio\":\"$params.min_height_ratio\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"练习标志高度须不小于同组型号文字字符高度的 1.5 倍\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "e1ab548c3433a81c3d4c6b3342ddacff40151ad0f11c00ba2f7f17b22e64d948",
+  "build_seconds": 0.016
 }

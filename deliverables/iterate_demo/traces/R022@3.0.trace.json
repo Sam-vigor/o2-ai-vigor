@@ -1,34 +1,7 @@
 {
   "rule_id": "R022",
   "rule_version": "3.0",
-  "source_sha256": "be36dcb29ae4969096000f6ea2664d954cfca4584be932c2cb371c55822fcf2a",
-  "passed": true,
-  "build_seconds": 24.953,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 24953.0,
-      "usage": {
-        "prompt_tokens": 8211,
-        "completion_tokens": 4426,
-        "total_tokens": 12637,
-        "prompt_tokens_details": {
-          "cached_tokens": 8064
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 3762
-        },
-        "prompt_cache_hit_tokens": 8064,
-        "prompt_cache_miss_tokens": 147
-      },
-      "raw_response": "{\n  \"source_quotes\": [\n    \"package_longest_edge_mm 小于 80 时，材料编号可位于固定附签；大于或等于 80 时须在外包装。\",\n    \"尺寸缺失判为 ambiguous，不从照片估计。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"material_number_carrier\",\n        \"target_roles\": [\n          \"package_photos\",\n          \"tag_photos\"\n        ],\n        \"group_by_label_box\": true,\n        \"fields\": [\n          \"material_number_on_outer_package\",\n          \"material_number_on_attached_tag\",\n          \"attached_tag_connected\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox；记录材料编号所在载体、附签是否固定连接、包装最长边申报值及不确定原因。\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {\n      \"threshold_mm\": 80\n    },\n    \"checks\": [\n      {\n        \"step_id\": \"check_material_number_carrier\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.carrier_threshold\",\n        \"cap_version\": \"1.0.0\",\n        \"args\": {\n          \"size_mm\": \"$metadata.package_longest_edge_mm\",\n          \"threshold_mm\": \"$params.threshold_mm\",\n          \"on_outer_package\": \"$facts.material_number_on_outer_package\",\n          \"on_attached_tag\": \"$facts.material_number_on_attached_tag\",\n          \"tag_connected\": \"$facts.attached_tag_connected\"\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"package_longest_edge_mm 小于 80 时，材料编号可位于固定附签；大于或等于 80 时须在外包装。尺寸缺失判为 ambiguous，不从照片估计。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\",\n        \"package_longest_edge_mm 缺失，或材料编号载位/附签连接关系不可确认\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "78d44ea7ac936957386859291b8ee0dc8c2ff24801c34ece5f15a5c049fdd559",
+  "build_seconds": 0.016
 }

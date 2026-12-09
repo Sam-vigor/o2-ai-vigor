@@ -1,34 +1,7 @@
 {
   "rule_id": "R049",
   "rule_version": "3.0",
-  "source_sha256": "c0c95ca121dc626f259932e20922160b4d60af4ba0b66ff4ebdf56bb159916bb",
-  "passed": true,
-  "build_seconds": 20.844,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 20844.0,
-      "usage": {
-        "prompt_tokens": 8185,
-        "completion_tokens": 3429,
-        "total_tokens": 11614,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 2917
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 249
-      },
-      "raw_response": "{\"source_quotes\":[\"包装、证明首页和商品申报的材料编号须三方一致。\",\"仅任意两方一致不能满足本条。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"package_material_number\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"material_number\"],\"visual_checks\":[]},{\"fact_id\":\"certificate_first_page_material_number\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"material_number\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"包装来源需保留显示材料编号的 material_id、page_index、fact 及可选 bbox。\",\"证明首页需保留显示材料编号的 material_id、page_index、fact 及可选 bbox，并明确该页为证明首页。\",\"商品申报材料编号引用 $metadata.declared_material_number，无需从图片猜测。\"],\"normalization\":[\"cap.text_norm@1.0.0: 对材料编号执行 Unicode NFKC 与首尾去空白，内部字符保持原样，不做 O/0、I/1 合并。\"],\"params\":{},\"checks\":[{\"step_id\":\"r049_three_party_material_number_equal\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"all_equal\",\"sources\":{\"package\":\"$facts.package_material_number\",\"certificate_first_page\":\"$facts.certificate_first_page_material_number\",\"declared_metadata\":\"$metadata.declared_material_number\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装、证明首页和商品申报的材料编号须三方一致。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且三方材料编号一致，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且包装、证明首页、商品申报三方材料编号存在明确不一致\"],\"ambiguous\":[\"适用条件未知，或任一来源材料编号缺失/不可读导致无法确认三方一致\"]},\"clarifications\":[]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "9af32f42cf7b099c880cbde83e3a543fa602a66ab54b2acb78e23d5eff72cf01",
+  "build_seconds": 0.016
 }

@@ -1,34 +1,7 @@
 {
   "rule_id": "R040",
   "rule_version": "3.0",
-  "source_sha256": "eb1305a9fb414683484e0dee89e107e7ee4ec6ce71ebc1fca2c261bdccdbd1a2",
-  "passed": true,
-  "build_seconds": 28.797,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 28797.0,
-      "usage": {
-        "prompt_tokens": 8188,
-        "completion_tokens": 5411,
-        "total_tokens": 13599,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 4543
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 252
-      },
-      "raw_response": "{\"source_quotes\":[\"包装声明的三类练习填充物百分比须均在 0 至 100 之间，且合计恰好为 100%。不允许把缺失值当作零。\",\"包装声明的三类练习填充物百分比须均在 0 至 100 之间\",\"且合计恰好为 100%。\",\"不允许把缺失值当作零。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"r040_filler_percentages\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":true,\"fields\":[\"filler_1_percent\",\"filler_2_percent\",\"filler_3_percent\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有可见百分比数字的 material_id、page_index、fact 及可选 bbox；缺失或不可读需记录原因\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"percentage_min\":0,\"percentage_max\":100,\"percentage_total\":100},\"checks\":[{\"step_id\":\"check_filler_1_percent_range\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"operator\":\"in_closed_range\",\"values\":{\"value\":\"$facts.filler_1_percent\"},\"params\":{\"min\":\"$params.percentage_min\",\"max\":\"$params.percentage_max\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装声明的三类练习填充物百分比须均在 0 至 100 之间\"},{\"step_id\":\"check_filler_2_percent_range\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"operator\":\"in_closed_range\",\"values\":{\"value\":\"$facts.filler_2_percent\"},\"params\":{\"min\":\"$params.percentage_min\",\"max\":\"$params.percentage_max\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装声明的三类练习填充物百分比须均在 0 至 100 之间\"},{\"step_id\":\"check_filler_3_percent_range\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"operator\":\"in_closed_range\",\"values\":{\"value\":\"$facts.filler_3_percent\"},\"params\":{\"min\":\"$params.percentage_min\",\"max\":\"$params.percentage_max\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装声明的三类练习填充物百分比须均在 0 至 100 之间\"},{\"step_id\":\"check_filler_percent_total\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"operator\":\"sum_percent_100\",\"values\":{\"filler_1_percent\":\"$facts.filler_1_percent\",\"filler_2_percent\":\"$facts.filler_2_percent\",\"filler_3_percent\":\"$facts.filler_3_percent\"},\"params\":{\"target\":\"$params.percentage_total\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"且合计恰好为 100%。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足（百分比越界或合计不等于 100%）\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或任一百分比缺失、不可读导致无法确认\"]},\"clarifications\":[]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "6f3dd5ab365a38fcfae91a3b7a5303a30b8b3eca5328079b491704ab287f651e",
+  "build_seconds": 0.016
 }

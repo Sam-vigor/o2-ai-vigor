@@ -1,59 +1,7 @@
 {
   "rule_id": "R020",
   "rule_version": "3.0",
-  "source_sha256": "13e4b39271d86bed336a5190829642c9956ff42e1d95fc970d6724b61686462c",
-  "passed": true,
-  "build_seconds": 92.688,
-  "call_count": 2,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 68516.0,
-      "usage": {
-        "prompt_tokens": 8195,
-        "completion_tokens": 12986,
-        "total_tokens": 21181,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 12393
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 259
-      },
-      "raw_response": "{\"source_quotes\":[\"序列号应直接标记或固定在商品本体上。\",\"仅出现在外包装或可自由取下的说明纸上不满足要求。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"serial_number_location\",\"target_roles\":[\"product_photos\",\"package_photos\",\"tag_photos\",\"instruction_photos\"],\"group_by_label_box\":false,\"fields\":[\"serial_number_directly_marked_on_product_body\",\"serial_number_fixed_on_product_body\",\"serial_number_only_on_outer_package\",\"serial_number_only_on_removable_instruction\",\"serial_number_mark_existence_confirmable\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"序列号存在但具体值不可读时，仍保留其载体位置与可确认的存在性证据\",\"仅在外包装或可自由取下的说明纸上出现序列号时，保留对应材料与区域证据\",\"目标序列号标记是否存在无法确认时，记录不确定原因，不得编造坐标或位置\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"check_serial_number_on_product_body\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"AND\",\"args\":[{\"op\":\"OR\",\"args\":[{\"op\":\"eq\",\"field\":\"serial_number_directly_marked_on_product_body\",\"value\":true},{\"op\":\"eq\",\"field\":\"serial_number_fixed_on_product_body\",\"value\":true}]},{\"op\":\"ne\",\"field\":\"serial_number_only_on_outer_package\",\"value\":true},{\"op\":\"ne\",\"field\":\"serial_number_only_on_removable_instruction\",\"value\":true}]},\"metadata\":\"$facts.serial_number_location\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"序列号应直接标记或固定在商品本体上。仅出现在外包装或可自由取下的说明纸上不满足要求。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且序列号直接标记或固定在商品本体上\",\"规则明确不适用\"],\"reject\":[\"仅出现在外包装上\",\"仅出现在可自由取下的说明纸上\",\"经完整清晰检查确认序列号未直接标记或固定在商品本体上\"],\"ambiguous\":[\"目标序列号标记是否存在无法确认\",\"载体位置无法确认或关键证据不可读\"]},\"clarifications\":[]}}",
-      "validation_errors": [
-        "sop.checks[0].args.expr.children 必须为非空表达式列表"
-      ],
-      "passed": false
-    },
-    {
-      "attempt": 2,
-      "call_count": 2,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 24172.0,
-      "usage": {
-        "prompt_tokens": 8236,
-        "completion_tokens": 3981,
-        "total_tokens": 12217,
-        "prompt_tokens_details": {
-          "cached_tokens": 8064
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 3371
-        },
-        "prompt_cache_hit_tokens": 8064,
-        "prompt_cache_miss_tokens": 172
-      },
-      "raw_response": "{\n  \"source_quotes\": [\n    \"序列号应直接标记或固定在商品本体上。\",\n    \"仅出现在外包装或可自由取下的说明纸上不满足要求。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"serial_number_evidence\",\n        \"target_roles\": [\n          \"product_photos\",\n          \"package_photos\",\n          \"tag_photos\",\n          \"instruction_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"serial_number_text_visible\",\n          \"serial_number_carrier\",\n          \"serial_number_directly_marked_or_fixed_on_product_body\",\n          \"serial_number_only_on_outer_package\",\n          \"serial_number_only_on_removable_instruction\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\n      \"记录序列号是否直接标记或固定在商品本体上，以及是否仅出现在外包装或可自由取下的说明纸上\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {},\n    \"checks\": [\n      {\n        \"step_id\": \"check_serial_number_on_product_body\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.applicability_eval\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"expr\": {\n            \"op\": \"eq\",\n            \"field\": \"serial_number_directly_marked_or_fixed_on_product_body\",\n            \"value\": true\n          },\n          \"metadata\": \"$facts.serial_number_evidence\"\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"序列号应直接标记或固定在商品本体上。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "0b00186fea1004d6453ed1a520dd98ec2bb3c4dd96c29dcf04f99a62eb84ca12",
+  "build_seconds": 0.0
 }

@@ -28,7 +28,7 @@
       }
     ],
     "source_hash": "c918f49f7daf3a89dd03545936ef8096e52f97b027d113725195d3dd1a9a24fc",
-    "version": "v1.0.0-8bbf212c433f"
+    "version": "v1.0.0-fa4bd651df31"
   },
   "build_policy": {
     "atomic_capabilities": [
@@ -90,9 +90,26 @@
       {
         "capability": "cap.applicability_eval@1.0.0",
         "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
-        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），规则特有参数 {\"expr\": {\"children\": [{\"field\": \"front_weight_value\", \"op\": \"gt\", \"value\": 0}, {\"field\": \"back_weight_value\", \"op\": \"gt\", \"value\": 0}], \"op\": \"AND\"}, \"metadata\": \"$facts.weight_values\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
-        "rule_specific_params": {}
+        "rule_specific_params": {
+          "expr": {
+            "children": [
+              {
+                "field": "front_weight_value",
+                "op": "gt",
+                "value": 0
+              },
+              {
+                "field": "back_weight_value",
+                "op": "gt",
+                "value": 0
+              }
+            ],
+            "op": "AND"
+          },
+          "metadata": "$facts.weight_values"
+        }
       },
       {
         "capability": "cap.evidence_builder@1.0.0",
@@ -104,16 +121,16 @@
       {
         "capability": "cap.numeric_relation@1.0.0",
         "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
-        "rationale": "复用版本化确定性能力 cap.numeric_relation@1.0.0（类别: numeric，基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance），规则特有参数 {\"operator\": \"relative_tolerance\", \"params\": {\"max_rel_diff\": \"$params.max_rel_diff\"}, \"values\": {\"back_weight_g\": \"$step.convert_back_weight_to_g.result\", \"front_weight_g\": \"$step.convert_front_weight_to_g.result\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.numeric_relation@1.0.0（类别: numeric，基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance），规则特有参数 {\"operator\": \"relative_tolerance\", \"params\": {\"tolerance\": \"$params.tolerance_ratio\"}, \"values\": {\"a\": \"$step.front_weight_to_g.result\", \"b\": \"$step.back_weight_to_g.result\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "operator": "relative_tolerance",
           "params": {
-            "max_rel_diff": "$params.max_rel_diff"
+            "tolerance": "$params.tolerance_ratio"
           },
           "values": {
-            "back_weight_g": "$step.convert_back_weight_to_g.result",
-            "front_weight_g": "$step.convert_front_weight_to_g.result"
+            "a": "$step.front_weight_to_g.result",
+            "b": "$step.back_weight_to_g.result"
           }
         }
       },
@@ -127,16 +144,17 @@
       {
         "capability": "cap.unit_convert@1.0.0",
         "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
-        "rationale": "复用版本化确定性能力 cap.unit_convert@1.0.0（类别: numeric，使用 Decimal 进行精确单位换算，拒绝任何不在显式 allowed_conversions 内的隐式换算），规则特有参数 {\"allowed_conversions\": {\"g->g\": \"1\", \"kg->g\": \"1000\"}, \"from_unit\": \"$facts.back_weight_unit\", \"to_unit\": \"g\", \"value\": \"$facts.back_weight_value\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "rationale": "复用版本化确定性能力 cap.unit_convert@1.0.0（类别: numeric，使用 Decimal 进行精确单位换算，拒绝任何不在显式 allowed_conversions 内的隐式换算），规则特有参数 {\"allowed_conversions\": {\"g->g\": \"1\", \"kg->g\": \"1000\", \"mg->g\": \"0.001\"}, \"from_unit\": \"$facts.weight_values.back_weight_unit\", \"target_unit\": \"g\", \"value\": \"$facts.weight_values.back_weight_value\"} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
         "reused": true,
         "rule_specific_params": {
           "allowed_conversions": {
             "g->g": "1",
-            "kg->g": "1000"
+            "kg->g": "1000",
+            "mg->g": "0.001"
           },
-          "from_unit": "$facts.back_weight_unit",
-          "to_unit": "g",
-          "value": "$facts.back_weight_value"
+          "from_unit": "$facts.weight_values.back_weight_unit",
+          "target_unit": "g",
+          "value": "$facts.weight_values.back_weight_value"
         }
       }
     ],
@@ -156,49 +174,59 @@
       {
         "args": {
           "allowed_conversions": "$params.allowed_conversions",
-          "from_unit": "$facts.front_weight_unit",
-          "to_unit": "g",
-          "value": "$facts.front_weight_value"
+          "from_unit": "$facts.weight_values.front_weight_unit",
+          "to_unit": "$params.target_unit",
+          "value": "$facts.weight_values.front_weight_value"
         },
         "cap_id": "cap.unit_convert",
         "cap_version": "1.0.0",
         "condition": {
           "op": "always_true"
         },
-        "on_fail": "ambiguous",
+        "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "包装正面与背面标称重量换算为 g 后",
-        "step_id": "convert_front_weight_to_g"
+        "step_id": "front_weight_to_g"
       },
       {
         "args": {
           "allowed_conversions": "$params.allowed_conversions",
-          "from_unit": "$facts.back_weight_unit",
-          "to_unit": "g",
-          "value": "$facts.back_weight_value"
+          "from_unit": "$facts.weight_values.back_weight_unit",
+          "to_unit": "$params.target_unit",
+          "value": "$facts.weight_values.back_weight_value"
         },
         "cap_id": "cap.unit_convert",
         "cap_version": "1.0.0",
         "condition": {
           "op": "always_true"
         },
-        "on_fail": "ambiguous",
+        "on_fail": "reject",
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "包装正面与背面标称重量换算为 g 后",
-        "step_id": "convert_back_weight_to_g"
+        "step_id": "back_weight_to_g"
       },
       {
         "args": {
-          "operator": "le_positive",
-          "params": {},
-          "values": {
-            "back_weight_g": "$step.convert_back_weight_to_g.result",
-            "front_weight_g": "$step.convert_front_weight_to_g.result"
-          }
+          "expr": {
+            "children": [
+              {
+                "field": "front_weight_value",
+                "op": "gt",
+                "value": 0
+              },
+              {
+                "field": "back_weight_value",
+                "op": "gt",
+                "value": 0
+              }
+            ],
+            "op": "AND"
+          },
+          "metadata": "$facts.weight_values"
         },
-        "cap_id": "cap.numeric_relation",
+        "cap_id": "cap.applicability_eval",
         "cap_version": "1.0.0",
         "condition": {
           "op": "always_true"
@@ -207,17 +235,17 @@
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "两个值均须大于零",
-        "step_id": "check_weights_positive"
+        "step_id": "weights_must_be_positive"
       },
       {
         "args": {
           "operator": "relative_tolerance",
           "params": {
-            "max_rel_diff": "$params.max_rel_diff"
+            "tolerance": "$params.tolerance_ratio"
           },
           "values": {
-            "back_weight_g": "$step.convert_back_weight_to_g.result",
-            "front_weight_g": "$step.convert_front_weight_to_g.result"
+            "a": "$step.front_weight_to_g.result",
+            "b": "$step.back_weight_to_g.result"
           }
         },
         "cap_id": "cap.numeric_relation",
@@ -229,7 +257,7 @@
         "on_unknown": "ambiguous",
         "phase": "compliance",
         "source_quote": "相差不得超过较大值的 1%。两个值均须大于零，恰好 1% 允许。",
-        "step_id": "check_relative_tolerance"
+        "step_id": "weights_relative_tolerance"
       }
     ],
     "clarifications": [],
@@ -242,11 +270,12 @@
     ],
     "evidence_requirements": [
       "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
-      "分别记录包装正面与背面的标称重量原始数值与单位，并保留换算到 g 的中间结果"
+      "记录包装正面称重标注与背面称重标注各自的原始数值与单位，并注明所在材料与图像区域",
+      "若某面称重标注不可读或被遮挡，须记录该面不可读原因，不得用另一面的值替代"
     ],
     "facts_to_check": [
       {
-        "fact_id": "r041_package_weight_values",
+        "fact_id": "weight_values",
         "fields": [
           "front_weight_value",
           "front_weight_unit",
@@ -255,39 +284,39 @@
         ],
         "group_by_label_box": false,
         "target_roles": [
-          "package_photos",
-          "declared_metadata"
+          "package_photos"
         ],
         "visual_checks": []
       }
     ],
     "label_conditions": {
       "ambiguous": [
-        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+        "适用条件未知，或命中优先冲突/缺口，或某面称重数值/单位不可读导致无法换算与比较"
       ],
       "pass": [
         "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
       ],
       "reject": [
-        "无优先冲突/缺口且任一 compliance check 明确不满足"
+        "无优先冲突/缺口且任一 compliance check 明确不满足（如某面称重换算为 g 后不大于零，或两面差值超过较大值的 1%）"
       ]
     },
     "normalization": [
       "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
-      "重量数值按原文换算为 g 后精确比较，不添加额外容差"
+      "单位换算仅按 sop.params.allowed_conversions 中明示的换算关系执行，不自行添加容差或未列明单位"
     ],
     "params": {
       "allowed_conversions": {
         "g->g": "1",
-        "kg->g": "1000"
+        "kg->g": "1000",
+        "mg->g": "0.001"
       },
-      "max_rel_diff": 0.01
+      "positive_lower_bound": 0,
+      "target_unit": "g",
+      "tolerance_ratio": 0.01
     }
   },
   "source_quotes": [
-    "包装正面与背面标称重量换算为 g 后，相差不得超过较大值的 1%。两个值均须大于零，恰好 1% 允许。",
-    "包装正面与背面标称重量换算为 g 后",
-    "相差不得超过较大值的 1%",
+    "包装正面与背面标称重量换算为 g 后，相差不得超过较大值的 1%。",
     "两个值均须大于零，恰好 1% 允许。"
   ]
 }

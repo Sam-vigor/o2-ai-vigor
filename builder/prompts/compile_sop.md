@@ -10,12 +10,13 @@
    - 每个 `checks` 步骤的 `source_quote` 也必须是原文精确子串。
 3. **仅使用已注册能力与受支持参数契约（禁止捏造 mode/operator）**：
    - 每个步骤 `checks[i]` 仅允许包含以下键：`step_id`、`phase`、`cap_id`、`cap_version`、`args`、可选 `condition`、`on_fail`、可选 `on_unknown`、`source_quote`。
+   - **专用能力优先原则（保证多次构建一致性）**：凡规则涉及以下语义，**必须**选用对应专用能力而非泛化 `cap.applicability_eval`：同一标签框/同框核验用 `cap.spatial_visual(mode="same_label_box")`；日期区间/有效期/撤回边界用 `cap.date_interval`；外包装/附签尺寸阈值用 `cap.carrier_threshold`；正则编号格式用 `cap.pattern_format`；固定文案/步骤顺序用 `cap.fixed_phrase`；单位换算用 `cap.unit_convert`；数值比较/容差用 `cap.numeric_relation`；型号归一比对用 `cap.model_norm`；跨来源一致/作废冲突用 `cap.cross_source_match`。
    - **禁止**把 `cap.text_norm` 或 `cap.evidence_builder` 作为 `checks[*]` 步骤直接调用。
    - 规则特有的阈值、正则、固定文案、天数、允许换算表等**必须**放入 `sop.params`，并在 `checks[*].args` 中使用 `"$params.<key>"` 引用（绝不留给 Fact-Binder 在推理时临时猜测或覆写）。
    - 动态观测输入使用 `"$facts.<slot_path>"`，已知元数据使用 `"$metadata.<official_field_path>"`，前置步骤输出使用 `"$step.<step_id>.result"`。
    - **严禁**把必填日期或比较参数写成字面量 `null`（例如 `cap.date_interval` 的 `start_date`/`end_date` 不能为 `null`）。
 4. **适用性（`sop.applicability`）与条件分支（`checks[*].condition`）**：
-   - `sop.applicability` **只能**使用《官方元数据字段字典》中的真实路径（例如 `scenario.has_outer_package`、`declared_quantity`、`scenario.declared_mark_type`、`declared_model`、`language_mode` 等），**严禁**使用未经字典定义的缩写（如 `has_outer_package`、`quantity`、`mark_type`、`model`）或 `$facts.*`。
+   - `sop.applicability` **只能**使用《官方元数据字段字典》中的真实路径（例如 `scenario.has_outer_package`、`declared_quantity`、`scenario.declared_mark_type`、`declared_model`、`language_mode` 等），**严禁**使用未经字典定义的缩写（如 `has_outer_package`、`quantity`、`mark_type`、`model`）或 `$facts.*`。若规则输入声明了 `required_metadata`，`sop.applicability` 仅可使用其中的字段。**只有规则原文明确限定“适用于…/仅当…适用/若…则不适用”时才写入 `sop.applicability`；仅用于按类别分支选择检查项的字段（如 `language_mode`）应放在 `checks[*].condition`，`sop.applicability` 保持 `{"op": "always_true"}`**。
    - AST 合法算子**仅限**：`always_true`、`always_false`、`AND`、`OR`、`NOT`、`exists`、`eq`、`ne`、`in`、`not_in`、`gt`、`ge`、`lt`、`le`。**严禁**输出无 `op` 的 `{"var": ...}` 节点；每个比较节点必须带 `"op"`、`"field"`、`"value"`（`exists` 只需 `"op"` 和 `"field"`）；`AND`/`OR` 使用 `"children": [...]` 列表，**`NOT` 必须使用单对象 `"child": {...}`**（不可用 `children`）。
    - 若规则按条件分分支检查（如 `language_mode == "中文"` / `"英文"` / `"双语"`），**必须**在对应 `checks[i]` 上填写 `"condition"`（合法 AST 表达式），执行器会仅运行满足条件的分支。注意：`condition` 仅用于元数据中**必有明确取值**的分支字段，**严禁**对可能缺失的可选布尔字段写 `eq false` 拦截主检步骤；当 `clarifications` 已拦截语义缺口分支时，非缺口主检步骤应直接设 `condition: {"op": "always_true"}` 或省略 `condition`。
 5. **区分“型号存在/载体位置检查”与“申报型号一致性检查”**：
@@ -26,7 +27,7 @@
    - 特别冲突优先判 `ambiguous` 时（如作废后多份未作废材料冲突），步骤使用 `"phase": "special_conflict"` 且 `"on_fail": "ambiguous"`。
    - 当某项检查不满足按规则应判 `ambiguous`（例如“撤回日早于签发日判为 ambiguous”）时，设置 `"on_fail": "ambiguous"`；执行器会严格按声明映射输出。
 7. **语义缺口规则澄清（`sop.clarifications`）**：
-   - 仅当原文存在同级冲突或未定义关键阈值时生成 `clarifications`，且每条澄清对象**必须**包含全部 7 个字段：`clarification_id`（非空字符串）、`gap_type`（仅限 `"peer_conflict"` 或 `"undefined_threshold"`）、`trigger_condition`（合法 AST，**严禁** `always_true`）、`result_label`（固定为 `"ambiguous"`）、`reason_code`（非空字符串）、`message`（非空中文说明）、`source_quotes`（非空原文逐字子串数组），可选 `non_gap_fallback: "continue_checks"`；严禁在 `sop.params` 填入原文未授权的外借阈值；必须保留非缺口分支的正常 `checks`。
+   - 仅当原文存在同级冲突或未定义关键阈值时生成 `clarifications`，且每条澄清对象**必须**包含全部 7 个字段：`clarification_id`（非空字符串）、`gap_type`（仅限 `"peer_conflict"` 或 `"undefined_threshold"`）、`trigger_condition`（合法 AST，**严禁** `always_true`，且**严禁与 `sop.applicability` 等价**，必须收窄到真正命中缺口/冲突的具体子条件，例如使用附签或存在冲突字段）、`result_label`（固定为 `"ambiguous"`）、`reason_code`（非空字符串）、`message`（非空中文说明）、`source_quotes`（非空原文逐字子串数组），可选 `non_gap_fallback: "continue_checks"`；严禁在 `sop.params` 填入原文未授权的外借阈值；必须保留非缺口分支的正常 `checks`。
 
 ## 二、各能力严格入参契约（禁止超出以下枚举与必填键）
 

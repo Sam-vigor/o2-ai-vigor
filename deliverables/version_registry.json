@@ -5,33 +5,33 @@
   "history": [
     {
       "action": "register",
-      "at": "2026-12-09T09:52:19.430590+00:00",
-      "root_sha256": "868f9e97dfdf96c1ee6125d58c9a3feab84c0b473b59ad02e743759639e84290",
-      "version_id": "rel-868f9e97dfdf"
+      "at": "2026-12-09T10:29:40.300277+00:00",
+      "root_sha256": "c496af5aa9bed2c70d95cdb81a0c68b2f0e287dbae5c4e0073ba230b675525ff",
+      "version_id": "rel-c496af5aa9be"
     },
     {
       "action": "register",
-      "at": "2026-12-09T09:52:19.518223+00:00",
-      "root_sha256": "241f8fd0012c44eaec4df7841e7733d669a148b995c1acad0914e102dec13de9",
-      "version_id": "rel-241f8fd0012c"
+      "at": "2026-12-09T10:29:40.384819+00:00",
+      "root_sha256": "c4e13792b29304c7c6684586a48c219214ddc454dd99241b2d211b932e5b0f1e",
+      "version_id": "rel-c4e13792b293"
     }
   ],
   "releases": {
-    "rel-241f8fd0012c": {
-      "build_dir": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\o2-ai-vigor\\deliverables\\iterate_demo",
-      "created_at": "2026-12-09T09:52:19.518223+00:00",
-      "note": "iterate:fb-deliverable-demo:no_change",
-      "parent_sha256": "868f9e97dfdf96c1ee6125d58c9a3feab84c0b473b59ad02e743759639e84290",
-      "root_sha256": "241f8fd0012c44eaec4df7841e7733d669a148b995c1acad0914e102dec13de9",
-      "version_id": "rel-241f8fd0012c"
-    },
-    "rel-868f9e97dfdf": {
+    "rel-c496af5aa9be": {
       "build_dir": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\o2-ai-vigor\\deliverables\\baseline_build",
-      "created_at": "2026-12-09T09:52:19.430590+00:00",
+      "created_at": "2026-12-09T10:29:40.300277+00:00",
       "note": "baseline_locked_for_iterate",
       "parent_sha256": null,
-      "root_sha256": "868f9e97dfdf96c1ee6125d58c9a3feab84c0b473b59ad02e743759639e84290",
-      "version_id": "rel-868f9e97dfdf"
+      "root_sha256": "c496af5aa9bed2c70d95cdb81a0c68b2f0e287dbae5c4e0073ba230b675525ff",
+      "version_id": "rel-c496af5aa9be"
+    },
+    "rel-c4e13792b293": {
+      "build_dir": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\o2-ai-vigor\\deliverables\\iterate_demo",
+      "created_at": "2026-12-09T10:29:40.384819+00:00",
+      "note": "iterate:fb-deliverable-v12:no_change",
+      "parent_sha256": "c496af5aa9bed2c70d95cdb81a0c68b2f0e287dbae5c4e0073ba230b675525ff",
+      "root_sha256": "c4e13792b29304c7c6684586a48c219214ddc454dd99241b2d211b932e5b0f1e",
+      "version_id": "rel-c4e13792b293"
     }
   },
   "schema_version": "1.0"

@@ -1,34 +1,7 @@
 {
   "rule_id": "R034",
   "rule_version": "3.0",
-  "source_sha256": "7192462e846e9ca650d965f43c43f93d9b401da3e9564cd3aeedbff6685bc3c6",
-  "passed": true,
-  "build_seconds": 31.469,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 31469.0,
-      "usage": {
-        "prompt_tokens": 8186,
-        "completion_tokens": 6082,
-        "total_tokens": 14268,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 5606
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 250
-      },
-      "raw_response": "{\"source_quotes\":[\"申报可在收纳状态拆卸的商品，说明须同时给出“使用时不可拆卸”和“收纳时可拆卸”。缺失任一条件或将两条件互换不符合。\",\"说明须同时给出“使用时不可拆卸”和“收纳时可拆卸”。缺失任一条件或将两条件互换不符合。\"],\"sop\":{\"applicability\":{\"op\":\"eq\",\"field\":\"scenario.can_disassemble_in_storage\",\"value\":true},\"facts_to_check\":[{\"fact_id\":\"instruction_texts\",\"target_roles\":[\"instruction_photos\"],\"group_by_label_box\":false,\"fields\":[\"texts\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"required_phrases\":[\"使用时不可拆卸\",\"收纳时可拆卸\"],\"allow_line_break\":true,\"case_sensitive\":true},\"checks\":[{\"step_id\":\"check_storage_disassembly_phrases\",\"phase\":\"compliance\",\"cap_id\":\"cap.fixed_phrase\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"texts\":\"$facts.instruction_texts\",\"required\":\"$params.required_phrases\",\"forbidden_pairs\":null,\"ordered_steps\":null,\"allow_line_break\":\"$params.allow_line_break\",\"case_sensitive\":\"$params.case_sensitive\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"说明须同时给出“使用时不可拆卸”和“收纳时可拆卸”。缺失任一条件或将两条件互换不符合。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "905ecec3761fc18d0f6f515dcece9fecf1be9e531da9b2752c63753cb4336575",
+  "build_seconds": 0.0
 }

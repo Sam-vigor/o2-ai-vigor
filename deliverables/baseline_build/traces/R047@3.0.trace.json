@@ -1,34 +1,7 @@
 {
   "rule_id": "R047",
   "rule_version": "3.0",
-  "source_sha256": "f4edf627daaf542df7005fc6999b52e3acad518b3afe89388e53029afd92e084",
-  "passed": true,
-  "build_seconds": 21.218,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 21218.0,
-      "usage": {
-        "prompt_tokens": 8184,
-        "completion_tokens": 3546,
-        "total_tokens": 11730,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 3011
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 248
-      },
-      "raw_response": "{\n  \"source_quotes\": [\n    \"证明文件“版本”须与 required_document_version 完全一致。\",\n    \"版本高低不自动代表可替代，不允许用更新版本自行覆盖指定版本。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"certificate_document_version\",\n        \"target_roles\": [\n          \"certificate_pages\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"document_version\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留证明文件版本字段的 material_id、page_index、fact 及可选 bbox\",\n      \"保留 required_document_version 的元数据来源与取值\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {},\n    \"checks\": [\n      {\n        \"step_id\": \"check_document_version_matches_required\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.cross_source_match\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"mode\": \"all_equal\",\n          \"sources\": {\n            \"required_version\": \"$metadata.required_document_version\",\n            \"document_version\": \"$facts.document_version\"\n          },\n          \"params\": {}\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"证明文件“版本”须与 required_document_version 完全一致。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "3b0bc0b8b1a1fb62840566ae63f4bcd5bca938cf59d96913e0f7211a4a20b354",
+  "build_seconds": 0.015
 }

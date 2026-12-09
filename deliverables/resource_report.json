@@ -5,15 +5,15 @@
   "pricing_note": "unpriced_self_report_diagnostic_only",
   "build_summary": {
     "rule_count": 62,
-    "median_seconds": 45.281,
-    "avg_seconds": 61.963,
-    "min_seconds": 14.0,
-    "max_seconds": 270.516
+    "median_seconds": 0.015,
+    "avg_seconds": 1.452,
+    "min_seconds": 0.0,
+    "max_seconds": 89.297
   },
   "infer_dev_summary": {
     "unit_count": 64,
     "completed_count": 64,
     "error_count": 0,
-    "avg_latency_ms": 30067.45
+    "avg_latency_ms": 26862.83
   }
 }

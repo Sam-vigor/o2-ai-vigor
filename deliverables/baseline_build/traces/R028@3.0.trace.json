@@ -1,34 +1,7 @@
 {
   "rule_id": "R028",
   "rule_version": "3.0",
-  "source_sha256": "6dea6288f0d3a41da20a0a782e9c78653e3c2e6717558298fade224f59e0eefc",
-  "passed": true,
-  "build_seconds": 47.0,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 47000.0,
-      "usage": {
-        "prompt_tokens": 8187,
-        "completion_tokens": 8332,
-        "total_tokens": 16519,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 7531
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 251
-      },
-      "raw_response": "{\"source_quotes\":[\"声明“蓝版”的包装标识区须包含蓝色圆点，声明“黄版”须包含黄色圆点。\",\"黑白照片无法判断颜色时判为 ambiguous。\"],\"sop\":{\"applicability\":{\"op\":\"in\",\"field\":\"scenario.declared_color_version\",\"value\":[\"蓝版\",\"蓝色\",\"黄版\",\"黄色\"]},\"facts_to_check\":[{\"fact_id\":\"package_visual_facts\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"photo_color_mode\",\"blue_dot_present\",\"yellow_dot_present\"],\"visual_checks\":[\"检查包装标识区照片的颜色模式是否为黑白或彩色\",\"检查包装标识区是否存在蓝色圆点\",\"检查包装标识区是否存在黄色圆点\"]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"applicable_versions\":[\"蓝版\",\"蓝色\",\"黄版\",\"黄色\"],\"blue_versions\":[\"蓝版\",\"蓝色\"],\"yellow_versions\":[\"黄版\",\"黄色\"],\"grayscale_values\":[\"grayscale\",\"黑白\",\"black_and_white\"],\"blue_dot_present_field\":\"blue_dot_present\",\"yellow_dot_present_field\":\"yellow_dot_present\"},\"checks\":[{\"step_id\":\"R028_color_mode_not_grayscale\",\"phase\":\"special_conflict\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"in\",\"field\":\"scenario.declared_color_version\",\"value\":[\"蓝版\",\"蓝色\",\"黄版\",\"黄色\"]},\"args\":{\"expr\":{\"op\":\"not_in\",\"field\":\"photo_color_mode\",\"value\":\"$params.grayscale_values\"},\"metadata\":\"$facts.package_visual_facts\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"黑白照片无法判断颜色时判为 ambiguous。\"},{\"step_id\":\"R028_blue_dot_present\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"in\",\"field\":\"scenario.declared_color_version\",\"value\":[\"蓝版\",\"蓝色\"]},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"blue_dot_present\",\"value\":true},\"metadata\":\"$facts.package_visual_facts\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"声明“蓝版”的包装标识区须包含蓝色圆点\"},{\"step_id\":\"R028_yellow_dot_present\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"in\",\"field\":\"scenario.declared_color_version\",\"value\":[\"黄版\",\"黄色\"]},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"yellow_dot_present\",\"value\":true},\"metadata\":\"$facts.package_visual_facts\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"声明“黄版”须包含黄色圆点\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "41773cf5f812f64283ea6d84d17ab6dc2e4265af299d8d30042c4773c1651255",
+  "build_seconds": 0.016
 }

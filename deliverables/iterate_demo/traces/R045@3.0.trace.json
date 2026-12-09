@@ -1,34 +1,7 @@
 {
   "rule_id": "R045",
   "rule_version": "3.0",
-  "source_sha256": "a8b7692404437573c1db575731aa1a8f0f64438971aba323ce1928cc302015b4",
-  "passed": true,
-  "build_seconds": 52.422,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 52407.0,
-      "usage": {
-        "prompt_tokens": 8183,
-        "completion_tokens": 10468,
-        "total_tokens": 18651,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 9463
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 247
-      },
-      "raw_response": "{\"source_quotes\":[\"证明文件“覆盖型号”须逐项列出完整型号并包含 declared_model。\",\"通配符、系列名和“全部型号”不满足要求。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"certificate_coverage_models\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":true,\"fields\":[\"覆盖型号\",\"covered_models\",\"coverage_model_flags\",\"has_wildcard\",\"has_series_name\",\"has_all_models\",\"all_models_complete_and_itemized\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留证明文件“覆盖型号”字段的 material_id、page_index、fact 及可选 bbox，逐项型号列表与通配符/系列名/“全部型号”标志均需可追溯\",\"申报型号取自 $metadata.declared_model，不作为图片事实\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"型号比较按总则：忽略拉丁字母大小写、半角空格和半角连字符；不将 O/0、I/1 视为等价\"],\"params\":{\"wildcard_allowed\":false,\"series_name_allowed\":false,\"all_models_allowed\":false,\"all_models_complete_and_itemized_required\":true,\"normalize_models\":true},\"checks\":[{\"step_id\":\"R045_declared_model_in_coverage\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"member_in_list\",\"sources\":{\"member\":\"$metadata.declared_model\",\"list\":\"$facts.covered_models\"},\"params\":{\"normalize_models\":\"$params.normalize_models\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"证明文件“覆盖型号”须逐项列出完整型号并包含 declared_model。\"},{\"step_id\":\"R045_no_wildcard\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"has_wildcard\",\"value\":\"$params.wildcard_allowed\"},\"metadata\":\"$facts.coverage_model_flags\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"通配符、系列名和“全部型号”不满足要求。\"},{\"step_id\":\"R045_no_series_name\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"has_series_name\",\"value\":\"$params.series_name_allowed\"},\"metadata\":\"$facts.coverage_model_flags\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"通配符、系列名和“全部型号”不满足要求。\"},{\"step_id\":\"R045_no_all_models\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"has_all_models\",\"value\":\"$params.all_models_allowed\"},\"metadata\":\"$facts.coverage_model_flags\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"通配符、系列名和“全部型号”不满足要求。\"},{\"step_id\":\"R045_complete_itemized_models\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"all_models_complete_and_itemized\",\"value\":\"$params.all_models_complete_and_itemized_required\"},\"metadata\":\"$facts.coverage_model_flags\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"证明文件“覆盖型号”须逐项列出完整型号并包含 declared_model。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "c169b8d5e68e2c752fd18707dd1989c2833ca3d1c05beb5b68b924063eff3eeb",
+  "build_seconds": 0.015
 }

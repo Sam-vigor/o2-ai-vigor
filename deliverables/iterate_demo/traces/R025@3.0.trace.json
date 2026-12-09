@@ -1,60 +1,7 @@
 {
   "rule_id": "R025",
   "rule_version": "3.0",
-  "source_sha256": "169c8884cb1f473242f9a2be42e0a4f71048bbde49278f56b7971d442e671987",
-  "passed": true,
-  "build_seconds": 87.078,
-  "call_count": 2,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 57656.0,
-      "usage": {
-        "prompt_tokens": 8187,
-        "completion_tokens": 10457,
-        "total_tokens": 18644,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 9794
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 251
-      },
-      "raw_response": "{\"source_quotes\":[\"申报使用“圆标”的包装须展示一个闭合空心圆，圆内不得有文字。\",\"实心圆或明显未闭合圆弧不符合；遮挡无法确认判为 ambiguous。\"],\"sop\":{\"applicability\":{\"op\":\"eq\",\"field\":\"scenario.declared_mark_type\",\"value\":\"圆标\"},\"facts_to_check\":[{\"fact_id\":\"circle_visual_facts\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"circle_state\",\"text_inside\",\"occluded\"],\"visual_checks\":[\"识别包装上申报“圆标”对应的圆形标记是否为闭合空心圆\",\"判断圆形标记是否为实心圆或明显未闭合圆弧\",\"判断圆内是否存在文字\",\"判断圆形标记是否被遮挡或不可读\"]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"遮挡或不可读时记录 material_id、page_index 与不确定原因，不得编造 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"required_circle_state\":\"closed_hollow\",\"ambiguous_circle_states\":[\"occluded\",\"unreadable\"],\"text_inside_required\":false},\"checks\":[{\"step_id\":\"circle_clarity\",\"phase\":\"special_conflict\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"AND\",\"args\":[{\"op\":\"ne\",\"field\":\"occluded\",\"value\":true},{\"op\":\"not_in\",\"field\":\"circle_state\",\"value\":\"$params.ambiguous_circle_states\"}]},\"metadata\":\"$facts.circle_visual_facts\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"遮挡无法确认判为 ambiguous。\"},{\"step_id\":\"circle_shape_and_text\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"AND\",\"args\":[{\"op\":\"eq\",\"field\":\"circle_state\",\"value\":\"$params.required_circle_state\"},{\"op\":\"eq\",\"field\":\"text_inside\",\"value\":\"$params.text_inside_required\"}]},\"metadata\":\"$facts.circle_visual_facts\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"申报使用“圆标”的包装须展示一个闭合空心圆，圆内不得有文字。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
-      "validation_errors": [
-        "sop.checks[0].args.expr.children 必须为非空表达式列表",
-        "sop.checks[1].args.expr.children 必须为非空表达式列表"
-      ],
-      "passed": false
-    },
-    {
-      "attempt": 2,
-      "call_count": 2,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 29422.0,
-      "usage": {
-        "prompt_tokens": 8247,
-        "completion_tokens": 5082,
-        "total_tokens": 13329,
-        "prompt_tokens_details": {
-          "cached_tokens": 8064
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 4303
-        },
-        "prompt_cache_hit_tokens": 8064,
-        "prompt_cache_miss_tokens": 183
-      },
-      "raw_response": "{\"source_quotes\":[\"申报使用“圆标”的包装须展示一个闭合空心圆，圆内不得有文字。\",\"实心圆或明显未闭合圆弧不符合；遮挡无法确认判为 ambiguous。\"],\"sop\":{\"applicability\":{\"op\":\"eq\",\"field\":\"scenario.declared_mark_type\",\"value\":\"圆标\"},\"facts_to_check\":[{\"fact_id\":\"r025_package_visual\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":true,\"fields\":[\"closed_hollow_circle_present\",\"circle_contains_text\",\"circle_is_solid\",\"circle_is_unclosed_arc\",\"circle_obscured\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox；遮挡导致无法确认时记录不确定原因。\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"r025_occlusion_ambiguity\",\"phase\":\"special_conflict\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"circle_obscured\",\"value\":false}]},\"metadata\":\"$facts.package_visual\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"遮挡无法确认判为 ambiguous。\"},{\"step_id\":\"r025_closed_hollow_circle_present\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"closed_hollow_circle_present\",\"value\":true}]},\"metadata\":\"$facts.package_visual\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"须展示一个闭合空心圆\"},{\"step_id\":\"r025_circle_no_text_inside\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"circle_contains_text\",\"value\":false}]},\"metadata\":\"$facts.package_visual\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"圆内不得有文字\"},{\"step_id\":\"r025_not_solid_or_unclosed\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"circle_is_solid\",\"value\":false},{\"op\":\"eq\",\"field\":\"circle_is_unclosed_arc\",\"value\":false}]},\"metadata\":\"$facts.package_visual\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"实心圆或明显未闭合圆弧不符合\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "d7969ce7b623ca01a4ac8c5092c14693e431affcb2924d45cdbaabc6b60dbd52",
+  "build_seconds": 0.015
 }

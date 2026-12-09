@@ -1,34 +1,7 @@
 {
   "rule_id": "R014",
   "rule_version": "3.0",
-  "source_sha256": "855d5d555d213e9914f4d9bcfd7eed0930f40ea87d06bc64a49ca17119fc2399",
-  "passed": true,
-  "build_seconds": 17.953,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 17953.0,
-      "usage": {
-        "prompt_tokens": 8192,
-        "completion_tokens": 2746,
-        "total_tokens": 10938,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 2290
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 256
-      },
-      "raw_response": "{\"source_quotes\":[\"包装“批次号”须为真实公历日期 YYYYMMDD、一个半角连字符、3 位数字流水号。非法日期或字段结构错误判为 reject。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"package_batch_number\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"batch_number\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留包装批次号所在材料的 material_id、page_index、识别文本及可选 bbox\",\"若批次号不可读或无法定位，记录不确定原因\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"batch_number_pattern\":\"^[0-9]{8}-[0-9]{3}$\",\"require_exact_case\":true},\"checks\":[{\"step_id\":\"check_batch_number_format\",\"phase\":\"compliance\",\"cap_id\":\"cap.pattern_format\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"raw\":\"$facts.package_batch_number\",\"pattern\":\"$params.batch_number_pattern\",\"require_exact_case\":\"$params.require_exact_case\",\"date_prefix_fmt\":\"%Y%m%d\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装“批次号”须为真实公历日期 YYYYMMDD、一个半角连字符、3 位数字流水号。非法日期或字段结构错误判为 reject。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "5792747e01d83c80c351c514f78b236607d73a14e4dad22e87b142b7a695229f",
+  "build_seconds": 0.016
 }

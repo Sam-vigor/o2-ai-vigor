@@ -1,34 +1,7 @@
 {
   "rule_id": "R007",
   "rule_version": "3.0",
-  "source_sha256": "b119a3ed7d7800c496ccf9bcb5b72cb1a3726c08f901e797588ce82760d66259",
-  "passed": true,
-  "build_seconds": 36.406,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 36390.0,
-      "usage": {
-        "prompt_tokens": 8201,
-        "completion_tokens": 6296,
-        "total_tokens": 14497,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 5754
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 265
-      },
-      "raw_response": "{\"source_quotes\":[\"包装中标为“型号”的字段须与 declared_model 按总则型号规则一致。\",\"完整型号区域内明确缺失或不一致判为 reject；读不清判为 ambiguous。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"f_package_model\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":true,\"fields\":[\"package_label_model\",\"package_model_unreadable\",\"model_field_missing\",\"model_area_complete\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox。\",\"包装“型号”字段需记录所在标签框、字段值、是否明确缺失及是否读不清；读不清时记录原因与定位限制。\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"cap.model_norm@1.0.0: 型号比较忽略拉丁字母大小写、半角空格和半角连字符；不将 O/0、I/1 视为等价；拦截通配符或系列简称\"],\"params\":{\"reject_wildcard\":true},\"checks\":[{\"step_id\":\"check_package_model_matches_declared\",\"phase\":\"compliance\",\"cap_id\":\"cap.model_norm\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"actual\":\"$facts.f_package_model.package_label_model\",\"declared\":\"$metadata.declared_model\",\"reject_wildcard\":\"$params.reject_wildcard\",\"actual_unreadable\":\"$facts.f_package_model.package_model_unreadable\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装中标为“型号”的字段须与 declared_model 按总则型号规则一致。完整型号区域内明确缺失或不一致判为 reject；读不清判为 ambiguous。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且包装“型号”字段与 declared_model 按总则型号规则一致\"],\"reject\":[\"完整型号区域清晰可见且明确缺失“型号”字段，或字段值与 declared_model 不一致\"],\"ambiguous\":[\"适用条件未知，或型号字段读不清，或关键证据不可读导致无法判断\"]},\"clarifications\":[]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "4450a526dbfb9c4b128f59b35eda6b082f351d5cfc17b52a8d0af96ad14bf787",
+  "build_seconds": 0.016
 }

@@ -1,59 +1,7 @@
 {
   "rule_id": "R057",
   "rule_version": "3.0",
-  "source_sha256": "c6f1c08747cc05cbdcc98b7edebc25a343d073f1e1b3a1f116ef9b1f0b2356e2",
-  "passed": true,
-  "build_seconds": 75.718,
-  "call_count": 2,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 43234.0,
-      "usage": {
-        "prompt_tokens": 8200,
-        "completion_tokens": 7634,
-        "total_tokens": 15834,
-        "prompt_tokens_details": {
-          "cached_tokens": 8064
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 7071
-        },
-        "prompt_cache_hit_tokens": 8064,
-        "prompt_cache_miss_tokens": 136
-      },
-      "raw_response": "{\"source_quotes\":[\"材料编号可选择“包装上可见”或“固定附签上可见且连接关系明确”两种方案。\",\"任一方案完整满足即可，不得拼接两个不完整方案。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"material_number_scheme\",\"target_roles\":[\"package_photos\",\"tag_photos\"],\"group_by_label_box\":true,\"fields\":[\"package_material_number_visible\",\"package_material_number_readable\",\"tag_material_number_visible\",\"tag_material_number_readable\",\"tag_connected\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"附签证据须标明所属标签框；不得将不同标签框内的字段拼接为同一完整方案\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"材料编号比较仅执行 NFKC 和首尾去空白，内部字符必须一致\"],\"params\":{},\"checks\":[{\"step_id\":\"check_material_number_scheme\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"OR\",\"args\":[{\"op\":\"AND\",\"args\":[{\"op\":\"eq\",\"field\":\"package_material_number_visible\",\"value\":true},{\"op\":\"eq\",\"field\":\"package_material_number_readable\",\"value\":true}]},{\"op\":\"AND\",\"args\":[{\"op\":\"eq\",\"field\":\"tag_material_number_visible\",\"value\":true},{\"op\":\"eq\",\"field\":\"tag_material_number_readable\",\"value\":true},{\"op\":\"eq\",\"field\":\"tag_connected\",\"value\":true}]}]},\"metadata\":\"$facts.material_number_scheme\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"任一方案完整满足即可，不得拼接两个不完整方案。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且包装方案完整满足，或固定附签方案完整满足且连接关系明确，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且包装方案与固定附签方案均未完整满足\"],\"ambiguous\":[\"适用条件未知，或关键可见性/可读性/连接关系证据不可读或未知\"]},\"clarifications\":[]}}",
-      "validation_errors": [
-        "sop.checks[0].args.expr.children 必须为非空表达式列表"
-      ],
-      "passed": false
-    },
-    {
-      "attempt": 2,
-      "call_count": 2,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 32484.0,
-      "usage": {
-        "prompt_tokens": 8241,
-        "completion_tokens": 5473,
-        "total_tokens": 13714,
-        "prompt_tokens_details": {
-          "cached_tokens": 8064
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 4776
-        },
-        "prompt_cache_hit_tokens": 8064,
-        "prompt_cache_miss_tokens": 177
-      },
-      "raw_response": "{\n  \"source_quotes\": [\n    \"材料编号可选择“包装上可见”或“固定附签上可见且连接关系明确”两种方案。\",\n    \"任一方案完整满足即可，不得拼接两个不完整方案。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"r057_material_number_carrier\",\n        \"target_roles\": [\n          \"package_photos\",\n          \"tag_photos\"\n        ],\n        \"group_by_label_box\": true,\n        \"fields\": [\n          \"package_material_number_visible\",\n          \"tag_material_number_visible\",\n          \"tag_connection_clear\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\n      \"分别记录包装上材料编号是否可见、固定附签上材料编号是否可见，以及附签连接关系是否明确\",\n      \"不得将包装上可见与附签上可见的部分证据拼接为一个完整方案\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {},\n    \"checks\": [\n      {\n        \"step_id\": \"check_r057_complete_carrier_scheme\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.applicability_eval\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"expr\": {\n            \"op\": \"OR\",\n            \"children\": [\n              {\n                \"op\": \"eq\",\n                \"field\": \"package_material_number_visible\",\n                \"value\": true\n              },\n              {\n                \"op\": \"AND\",\n                \"children\": [\n                  {\n                    \"op\": \"eq\",\n                    \"field\": \"tag_material_number_visible\",\n                    \"value\": true\n                  },\n                  {\n                    \"op\": \"eq\",\n                    \"field\": \"tag_connection_clear\",\n                    \"value\": true\n                  }\n                ]\n              }\n            ]\n          },\n          \"metadata\": \"$facts.r057_material_number_carrier\"\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"任一方案完整满足即可，不得拼接两个不完整方案。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "ab3e57adbc5faa79ccbb6f2ff6761b67b5c00897137918f9ed0fce3002129001",
+  "build_seconds": 0.015
 }

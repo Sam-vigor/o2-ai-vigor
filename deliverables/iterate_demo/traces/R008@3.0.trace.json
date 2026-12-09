@@ -1,59 +1,7 @@
 {
   "rule_id": "R008",
   "rule_version": "3.0",
-  "source_sha256": "41865e0e586640562f9f3d528f34e1e9d69922e855f1b03bd7a0b9d163d420d1",
-  "passed": true,
-  "build_seconds": 69.219,
-  "call_count": 2,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 49407.0,
-      "usage": {
-        "prompt_tokens": 8202,
-        "completion_tokens": 9137,
-        "total_tokens": 17339,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 8451
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 266
-      },
-      "raw_response": "{\"source_quotes\":[\"套装外包装列出的组件型号集合须等于 declared_component_models，重复出现不增加覆盖。缺少或多出任何型号判为 reject；列表不完整可见时判为 ambiguous。\",\"列表不完整可见时判为 ambiguous。\",\"套装外包装列出的组件型号集合须等于 declared_component_models，重复出现不增加覆盖。\"],\"sop\":{\"applicability\":{\"op\":\"OR\",\"args\":[{\"op\":\"eq\",\"field\":\"scenario.is_multi_pack\",\"value\":true},{\"op\":\"eq\",\"field\":\"scenario.is_mixed_size_set\",\"value\":true},{\"op\":\"exists\",\"field\":\"declared_component_models\"}]},\"facts_to_check\":[{\"fact_id\":\"package_component_model_listing\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"listed_component_models\",\"list_visible_complete\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"逐项记录外包装列出的组件型号列表，并记录该列表是否完整可见\",\"保留用于集合比较的 declared_component_models\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"型号比较按总则忽略拉丁字母大小写、半角空格与半角连字符，不把 O/0、I/1 视为等价\"],\"params\":{},\"checks\":[{\"step_id\":\"check_list_visibility_complete\",\"phase\":\"special_conflict\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"list_visible_complete\",\"value\":true},\"metadata\":\"$facts.package_component_model_listing\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"列表不完整可见时判为 ambiguous。\"},{\"step_id\":\"check_component_model_set_equal\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"set_equal_models\",\"sources\":{\"package_listed_component_models\":\"$facts.package_component_model_listing.listed_component_models\",\"declared_component_models\":\"$metadata.declared_component_models\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"套装外包装列出的组件型号集合须等于 declared_component_models，重复出现不增加覆盖。缺少或多出任何型号判为 reject；\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
-      "validation_errors": [
-        "sop.applicability.children 必须为非空表达式列表"
-      ],
-      "passed": false
-    },
-    {
-      "attempt": 2,
-      "call_count": 2,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 19812.0,
-      "usage": {
-        "prompt_tokens": 8238,
-        "completion_tokens": 3161,
-        "total_tokens": 11399,
-        "prompt_tokens_details": {
-          "cached_tokens": 8064
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 2472
-        },
-        "prompt_cache_hit_tokens": 8064,
-        "prompt_cache_miss_tokens": 174
-      },
-      "raw_response": "{\n  \"source_quotes\": [\n    \"套装外包装列出的组件型号集合须等于 declared_component_models，重复出现不增加覆盖。\",\n    \"缺少或多出任何型号判为 reject；列表不完整可见时判为 ambiguous。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"package_component_models_facts\",\n        \"target_roles\": [\n          \"package_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"package_component_models\",\n          \"package_component_models_view\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {},\n    \"checks\": [\n      {\n        \"step_id\": \"check_package_model_list_completeness\",\n        \"phase\": \"special_conflict\",\n        \"cap_id\": \"cap.applicability_eval\",\n        \"cap_version\": \"1.0.0\",\n        \"args\": {\n          \"expr\": {\n            \"op\": \"eq\",\n            \"field\": \"complete\",\n            \"value\": true\n          },\n          \"metadata\": \"$facts.package_component_models_view\"\n        },\n        \"on_fail\": \"ambiguous\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"列表不完整可见时判为 ambiguous。\"\n      },\n      {\n        \"step_id\": \"compare_package_component_model_set\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.cross_source_match\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"mode\": \"set_equal_models\",\n          \"sources\": {\n            \"declared\": \"$metadata.declared_component_models\",\n            \"package\": \"$facts.package_component_models\"\n          },\n          \"params\": {}\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"套装外包装列出的组件型号集合须等于 declared_component_models，重复出现不增加覆盖。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "b64aa86ce9b69612fcd72435628a132244a57b619a849c96c7d3261fa15d689f",
+  "build_seconds": 0.016
 }

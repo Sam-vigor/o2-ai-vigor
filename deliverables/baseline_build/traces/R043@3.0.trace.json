@@ -1,34 +1,7 @@
 {
   "rule_id": "R043",
   "rule_version": "3.0",
-  "source_sha256": "f07247c9bd8baecd2c070eba694e54a56592f8752fca44294efb628dfc4041e7",
-  "passed": true,
-  "build_seconds": 66.969,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 66969.0,
-      "usage": {
-        "prompt_tokens": 8178,
-        "completion_tokens": 14404,
-        "total_tokens": 22582,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 13258
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 242
-      },
-      "raw_response": "{\n  \"source_quotes\": [\n    \"证明文件首页须有非空“材料编号”字段。\",\n    \"不能用文件名、二维码或页脚流水号替代首页字段。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"certificate_first_page_material_number_label\",\n        \"target_roles\": [\n          \"certificate_pages\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"page_texts\"\n        ],\n        \"visual_checks\": []\n      },\n      {\n        \"fact_id\": \"certificate_first_page_material_number_value\",\n        \"target_roles\": [\n          \"certificate_pages\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"field_value\"\n        ],\n        \"visual_checks\": []\n      },\n      {\n        \"fact_id\": \"certificate_first_page_material_number_source\",\n        \"target_roles\": [\n          \"certificate_pages\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"source_scope\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"仅读取证明文件首页（page_index=1）上的“材料编号”字段。\",\n      \"保留证明文件首页的 material_id、page_index、fact 及可选 bbox；无法定位时引用整页并说明定位限制。\",\n      \"字段值必须来自首页“材料编号”字段本身，不得取自文件名、二维码或页脚流水号。\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {\n      \"material_number_label\": [\n        \"材料编号\"\n      ],\n      \"non_empty_pattern\": \"^[\\\\s\\\\S]+$\",\n      \"allowed_source_scope_pattern\": \"^(?!.*(?:文件名|二维码|页脚流水号)).*首页.*字段.*$\",\n      \"allow_line_break\": true,\n      \"case_sensitive\": true\n    },\n    \"checks\": [\n      {\n        \"step_id\": \"check_certificate_first_page_has_material_number_label\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.fixed_phrase\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"texts\": \"$facts.certificate_first_page_material_number_label.page_texts\",\n          \"required\": \"$params.material_number_label\",\n          \"forbidden_pairs\": null,\n          \"ordered_steps\": null,\n          \"allow_line_break\": \"$params.allow_line_break\",\n          \"case_sensitive\": \"$params.case_sensitive\"\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"证明文件首页须有非空“材料编号”字段。\"\n      },\n      {\n        \"step_id\": \"check_material_number_value_non_empty\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.pattern_format\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"raw\": \"$facts.certificate_first_page_material_number_value.field_value\",\n          \"pattern\": \"$params.non_empty_pattern\",\n          \"require_exact_case\": \"$params.case_sensitive\",\n          \"date_prefix_fmt\": null\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"证明文件首页须有非空“材料编号”字段。\"\n      },\n      {\n        \"step_id\": \"check_material_number_not_from_forbidden_substitute\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.pattern_format\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"raw\": \"$facts.certificate_first_page_material_number_source.source_scope\",\n          \"pattern\": \"$params.allowed_source_scope_pattern\",\n          \"require_exact_case\": \"$params.case_sensitive\",\n          \"date_prefix_fmt\": null\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"不能用文件名、二维码或页脚流水号替代首页字段。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "88011d2d92868f3821a1e0747f1708add5b9aa2118a026f01f659c24b550a340",
+  "build_seconds": 0.016
 }

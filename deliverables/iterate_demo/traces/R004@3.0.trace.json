@@ -1,34 +1,7 @@
 {
   "rule_id": "R004",
   "rule_version": "3.0",
-  "source_sha256": "1c80e52de59c29a3954d08ef4b81c762f312aade3fd554cbbd49bb6e11b181d0",
-  "passed": true,
-  "build_seconds": 42.797,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 42797.0,
-      "usage": {
-        "prompt_tokens": 8201,
-        "completion_tokens": 7807,
-        "total_tokens": 16008,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 7306
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 265
-      },
-      "raw_response": "{\"source_quotes\":[\"使用附签承载审核字段时，至少一张图须同时显示附签、连接件和相连的商品或包装。\",\"只提交脱离载体的附签照片判为 reject。\"],\"sop\":{\"applicability\":{\"op\":\"eq\",\"field\":\"scenario.uses_tag\",\"value\":true},\"facts_to_check\":[{\"fact_id\":\"r004_attachment_evidence\",\"target_roles\":[\"product_photos\",\"package_photos\",\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"attached_tag_present\",\"connector_present\",\"connected_product_or_package_present\",\"joint_evidence_found\",\"detached_tag_only\",\"evidence_unreadable\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"对每张候选图记录附签、连接件、相连商品或包装是否同时可见，并记录不可读原因\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"r004_check_joint_tag_attachment\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"joint_evidence_found\",\"value\":true},\"metadata\":\"$facts.r004_attachment_evidence\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"至少一张图须同时显示附签、连接件和相连的商品或包装\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"scenario.uses_tag 明确为 false（规则不适用），或适用且至少一张图同时显示附签、连接件和相连的商品或包装\"],\"reject\":[\"适用且无优先冲突/缺口，仅提交脱离载体的附签照片，或不存在同时显示附签、连接件和相连商品或包装的图像\"],\"ambiguous\":[\"scenario.uses_tag 未知，或连接关系/关键证据不可读导致无法判断是否满足\"]},\"clarifications\":[]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "7b7c7bf8e6fac48c045dbe72d347ed95d550b437840275983d861a9bd69a57e6",
+  "build_seconds": 0.0
 }

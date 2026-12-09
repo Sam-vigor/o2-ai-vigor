@@ -133,7 +133,9 @@ class DeepSeekVisionClient:
                 retryable=False,
                 upstream_ref={"tool_or_slot_name": slot_name},
             )
-        payload_bytes = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        req_body = dict(body)
+        req_body.setdefault("seed", 42)
+        payload_bytes = json.dumps(req_body, ensure_ascii=False).encode("utf-8")
         data: dict[str, Any] | None = None
         for attempt in range(3):
             req = urllib.request.Request(

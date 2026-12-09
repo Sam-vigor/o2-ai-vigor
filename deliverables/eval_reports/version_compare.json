@@ -57,8 +57,8 @@
         "ud5b9c34d79020154ed1df6b10b81b388",
         "udd7ef1fe4f683a85bcfdff9fc74a0074"
       ],
-      "baseline_quality": 1.0,
-      "candidate_quality": 1.0,
+      "baseline_quality": 0.8966666666666667,
+      "candidate_quality": 0.8966666666666667,
       "delta_quality": 0.0
     },
     {
@@ -77,8 +77,8 @@
         "ubfa553dc2c4eb24d4f195c2972b49170",
         "ud5a5b7e7c8fe4345b4e76ce590fc3f62"
       ],
-      "baseline_quality": 0.27499999999999997,
-      "candidate_quality": 0.27499999999999997,
+      "baseline_quality": 1.0,
+      "candidate_quality": 1.0,
       "delta_quality": 0.0
     },
     {
@@ -197,8 +197,8 @@
         "ub99c3fe0483bf8ca9b08912458ccd3f5",
         "udc1b39756f5dd468b881948fb7aa8692"
       ],
-      "baseline_quality": 0.44999999999999996,
-      "candidate_quality": 0.44999999999999996,
+      "baseline_quality": 1.0,
+      "candidate_quality": 1.0,
       "delta_quality": 0.0
     },
     {
@@ -261,8 +261,8 @@
         "udb77849a47a9fb5b8717a3c06cd7c62e",
         "uec9d90d134e7bd39a0d3416c9d0628f1"
       ],
-      "baseline_quality": 0.35,
-      "candidate_quality": 0.35,
+      "baseline_quality": 0.6749999999999999,
+      "candidate_quality": 0.6749999999999999,
       "delta_quality": 0.0
     }
   ],

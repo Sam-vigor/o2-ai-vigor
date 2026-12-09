@@ -1,34 +1,7 @@
 {
   "rule_id": "R053",
   "rule_version": "3.0",
-  "source_sha256": "eb3290e265fbbccce6bdd6de8347fca9f22609e899ef30212b199c376ed0b039",
-  "passed": true,
-  "build_seconds": 36.718,
-  "call_count": 1,
-  "errors": [],
-  "attempts": [
-    {
-      "attempt": 1,
-      "call_count": 1,
-      "model": "deepseek-flash",
-      "escalated_fallback": false,
-      "latency_ms": 36718.0,
-      "usage": {
-        "prompt_tokens": 8197,
-        "completion_tokens": 6573,
-        "total_tokens": 14770,
-        "prompt_tokens_details": {
-          "cached_tokens": 7936
-        },
-        "completion_tokens_details": {
-          "reasoning_tokens": 5887
-        },
-        "prompt_cache_hit_tokens": 7936,
-        "prompt_cache_miss_tokens": 261
-      },
-      "raw_response": "{\"source_quotes\":[\"包装实拍图上的主型号和材料编号须同时与证明附图中的可见字段匹配。\",\"只有图案、颜色或版式相似不满足要求。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"r053_package_identity\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"main_model\",\"material_number\",\"main_model_unreadable\"],\"visual_checks\":[]},{\"fact_id\":\"r053_certificate_identity\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"visible_main_model\",\"visible_material_number\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"包装实拍图需提供主型号和材料编号的可见证据；证明附图需提供对应可见字段证据；不可读区域不得编造坐标，可用整页引用并说明定位限制\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"型号比较按总则忽略拉丁字母大小写、半角空格和半角连字符，不将 O/0、I/1 视为等价\",\"材料编号比较仅执行 NFKC 和首尾去空白，内部字符必须一致\"],\"params\":{\"reject_wildcard\":false},\"checks\":[{\"step_id\":\"r053_match_main_model\",\"phase\":\"compliance\",\"cap_id\":\"cap.model_norm\",\"cap_version\":\"1.0.0\",\"args\":{\"actual\":\"$facts.r053_package_identity.main_model\",\"declared\":\"$facts.r053_certificate_identity.visible_main_model\",\"reject_wildcard\":\"$params.reject_wildcard\",\"actual_unreadable\":\"$facts.r053_package_identity.main_model_unreadable\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装实拍图上的主型号和材料编号须同时与证明附图中的可见字段匹配。\"},{\"step_id\":\"r053_match_material_number\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"args\":{\"mode\":\"all_equal\",\"sources\":{\"package_material_number\":\"$facts.r053_package_identity.material_number\",\"certificate_material_number\":\"$facts.r053_certificate_identity.visible_material_number\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装实拍图上的主型号和材料编号须同时与证明附图中的可见字段匹配。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
-      "validation_errors": [],
-      "passed": true
-    }
-  ]
+  "reused_from": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\clean_deploy_verify_v10\\live_eval\\fresh_build_v12_prev",
+  "artifact_sha256": "a540a53031bae36e67dfdcc7f6d9f94ba3cacf34b2ad9189e61f69e632e9f89f",
+  "build_seconds": 0.015
 }
