@@ -1,0 +1,34 @@
+{
+  "rule_id": "R013",
+  "rule_version": "3.0",
+  "source_sha256": "d8e1651f352c8443d9fa859641200cac54ec5ef2ecb5d79d0d1defc6134c0ae9",
+  "passed": true,
+  "build_seconds": 14.0,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 14000.0,
+      "usage": {
+        "prompt_tokens": 8185,
+        "completion_tokens": 1917,
+        "total_tokens": 10102,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1499
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 249
+      },
+      "raw_response": "{\"source_quotes\":[\"包装“材料编号”须为大写 QLAB- 后接恰好 6 位数字，前导零保留。\",\"字段清晰但格式不符判为 reject。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"package_material_number\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"材料编号\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"material_number_pattern\":\"^QLAB-[0-9]{6}$\",\"require_exact_case\":true},\"checks\":[{\"step_id\":\"check_package_material_number_format\",\"phase\":\"compliance\",\"cap_id\":\"cap.pattern_format\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"raw\":\"$facts.package_material_number\",\"pattern\":\"$params.material_number_pattern\",\"require_exact_case\":\"$params.require_exact_case\",\"date_prefix_fmt\":null},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装“材料编号”须为大写 QLAB- 后接恰好 6 位数字，前导零保留。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

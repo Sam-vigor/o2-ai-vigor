@@ -1,0 +1,296 @@
+{
+  "artifact": {
+    "dependencies": [
+      {
+        "cap_id": "cap.applicability_eval",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.cross_source_match",
+        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.evidence_builder",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.model_norm",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.text_norm",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "version": "1.0.0"
+      }
+    ],
+    "source_hash": "720d02c3e3a1615373635b889479288413b5f92c1b91fbdbf66735e72c6a4558",
+    "version": "v1.0.0-55280921a3e5"
+  },
+  "build_policy": {
+    "atomic_capabilities": [
+      "cap.applicability_eval@1.0.0",
+      "cap.cross_source_match@1.0.0",
+      "cap.evidence_builder@1.0.0",
+      "cap.model_norm@1.0.0",
+      "cap.text_norm@1.0.0"
+    ],
+    "data_requirements": [
+      "product_photos",
+      "package_photos",
+      "certificate_pages",
+      "declared_metadata"
+    ],
+    "evaluation_plugins": [
+      "conclusion_quality",
+      "evidence_grounding"
+    ],
+    "labeling_plan": {
+      "bbox_format": "normalized_xyxy",
+      "iou_threshold": 0.5,
+      "normalization": "unicode_nfkc_strip",
+      "unreadable_value_policy": "must_be_null",
+      "value_type": "string_or_null"
+    },
+    "model_and_tool_config": {
+      "deterministic_capabilities_first": true,
+      "model": "deepseek-v4-pro",
+      "provider": "deepseek",
+      "roles": {
+        "annotate": "deepseek-flash",
+        "binder": "deepseek-flash",
+        "build": "deepseek-flash",
+        "build_fallback": "deepseek-v4-pro",
+        "eval_vlm": "deepseek-flash",
+        "iterate": "deepseek-v4-pro",
+        "vlm": "deepseek-flash"
+      },
+      "temperature": 0.0
+    },
+    "promotion_conditions": [
+      "保护集新增联合错误为0",
+      "反馈集联合准确率不下降",
+      "无新增error/invalid/missing",
+      "四份对照输出均无missing/invalid"
+    ],
+    "quality_gates": {
+      "control_pairs_complete": true,
+      "new_execution_errors": 0,
+      "regression_new_errors": 0,
+      "repair_accuracy_non_decreasing": true
+    },
+    "resource_budget": {
+      "clock": "monotonic",
+      "pricing_version": "unpriced_self_report_diagnostic_only",
+      "unknown_cost_policy": "null_not_zero"
+    },
+    "reuse_decisions": [
+      {
+        "capability": "cap.applicability_eval@1.0.0",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.cross_source_match@1.0.0",
+        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"sources\": {\"declared_model_spec\": \"$facts.declared_model_certificate_spec\", \"package_spec\": \"$facts.package_spec\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "sources": {
+            "declared_model_spec": "$facts.declared_model_certificate_spec",
+            "package_spec": "$facts.package_spec"
+          }
+        }
+      },
+      {
+        "capability": "cap.evidence_builder@1.0.0",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "rationale": "复用版本化确定性能力 cap.evidence_builder@1.0.0（类别: evidence，构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.model_norm@1.0.0",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "rationale": "复用版本化确定性能力 cap.model_norm@1.0.0（类别: model，按总则型号规则归一化并比较实际型号与申报型号，严禁 O/0 与 I/1 等价，可选拦截通配符/系列简称），规则特有参数 {\"actual\": \"$facts.declared_model_certificate_entry_model\", \"declared\": \"$metadata.declared_model\", \"reject_wildcard_model\": true} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "actual": "$facts.declared_model_certificate_entry_model",
+          "declared": "$metadata.declared_model",
+          "reject_wildcard_model": true
+        }
+      },
+      {
+        "capability": "cap.text_norm@1.0.0",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "rationale": "复用版本化确定性能力 cap.text_norm@1.0.0（类别: text，执行 Unicode NFKC 归一化并去除首尾空白，保留内部大小写、空格与标点），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      }
+    ],
+    "rollback_conditions": [
+      "候选未通过保护集回归门槛",
+      "检测到产物哈希或版本绑定不一致",
+      "人工或流程触发回滚至指定基线版本哈希"
+    ]
+  },
+  "rule_id": "R052",
+  "rule_version": "3.0",
+  "sop": {
+    "applicability": {
+      "op": "always_true"
+    },
+    "checks": [
+      {
+        "args": {
+          "actual": "$facts.declared_model_certificate_entry_model",
+          "declared": "$metadata.declared_model",
+          "reject_wildcard": "$params.reject_wildcard_model"
+        },
+        "cap_id": "cap.model_norm",
+        "cap_version": "1.0.0",
+        "condition": {
+          "op": "always_true"
+        },
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "declared_model 对应规格须等于包装规格，不得借用同文件另一型号的规格。",
+        "step_id": "certificate_entry_model_match"
+      },
+      {
+        "args": {
+          "mode": "unique_nonempty",
+          "sources": {
+            "specs": "$facts.declared_model_certificate_specs"
+          }
+        },
+        "cap_id": "cap.cross_source_match",
+        "cap_version": "1.0.0",
+        "condition": {
+          "op": "always_true"
+        },
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "证明文件每个型号对应一个规格。",
+        "step_id": "declared_model_spec_unique"
+      },
+      {
+        "args": {
+          "mode": "all_equal",
+          "sources": {
+            "declared_model_spec": "$facts.declared_model_certificate_spec",
+            "package_spec": "$facts.package_spec"
+          }
+        },
+        "cap_id": "cap.cross_source_match",
+        "cap_version": "1.0.0",
+        "condition": {
+          "op": "always_true"
+        },
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "declared_model 对应规格须等于包装规格，不得借用同文件另一型号的规格。",
+        "step_id": "declared_model_spec_matches_package"
+      }
+    ],
+    "clarifications": [],
+    "decision_order": [
+      "applicability",
+      "special_conflict_or_clarification",
+      "proven_non_compliance_reject",
+      "decisive_unknown_ambiguous",
+      "all_passed_pass"
+    ],
+    "evidence_requirements": [
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
+      "证书规格必须来自与 declared_model 同一型号条目，不得取同文件其他型号的 spec",
+      "包装规格须读取包装照片中可见的 spec，并记录定位限制"
+    ],
+    "facts_to_check": [
+      {
+        "fact_id": "declared_model_certificate_entry_model",
+        "fields": [
+          "model",
+          "material_id",
+          "page_index"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "certificate_pages"
+        ],
+        "visual_checks": []
+      },
+      {
+        "fact_id": "declared_model_certificate_specs",
+        "fields": [
+          "model",
+          "spec",
+          "material_id",
+          "page_index"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "certificate_pages"
+        ],
+        "visual_checks": []
+      },
+      {
+        "fact_id": "declared_model_certificate_spec",
+        "fields": [
+          "model",
+          "spec",
+          "material_id",
+          "page_index"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "certificate_pages"
+        ],
+        "visual_checks": []
+      },
+      {
+        "fact_id": "package_spec",
+        "fields": [
+          "spec",
+          "material_id",
+          "page_index"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "package_photos"
+        ],
+        "visual_checks": []
+      }
+    ],
+    "label_conditions": {
+      "ambiguous": [
+        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+      ],
+      "pass": [
+        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+      ],
+      "reject": [
+        "无优先冲突/缺口且任一 compliance check 明确不满足"
+      ]
+    },
+    "normalization": [
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
+      "型号比较由 cap.model_norm@1.0.0 按总则执行：忽略拉丁字母大小写、半角空格与半角连字符，O/0 与 I/1 不等价"
+    ],
+    "params": {
+      "reject_wildcard_model": true
+    }
+  },
+  "source_quotes": [
+    "证明文件每个型号对应一个规格。",
+    "declared_model 对应规格须等于包装规格，不得借用同文件另一型号的规格。"
+  ]
+}

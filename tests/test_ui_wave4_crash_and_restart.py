@@ -21,10 +21,13 @@ from ui.build_scheduler import resume_interrupted_job, start_batch_build
 from ui.rule_import_service import import_rules_from_source
 from ui.state_store import StateStore
 from ui.version_plugin_service import register_build_dir_as_version, toggle_plugin_enabled
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-RULES_60 = Path(r"e:\Desktop\SHIEYIN比赛\产品审核官\赛题数据\O2_AI商品审核官_资料包\01_规则包\进阶规则60条.jsonl")
-BASELINE_BUILD = REPO_ROOT / "runs" / "baseline_build"
+from tests.test_paths import (
+    BASELINE_BUILD_DIR as BASELINE_BUILD,
+    REPO_ROOT,
+    RULES_60_PATH as RULES_60,
+    has_baseline_build,
+    has_data_pack,
+)
 
 
 def _prepare_synced_prev_build(dst: Path) -> Path:
@@ -51,6 +54,7 @@ def _prepare_synced_prev_build(dst: Path) -> Path:
     return dst
 
 
+@unittest.skipUnless(has_data_pack() and has_baseline_build(), "Requires external data pack and sealed baseline build")
 class TestUIWave4CrashAndRestart(unittest.TestCase):
     def test_p_task_11_kill_and_resume_preserves_completed_items(self) -> None:
         """Start batch build -> wait >=3 built -> kill worker pid -> recover -> resume -> 0 lost."""

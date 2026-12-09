@@ -9,11 +9,13 @@ from typing import Any
 
 from engine.official import contracts
 from eval_plugins import conclusion_quality, evidence_grounding, version_compare
-
-DEV_DIR = Path(r"e:\Desktop\SHIEYIN比赛\产品审核官\赛题数据\O2_AI商品审核官_资料包\03_公开开发集")
-DEV_INPUTS = DEV_DIR / "inputs" / "audit_inputs.jsonl"
-DEV_REFS = DEV_DIR / "references" / "audit_gold.jsonl"
-DEV_REF_PREDS = DEV_DIR / "reference_predictions.jsonl"
+from tests.test_paths import (
+    DEV_DIR,
+    DEV_INPUTS_JSONL as DEV_INPUTS,
+    DEV_REFS_JSONL as DEV_REFS,
+    DEV_REF_PREDS_JSONL as DEV_REF_PREDS,
+    has_data_pack,
+)
 
 
 def _make_pred_from_ref(ref: dict[str, Any], task: dict[str, Any]) -> dict[str, Any]:
@@ -44,6 +46,7 @@ def _make_pred_from_ref(ref: dict[str, Any], task: dict[str, Any]) -> dict[str, 
     }
 
 
+@unittest.skipUnless(has_data_pack(), "Requires external data pack")
 class TestEvaluatePhase2Plugins(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:

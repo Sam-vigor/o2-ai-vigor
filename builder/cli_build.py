@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import json
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -49,6 +50,7 @@ def _compile_one_rule(
     llm_client: Any,
     out_dir: Path,
     max_retries: int,
+    fallback_llm_client: Any | None = None,
 ) -> dict[str, Any]:
     """Compile, validate, assemble, and persist a single rule artifact + trace."""
     rid = pkt["rule_id"]
@@ -63,6 +65,7 @@ def _compile_one_rule(
         capability_catalog=capability_catalog,
         llm_client=llm_client,
         max_retries=max_retries,
+        fallback_llm_client=fallback_llm_client,
     )
     elapsed = round(time.monotonic() - t0, 4)
 
@@ -158,6 +161,11 @@ def run_build_cli(
     """Execute full or incremental/resumed build pipeline (M1 -> M6)."""
     out_dir = Path(out).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
+    if resume_job_id is None:
+        for stale_sub in ("engine/rules", "traces"):
+            stale_dir = out_dir / stale_sub
+            if stale_dir.is_dir():
+                shutil.rmtree(stale_dir, ignore_errors=True)
 
     cap_dir = Path(capabilities_dir).resolve() if capabilities_dir else DEFAULT_CAP_DIR
     cfg_data = json.loads(Path(config).read_text(encoding="utf-8"))
@@ -284,11 +292,15 @@ def run_build_cli(
             else:
                 compile_queue.append(pkt)
 
-        # 3. Compile remaining rules (supports concurrent workers)
+        # 3. Compile remaining rules (supports concurrent workers & Plan A fast-first + fallback)
         if compile_queue:
-            client = llm_client if llm_client is not None else DeepSeekClient(
-                model=global_policy["model_and_tool_config"].get("model")
-            )
+            if llm_client is not None:
+                client = llm_client
+                fallback_client = None
+            else:
+                client = DeepSeekClient(role="build", runtime_config=global_policy)
+                fb_candidate = DeepSeekClient(role="build_fallback", runtime_config=global_policy)
+                fallback_client = fb_candidate if fb_candidate.model != client.model else None
             for pkt in compile_queue:
                 store.update_rule_state(job_id, f"{pkt['rule_id']}@{pkt['rule_version']}", "running")
 
@@ -302,6 +314,7 @@ def run_build_cli(
                     llm_client=client,
                     out_dir=out_dir,
                     max_retries=max_retries,
+                    fallback_llm_client=fallback_client,
                 )
 
             def _record_result(res: dict[str, Any]) -> None:
@@ -427,16 +440,20 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.command == "build":
-        summary = run_build_cli(
-            rules=args.rules,
-            config=args.config,
-            out=args.out,
-            resume_job_id=args.resume_job,
-            prev_build_dir=args.prev_build,
-            max_workers=args.max_workers,
-            max_retries=args.max_retries,
-            activate=args.activate,
-        )
+        try:
+            summary = run_build_cli(
+                rules=args.rules,
+                config=args.config,
+                out=args.out,
+                resume_job_id=args.resume_job,
+                prev_build_dir=args.prev_build,
+                max_workers=args.max_workers,
+                max_retries=args.max_retries,
+                activate=args.activate,
+            )
+        except (FileNotFoundError, json.JSONDecodeError, ValueError, OSError) as exc:
+            print(f"[build ERROR] {exc}", file=sys.stderr)
+            return 1
         print(json.dumps(summary, ensure_ascii=False, indent=2))
         return 0 if summary["failed_count"] == 0 else 1
     return 1

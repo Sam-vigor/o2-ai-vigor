@@ -25,9 +25,7 @@ from iterate.proposal_auditor import (
 )
 from iterate.surgical_patcher import materialize_candidate_dir, validate_patch_safety
 from runtime.loader import load_and_verify_build_dir
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-BUILD_DIR = REPO_ROOT / "runs" / "baseline_build"
+from tests.test_paths import BASELINE_BUILD_DIR as BUILD_DIR, REPO_ROOT, has_baseline_build
 
 
 def _make_dossier(
@@ -63,6 +61,7 @@ class _FakeAuditorLLM:
         return json.dumps(self.payload, ensure_ascii=False), {}
 
 
+@unittest.skipUnless(has_baseline_build(), "Requires sealed baseline build")
 class TestIterateWave2L2(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:

@@ -3,8 +3,10 @@
 Dynamically executes any CompiledRuleArtifact.sop:
 1. Resolve $params.<key> references (raises SopExecutionError if dangling)
 2. Evaluate sop.clarifications gates -> immediate ambiguous if triggered
-3. Execute phase='special_conflict' checks -> immediate ambiguous if conflict
-4. Execute phase='compliance' checks -> reject > ambiguous > pass precedence
+3. Execute phase='special_conflict' checks (respecting checks[*].condition & on_fail/on_unknown)
+4. Execute phase='compliance' checks (respecting checks[*].condition & on_fail/on_unknown)
+5. Strictly freeze compiled SOP constants & $metadata.* (Fact-Binder may ONLY fill $facts.* slots)
+6. Invoke all capabilities exclusively via the frozen capability_resolver from loader.py
 """
 
 from __future__ import annotations
@@ -13,16 +15,31 @@ import copy
 import re
 from typing import Any, Callable
 
-from engine.capabilities.cross_source import detect_valid_conflicts
-from engine.capabilities.date_ops import (
-    check_date_in_closed_interval,
-    check_date_plus_days,
-    check_withdrawal_boundary,
-)
 from runtime.exceptions import ArtifactBindingError, SopExecutionError
 
 _PARAM_REF_RE = re.compile(r"^\$params\.([A-Za-z_][A-Za-z0-9_]*)$")
 _STEP_REF_RE = re.compile(r"^\$step\.([A-Za-z0-9_\-]+)\.result$")
+
+_RESERVED_CONSTANT_KEYS = {
+    "threshold_mm",
+    "mode",
+    "operator",
+    "pattern",
+    "max_days",
+    "required",
+    "forbidden_pairs",
+    "ordered_steps",
+    "allowed_conversions",
+    "expr",
+    "reject_wildcard",
+    "require_exact_case",
+    "case_sensitive",
+    "allow_line_break",
+    "ratio",
+    "expected_count",
+    "max_rel_diff",
+    "date_prefix_fmt",
+}
 
 
 def _resolve_step_refs(obj: Any, step_results: dict[str, Any]) -> Any:
@@ -38,22 +55,114 @@ def _resolve_step_refs(obj: Any, step_results: dict[str, Any]) -> Any:
     return obj
 
 
-def _deep_merge_inputs(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
-    """Recursively merge bound inputs into resolved SOP args without clobbering $step refs with None."""
-    out = copy.deepcopy(base)
-    for k, v in override.items():
-        if k in out and isinstance(out[k], dict) and isinstance(v, dict):
-            out[k] = _deep_merge_inputs(out[k], v)
-        elif (
-            k in out
-            and isinstance(out[k], str)
-            and _STEP_REF_RE.match(out[k].strip())
-            and (v is None or (isinstance(v, str) and not v.strip()))
-        ):
-            # Keep compiled $step.<id>.result reference instead of None placeholder from Fact-Binder
+def _get_nested_metadata(metadata: dict[str, Any], review_date: str, field_path: str) -> Any:
+    clean = field_path.strip()
+    if clean == "review_date":
+        return review_date
+    cur: Any = metadata
+    for part in clean.split("."):
+        if not isinstance(cur, dict) or part not in cur:
+            return None
+        cur = cur[part]
+    return copy.deepcopy(cur)
+
+
+def _bind_facts_preserving_constants(
+    raw_args: Any,
+    resolved_args: Any,
+    bound_inputs: Any,
+    task_ctx: dict[str, Any],
+    blocked: list[str],
+    path: str = "",
+) -> Any:
+    """Resolve $metadata.* and merge bound_inputs ONLY into $facts.* slots; freeze all constants."""
+    if not isinstance(raw_args, dict):
+        return copy.deepcopy(resolved_args)
+
+    res_dict = resolved_args if isinstance(resolved_args, dict) else {}
+    bnd_dict = bound_inputs if isinstance(bound_inputs, dict) else {}
+    out: dict[str, Any] = {}
+
+    for k, raw_v in raw_args.items():
+        sub_path = f"{path}.{k}" if path else k
+        res_v = res_dict.get(k)
+
+        if isinstance(raw_v, str) and raw_v.strip().startswith("$facts."):
+            if k in bnd_dict and k not in _RESERVED_CONSTANT_KEYS:
+                out[k] = copy.deepcopy(bnd_dict[k])
+            elif k in bnd_dict and k in _RESERVED_CONSTANT_KEYS:
+                blocked.append(f"{sub_path}: blocked binding into reserved constant key {k!r}")
+            # If absent in bound_inputs, omit so capability sees None/missing rather than "$facts..."
             continue
+
+        if isinstance(raw_v, str) and raw_v.strip().startswith("$metadata."):
+            mfield = raw_v.strip()[len("$metadata.") :]
+            meta_val = _get_nested_metadata(task_ctx.get("metadata") or {}, task_ctx.get("review_date", ""), mfield)
+            out[k] = meta_val
+            if k in bnd_dict and bnd_dict[k] is not None and bnd_dict[k] != meta_val:
+                blocked.append(f"{sub_path}: blocked override of $metadata.{mfield}")
+            continue
+
+        if isinstance(raw_v, str) and raw_v.strip().startswith("$params."):
+            out[k] = copy.deepcopy(res_v)
+            if k in bnd_dict and bnd_dict[k] is not None and bnd_dict[k] != res_v:
+                blocked.append(
+                    f"{sub_path}: blocked override of frozen {raw_v.strip()} ({res_v!r} vs {bnd_dict[k]!r})"
+                )
+            continue
+
+        if isinstance(raw_v, str) and _STEP_REF_RE.match(raw_v.strip()):
+            out[k] = copy.deepcopy(res_v)
+            continue
+
+        if isinstance(raw_v, dict):
+            if k in _RESERVED_CONSTANT_KEYS:
+                out[k] = copy.deepcopy(res_v)
+                if k in bnd_dict and bnd_dict[k] is not None and bnd_dict[k] != res_v:
+                    blocked.append(
+                        f"{sub_path}: blocked override of reserved constant dict ({res_v!r} vs {bnd_dict[k]!r})"
+                    )
+                continue
+            sub_bound = bnd_dict.get(k) if isinstance(bnd_dict.get(k), dict) else {}
+            out[k] = _bind_facts_preserving_constants(
+                raw_v,
+                res_v if isinstance(res_v, dict) else {},
+                sub_bound,
+                task_ctx,
+                blocked,
+                sub_path,
+            )
+            continue
+
+        # Compiled literal constant in SOP -> strictly frozen
+        out[k] = copy.deepcopy(res_v)
+        if k in bnd_dict and bnd_dict[k] is not None and bnd_dict[k] != res_v:
+            blocked.append(
+                f"{sub_path}: blocked override of compiled constant ({res_v!r} vs {bnd_dict[k]!r})"
+            )
+
+    # Extra keys from Fact-Binder that weren't in raw_args:
+    # NEVER allow reserved constant keys or nested tampering; allow legacy plain observation keys only.
+    for k, bv in bnd_dict.items():
+        if k in raw_args:
+            continue
+        sub_path = f"{path}.{k}" if path else k
+        if k in _RESERVED_CONSTANT_KEYS:
+            blocked.append(f"{sub_path}: blocked injection of reserved constant key {k!r}")
+            continue
+        if isinstance(bv, dict):
+            cleaned_sub = {
+                sk: copy.deepcopy(sv)
+                for sk, sv in bv.items()
+                if sk not in _RESERVED_CONSTANT_KEYS
+            }
+            for sk in bv:
+                if sk in _RESERVED_CONSTANT_KEYS:
+                    blocked.append(f"{sub_path}.{sk}: blocked injection of reserved constant key {sk!r}")
+            out[k] = cleaned_sub
         else:
-            out[k] = copy.deepcopy(v)
+            out[k] = copy.deepcopy(bv)
+
     return out
 
 
@@ -96,11 +205,30 @@ def resolve_param_refs(
     return args
 
 
+def _build_condition_context(
+    metadata: dict[str, Any],
+    review_date: str,
+    fact_graph: dict[str, Any] | None,
+) -> dict[str, Any]:
+    merged_ctx: dict[str, Any] = dict(metadata or {})
+    if review_date:
+        merged_ctx.setdefault("review_date", review_date)
+    if fact_graph is not None:
+        clr_facts = fact_graph.get("clarification_facts", {})
+        if isinstance(clr_facts, dict):
+            merged_ctx["facts"] = clr_facts
+            for k, v in clr_facts.items():
+                if k not in merged_ctx:
+                    merged_ctx[k] = v
+    return merged_ctx
+
+
 def evaluate_clarification_gates(
     sop: dict[str, Any],
     metadata: dict[str, Any],
     fact_graph: dict[str, Any] | None,
     capability_resolver: Callable[[str, str], Callable[..., Any]],
+    review_date: str = "",
 ) -> dict[str, Any] | None:
     """Scan sop.clarifications and return an immediate ambiguous RuleVerdict if any gate triggers."""
     clarifications = sop.get("clarifications", [])
@@ -108,13 +236,8 @@ def evaluate_clarification_gates(
         return None
 
     eval_app = capability_resolver("cap.applicability_eval", "1.0.0")
-    merged_ctx: dict[str, Any] = dict(metadata)
-    if fact_graph is not None:
-        merged_ctx["facts"] = fact_graph.get("clarification_facts", {})
-        # Also expose flat convenience keys from clarification_facts
-        for k, v in fact_graph.get("clarification_facts", {}).items():
-            if k not in merged_ctx:
-                merged_ctx[k] = v
+    merged_ctx = _build_condition_context(metadata, review_date, fact_graph)
+    clr_facts = (fact_graph or {}).get("clarification_facts", {})
 
     for clr in clarifications:
         if not isinstance(clr, dict):
@@ -122,7 +245,6 @@ def evaluate_clarification_gates(
         cid = str(clr.get("clarification_id") or "")
         trigger = clr.get("trigger_condition")
         triggered = False
-        clr_facts = (fact_graph or {}).get("clarification_facts", {})
         if isinstance(trigger, dict):
             try:
                 status, _ = eval_app(trigger, merged_ctx)
@@ -131,7 +253,6 @@ def evaluate_clarification_gates(
                 elif status == "unknown" and cid and f"trigger_{cid}" in clr_facts:
                     triggered = bool(clr_facts[f"trigger_{cid}"])
             except ValueError:
-                # Fallback for custom compiled trigger operator names via Fact-Binder boolean flag
                 if cid and f"trigger_{cid}" in clr_facts:
                     triggered = bool(clr_facts[f"trigger_{cid}"])
         elif cid and f"trigger_{cid}" in clr_facts:
@@ -166,8 +287,10 @@ def _invoke_capability(
     source_quote: str = "",
     metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Dispatch bound inputs cleanly to the exact deterministic Python capability signature."""
+    """Dispatch bound inputs exclusively via the frozen capability callable returned by capability_resolver."""
     try:
+        cap_globals = getattr(cap_fn, "__globals__", {})
+
         if cap_id == "cap.applicability_eval":
             expr = inputs.get("expr")
             meta = inputs.get("metadata") if isinstance(inputs.get("metadata"), dict) else {}
@@ -193,7 +316,6 @@ def _invoke_capability(
                 and not (isinstance(meta_declared, str) and meta_declared.strip())
                 and not requires_declared_cmp
             ):
-                # Presence-only carrier model check (rule requires valid visible model on target carrier, no declared comparison)
                 res = cap_fn(
                     actual=actual_val,
                     declared=actual_val,
@@ -222,14 +344,20 @@ def _invoke_capability(
             mode = str(inputs.get("mode", "closed_interval"))
             target_date = inputs.get("target_date") or review_date
             if mode == "plus_days":
-                return check_date_plus_days(
+                fn_plus = cap_globals.get("check_date_plus_days")
+                if not callable(fn_plus):
+                    raise RuntimeError("frozen date_ops missing check_date_plus_days")
+                return fn_plus(
                     target_date=target_date,
                     base_date=inputs.get("base_date") or inputs.get("start_date"),
                     max_days=int(inputs["max_days"]),
                     evidence=evidence,
                 )
             if mode == "withdrawal_boundary":
-                return check_withdrawal_boundary(
+                fn_wb = cap_globals.get("check_withdrawal_boundary")
+                if not callable(fn_wb):
+                    raise RuntimeError("frozen date_ops missing check_withdrawal_boundary")
+                return fn_wb(
                     review_date=target_date,
                     withdrawal_date=inputs.get("withdrawal_date"),
                     issue_date=inputs.get("issue_date"),
@@ -237,7 +365,7 @@ def _invoke_capability(
                     end_date=inputs.get("end_date"),
                     evidence=evidence,
                 )
-            return check_date_in_closed_interval(
+            return cap_fn(
                 target_date=target_date,
                 start_date=inputs.get("start_date"),
                 end_date=inputs.get("end_date"),
@@ -310,12 +438,14 @@ def _invoke_capability(
                             break
             params = inputs.get("params") or {k: v for k, v in inputs.items() if k not in ("mode", "sources")}
             if mode == "detect_valid_conflicts":
-                return detect_valid_conflicts(
-                    records=list(sources.get("records", [])),
-                    group_key=str(params.get("group_key", "*")),
-                    compare_fields=list(params.get("compare_fields", [])),
-                    evidence=evidence,
-                )
+                fn_conflict = cap_globals.get("detect_valid_conflicts")
+                if callable(fn_conflict):
+                    return fn_conflict(
+                        records=list(sources.get("records", [])),
+                        group_key=str(params.get("group_key", "*")),
+                        compare_fields=list(params.get("compare_fields", [])),
+                        evidence=evidence,
+                    )
             return cap_fn(sources=sources, mode=mode, params=params, evidence=evidence)
 
         if cap_id == "cap.numeric_relation":
@@ -323,13 +453,18 @@ def _invoke_capability(
             for key_name in ("a", "b"):
                 if key_name not in vals and key_name in inputs:
                     vals[key_name] = inputs[key_name]
+            op = str(inputs["operator"])
             if "a" not in vals or "b" not in vals:
                 for k1, k2 in (("value1", "value2"), ("val1", "val2"), ("v1", "v2"), ("left", "right")):
                     if k1 in vals and k2 in vals:
                         vals["a"] = vals[k1]
                         vals["b"] = vals[k2]
                         break
-            op = str(inputs["operator"])
+                if ("a" not in vals or "b" not in vals) and op in ("exact_equal", "le_positive", "relative_tolerance"):
+                    non_null_items = [v for v in vals.values() if v is not None]
+                    if len(non_null_items) == 2:
+                        vals["a"] = non_null_items[0]
+                        vals["b"] = non_null_items[1]
             if op == "le_positive" and "value" in vals and "a" not in vals:
                 vals = {"a": vals["value"], "b": vals["value"]}
             cfg = dict(inputs.get("params") or {})
@@ -428,6 +563,21 @@ def _invoke_capability(
         ) from exc
 
 
+def _apply_step_status_mapping(outcome: dict[str, Any], chk: dict[str, Any]) -> dict[str, Any]:
+    """Apply SOP-declared on_fail / on_unknown mapping to capability outcome."""
+    raw_status = outcome.get("status")
+    outcome["raw_status"] = raw_status
+    if raw_status == "reject":
+        mapped = chk.get("on_fail")
+        if mapped in ("reject", "ambiguous"):
+            outcome["status"] = mapped
+    elif raw_status == "ambiguous":
+        mapped = chk.get("on_unknown")
+        if mapped in ("ambiguous", "reject", "pass"):
+            outcome["status"] = mapped
+    return outcome
+
+
 def execute_check_phase(
     checks: list[dict[str, Any]],
     phase: str,
@@ -436,13 +586,18 @@ def execute_check_phase(
     fact_graph: dict[str, Any] | None,
     capability_resolver: Callable[[str, str], Callable[..., Any]],
 ) -> list[dict[str, Any]]:
-    """Execute all check steps belonging to a given phase ('special_conflict' or 'compliance')."""
+    """Execute all active check steps belonging to a given phase ('special_conflict' or 'compliance')."""
     rule_key = task_ctx["rule_key"]
     art_sha = task_ctx["artifact_sha256"]
     sop_params = sop.get("params", {})
     bound_steps = (fact_graph or {}).get("bound_steps", {})
     outcomes: list[dict[str, Any]] = []
     step_results: dict[str, Any] = {}
+    cond_ctx = _build_condition_context(
+        task_ctx.get("metadata") or {},
+        task_ctx.get("review_date", ""),
+        fact_graph,
+    )
 
     for chk in checks:
         if not isinstance(chk, dict) or chk.get("phase") != phase:
@@ -451,6 +606,41 @@ def execute_check_phase(
         cap_id = str(chk["cap_id"])
         cap_ver = str(chk["cap_version"])
         cap_ref = f"{cap_id}@{cap_ver}"
+
+        # F12: Evaluate per-check condition if present
+        cond_expr = chk.get("condition")
+        if isinstance(cond_expr, dict):
+            eval_app = capability_resolver("cap.applicability_eval", "1.0.0")
+            try:
+                cond_status, cond_missing = eval_app(cond_expr, cond_ctx)
+            except Exception as exc:
+                raise SopExecutionError(
+                    f"步骤 {step_id} condition 求值失败: {exc}",
+                    error_code="ERR_SOP_EXEC_CAP_INVOCATION_FAILED",
+                    upstream_ref={
+                        "rule_key": rule_key,
+                        "artifact_sha256": art_sha,
+                        "step_id": step_id,
+                        "cap_ref": "cap.applicability_eval@1.0.0",
+                    },
+                ) from exc
+            if cond_status == "not_applicable":
+                continue
+            if cond_status == "unknown":
+                step_binding = bound_steps.get(step_id, {})
+                cond_out = {
+                    "status": "ambiguous",
+                    "raw_status": "ambiguous",
+                    "reason_code": "step_condition_unknown",
+                    "reason": f"步骤 {step_id} 条件判定缺少字段: {cond_missing}",
+                    "evidence": list(step_binding.get("evidence_refs", [])),
+                    "capability_ref": "cap.applicability_eval@1.0.0",
+                    "step_id": step_id,
+                    "source_quote": chk.get("source_quote", ""),
+                }
+                _apply_step_status_mapping(cond_out, chk)
+                outcomes.append(cond_out)
+                continue
 
         try:
             cap_fn = capability_resolver(cap_id, cap_ver)
@@ -467,8 +657,9 @@ def execute_check_phase(
                 },
             ) from exc
 
+        raw_args = chk.get("args", {})
         resolved_args = resolve_param_refs(
-            chk.get("args", {}),
+            raw_args,
             sop_params,
             rule_key=rule_key,
             step_id=step_id,
@@ -476,55 +667,43 @@ def execute_check_phase(
             artifact_sha256=art_sha,
         )
 
-        # Merge resolved SOP args with Fact-Binder bound step inputs (bound inputs override $facts.* placeholders)
+        # F01: Freeze SOP constants & $metadata.*, allow Fact-Binder ONLY to fill $facts.* slots
         step_binding = bound_steps.get(step_id, {})
-        merged_inputs: dict[str, Any] = {}
-        if isinstance(resolved_args, dict):
-            for k, v in resolved_args.items():
-                if isinstance(v, str) and v.startswith("$metadata."):
-                    mfield = v[len("$metadata.") :]
-                    merged_inputs[k] = (
-                        task_ctx["review_date"]
-                        if mfield == "review_date"
-                        else task_ctx["metadata"].get(mfield)
-                    )
-                elif isinstance(v, str) and v.startswith("$facts."):
-                    # Wait for bound_inputs to supply concrete value
-                    continue
-                else:
-                    merged_inputs[k] = v
-
         bound_inputs = step_binding.get("inputs", {})
-        if isinstance(bound_inputs, dict):
-            merged_inputs = _deep_merge_inputs(merged_inputs, bound_inputs)
+        blocked_overrides: list[str] = []
+        merged_inputs = _bind_facts_preserving_constants(
+            raw_args=raw_args,
+            resolved_args=resolved_args,
+            bound_inputs=bound_inputs,
+            task_ctx=task_ctx,
+            blocked=blocked_overrides,
+        )
         merged_inputs = _resolve_step_refs(merged_inputs, step_results)
 
         step_evidence = list(step_binding.get("evidence_refs", []))
         is_pair_map = cap_id == "cap.cross_source_match" and str(merged_inputs.get("mode", "")) == "pair_map_exact"
         is_app_eval = cap_id == "cap.applicability_eval" and isinstance(merged_inputs.get("expr"), dict)
-        # Universal unreadable propagation: occluded/unreadable field -> ambiguous (not missing/reject),
-        # EXCEPT pair_map_exact (confirmed mismatch overrides partial unreadability)
-        # and cap.applicability_eval (explicitly evaluates occlusion/supplement conditions).
         if bool(step_binding.get("is_unreadable", False)) and not is_app_eval:
             if is_pair_map:
                 p_dict = dict(merged_inputs.get("params") or {})
                 p_dict["has_unreadable"] = True
                 merged_inputs["params"] = p_dict
             else:
-                outcomes.append(
-                    {
-                        "status": "ambiguous",
-                        "reason_code": "field_unreadable",
-                        "reason": str(step_binding.get("unreadable_reason") or f"步骤 {step_id} 所需目标字段被遮挡或不可读"),
-                        "evidence": step_evidence,
-                        "capability_ref": cap_ref,
-                        "step_id": step_id,
-                        "source_quote": chk.get("source_quote", ""),
-                    }
-                )
+                unreadable_out = {
+                    "status": "ambiguous",
+                    "reason_code": "field_unreadable",
+                    "reason": str(step_binding.get("unreadable_reason") or f"步骤 {step_id} 所需目标字段被遮挡或不可读"),
+                    "evidence": step_evidence,
+                    "capability_ref": cap_ref,
+                    "step_id": step_id,
+                    "source_quote": chk.get("source_quote", ""),
+                }
+                if blocked_overrides:
+                    unreadable_out["blocked_constant_overrides"] = blocked_overrides
+                _apply_step_status_mapping(unreadable_out, chk)
+                outcomes.append(unreadable_out)
                 continue
 
-        # Universal mathematical truth for special_conflict: <=1 valid item cannot conflict with itself
         if phase == "special_conflict" and cap_id == "cap.cross_source_match":
             src = merged_inputs.get("sources") if isinstance(merged_inputs.get("sources"), dict) else {}
             if merged_inputs.get("mode") == "all_equal" and "values" not in src and src:
@@ -534,17 +713,19 @@ def execute_check_phase(
                     src["values"] = list_vals[0]
                     merged_inputs["sources"] = src
             if merged_inputs.get("mode") == "all_equal" and isinstance(src.get("values"), list) and len(src["values"]) <= 1:
-                outcomes.append(
-                    {
-                        "status": "pass",
-                        "reason_code": "no_valid_conflict",
-                        "reason": "有效未作废记录至多 1 份，不存在同组材料冲突",
-                        "evidence": step_evidence,
-                        "capability_ref": cap_ref,
-                        "step_id": step_id,
-                        "source_quote": chk.get("source_quote", ""),
-                    }
-                )
+                no_conf_out = {
+                    "status": "pass",
+                    "raw_status": "pass",
+                    "reason_code": "no_valid_conflict",
+                    "reason": "有效未作废记录至多 1 份，不存在同组材料冲突",
+                    "evidence": step_evidence,
+                    "capability_ref": cap_ref,
+                    "step_id": step_id,
+                    "source_quote": chk.get("source_quote", ""),
+                }
+                if blocked_overrides:
+                    no_conf_out["blocked_constant_overrides"] = blocked_overrides
+                outcomes.append(no_conf_out)
                 continue
             if (
                 merged_inputs.get("mode") == "pair_map_exact"
@@ -553,17 +734,19 @@ def execute_check_phase(
                 and len(src["actual_pairs"]) <= 1
                 and all(not isinstance(v, list) or len({str(x) for x in v}) <= 1 for v in src["actual_pairs"].values())
             ):
-                outcomes.append(
-                    {
-                        "status": "pass",
-                        "reason_code": "no_valid_conflict",
-                        "reason": "有效未作废配对记录至多 1 份，不存在同组冲突",
-                        "evidence": step_evidence,
-                        "capability_ref": cap_ref,
-                        "step_id": step_id,
-                        "source_quote": chk.get("source_quote", ""),
-                    }
-                )
+                no_conf_out = {
+                    "status": "pass",
+                    "raw_status": "pass",
+                    "reason_code": "no_valid_conflict",
+                    "reason": "有效未作废配对记录至多 1 份，不存在同组冲突",
+                    "evidence": step_evidence,
+                    "capability_ref": cap_ref,
+                    "step_id": step_id,
+                    "source_quote": chk.get("source_quote", ""),
+                }
+                if blocked_overrides:
+                    no_conf_out["blocked_constant_overrides"] = blocked_overrides
+                outcomes.append(no_conf_out)
                 continue
 
         outcome = _invoke_capability(
@@ -583,6 +766,9 @@ def execute_check_phase(
             step_results[step_id] = outcome["result"]
         outcome["step_id"] = step_id
         outcome["source_quote"] = chk.get("source_quote", "")
+        if blocked_overrides:
+            outcome["blocked_constant_overrides"] = blocked_overrides
+        _apply_step_status_mapping(outcome, chk)
         outcomes.append(outcome)
 
     return outcomes
@@ -603,6 +789,7 @@ def execute_rule_sop(
         metadata=task_ctx["metadata"],
         fact_graph=fact_graph,
         capability_resolver=capability_resolver,
+        review_date=task_ctx.get("review_date", ""),
     )
     if clr_verdict is not None:
         return clr_verdict
@@ -678,7 +865,6 @@ def execute_rule_sop(
             "decisive_fact_refs": refs,
         }
 
-    # All passed
     quotes = [o["source_quote"] for o in comp_outcomes if o.get("source_quote")]
     refs = [ref for o in all_outcomes for ref in o.get("evidence", [])]
     return {

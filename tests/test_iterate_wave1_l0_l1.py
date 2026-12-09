@@ -25,11 +25,12 @@ from iterate.iterate_contracts import (
     IterateRequest,
     ProtectedDataAccessError,
 )
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-BUILD_DIR = REPO_ROOT / "runs" / "baseline_build"
-DEV_INPUTS = Path(
-    r"e:\Desktop\SHIEYIN比赛\产品审核官\赛题数据\O2_AI商品审核官_资料包\03_公开开发集\inputs\audit_inputs.jsonl"
+from tests.test_paths import (
+    BASELINE_BUILD_DIR as BUILD_DIR,
+    DEV_INPUTS_JSONL as DEV_INPUTS,
+    REPO_ROOT,
+    has_baseline_build,
+    has_data_pack,
 )
 
 
@@ -58,6 +59,7 @@ def _write_feedback(path: Path, base_sha: str, items: list[dict[str, Any]] | Non
     path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
 
 
+@unittest.skipUnless(has_data_pack() and has_baseline_build(), "Requires external data pack and sealed baseline build")
 class TestIterateWave1L0L1(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:

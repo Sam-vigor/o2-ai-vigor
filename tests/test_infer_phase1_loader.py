@@ -21,10 +21,13 @@ from runtime.exceptions import (
     SopExecutionError,
 )
 from runtime.loader import load_and_verify_build_dir, validate_and_resolve_task
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-BASELINE_BUILD_DIR = REPO_ROOT / "runs" / "baseline_build"
-DEV_INPUTS_DIR = REPO_ROOT.parent / "赛题数据" / "O2_AI商品审核官_资料包" / "03_公开开发集" / "inputs"
+from tests.test_paths import (
+    BASELINE_BUILD_DIR,
+    DEV_INPUTS_DIR,
+    REPO_ROOT,
+    has_baseline_build,
+    has_data_pack,
+)
 
 
 class TestInferPhase1ExceptionsLoaderCache(unittest.TestCase):
@@ -57,6 +60,7 @@ class TestInferPhase1ExceptionsLoaderCache(unittest.TestCase):
         ):
             self.assertTrue(issubclass(cls, AuditRuntimeError))
 
+    @unittest.skipUnless(has_baseline_build(), "Requires sealed baseline build")
     def test_load_and_verify_real_baseline_build_and_tamper_detection(self) -> None:
         self.assertTrue(BASELINE_BUILD_DIR.is_dir(), "runs/baseline_build must exist")
         bundle = load_and_verify_build_dir(BASELINE_BUILD_DIR, verify_hashes=True)
@@ -80,6 +84,7 @@ class TestInferPhase1ExceptionsLoaderCache(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    @unittest.skipUnless(has_baseline_build() and has_data_pack(), "Requires baseline build and external data pack")
     def test_validate_and_resolve_real_dev_tasks_and_security_blocks(self) -> None:
         bundle = load_and_verify_build_dir(BASELINE_BUILD_DIR, verify_hashes=False)
         dev_rows = [

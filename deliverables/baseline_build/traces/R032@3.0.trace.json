@@ -1,0 +1,34 @@
+{
+  "rule_id": "R032",
+  "rule_version": "3.0",
+  "source_sha256": "61bb0e118767c55844a8681e4b0827a8ca7d45495de6dd481148409451e6ab0a",
+  "passed": true,
+  "build_seconds": 23.516,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 23516.0,
+      "usage": {
+        "prompt_tokens": 8192,
+        "completion_tokens": 3900,
+        "total_tokens": 12092,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 3431
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 256
+      },
+      "raw_response": "{\"source_quotes\":[\"同一包装若出现“仅供室内使用”，不得同时出现“适合室外长期放置”。\",\"两句均明确可见即判为 reject，不以字号大小决定优先级。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"same_package_restriction_texts\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"texts\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"按同一包装归集所有 package_photos 中的可见文案，不得跨包装合并。\",\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox。\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"forbidden_pairs\":[[\"仅供室内使用\",\"适合室外长期放置\"]],\"allow_line_break\":true,\"case_sensitive\":true},\"checks\":[{\"step_id\":\"R032_forbidden_pair_check\",\"phase\":\"compliance\",\"cap_id\":\"cap.fixed_phrase\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"texts\":\"$facts.same_package_restriction_texts\",\"required\":null,\"forbidden_pairs\":\"$params.forbidden_pairs\",\"ordered_steps\":null,\"allow_line_break\":\"$params.allow_line_break\",\"case_sensitive\":\"$params.case_sensitive\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"同一包装若出现“仅供室内使用”，不得同时出现“适合室外长期放置”。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且未在同一包装上同时发现“仅供室内使用”与“适合室外长期放置”\"],\"reject\":[\"同一包装上“仅供室内使用”与“适合室外长期放置”两句均明确可见\"],\"ambiguous\":[\"同一包装文案不可读或无法确认两段限制性文案是否同时出现\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

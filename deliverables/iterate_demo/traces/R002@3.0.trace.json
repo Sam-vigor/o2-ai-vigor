@@ -1,0 +1,34 @@
+{
+  "rule_id": "R002",
+  "rule_version": "3.0",
+  "source_sha256": "395c58871010167788dd3057a3820ea4deb48523693677ca0865c87c3355803b",
+  "passed": true,
+  "build_seconds": 36.875,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 36875.0,
+      "usage": {
+        "prompt_tokens": 8203,
+        "completion_tokens": 6893,
+        "total_tokens": 15096,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 6275
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 267
+      },
+      "raw_response": "{\"source_quotes\":[\"任务申报 required_faces 中列出的每个包装检查面都须提交实拍图。\",\"明确少一面即判为 reject；同一张图可覆盖多个可辨认的检查面。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"submitted_face_entries\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"face_id\",\"source_type\",\"recognizable\",\"material_id\",\"page_index\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留每个可见包装检查面的 material_id、page_index、face_id、source_type、recognizable 及可选有序归一化 bbox。\",\"同一 material_id 与 page_index 的图像可同时登记多个可辨认 face_id，用于证明同一张图覆盖多个检查面。\",\"明确缺失的 required_face 记录缺失面 ID；不可读面记录为 unknown，不得直接视为缺失。\"],\"normalization\":[\"face_id 比较先执行 Unicode NFKC 并去除首尾空白，内部字符保持原样；source_type 精确匹配 photo。\"],\"params\":{\"face_coverage_match_field\":\"face_id\",\"face_coverage_require_all\":true,\"face_coverage_required_source_type\":\"photo\",\"face_coverage_require_recognizable\":true},\"checks\":[{\"step_id\":\"check_required_face_photo_coverage\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"member_in_list\",\"sources\":{\"items\":\"$metadata.required_faces\",\"list\":\"$facts.submitted_face_entries\"},\"params\":{\"match_field\":\"$params.face_coverage_match_field\",\"require_all\":\"$params.face_coverage_require_all\",\"require_source_type\":\"$params.face_coverage_required_source_type\",\"require_recognizable\":\"$params.face_coverage_require_recognizable\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"任务申报 required_faces 中列出的每个包装检查面都须提交实拍图。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且 required_faces 明确为空，或每个 required_face 均有至少一张 source_type=photo 且可辨认的实拍图覆盖。\"],\"reject\":[\"required_faces 明确且至少一个 required_face 在完整清晰检查范围内确认没有提交合格实拍图。\"],\"ambiguous\":[\"required_faces 缺失或不可读。\",\"提交面身份、source_type 或可辨认性无法确认，导致无法判断 required_faces 是否被完整覆盖。\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

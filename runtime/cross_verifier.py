@@ -11,6 +11,7 @@ import io
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 from typing import Any
@@ -18,8 +19,8 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from builder.sop_compiler import load_dotenv
 from engine.capabilities.text_model import normalize_text
+from engine.model_config import load_dotenv, resolve_role_model
 from runtime.exceptions import PerceptionToolError
 from runtime.vision.ocr_engine import crop_normalized_bbox
 
@@ -98,14 +99,16 @@ def _parse_json_lenient(raw_text: str) -> dict[str, Any]:
 
 
 class DeepSeekVisionClient:
-    """OpenAI-compatible multimodal + text JSON client backed by DeepSeek API (default deepseek-flash)."""
+    """OpenAI-compatible multimodal + text JSON client backed by DeepSeek API (config-driven model)."""
 
     def __init__(
         self,
         api_key: str | None = None,
         base_url: str | None = None,
-        model: str = "deepseek-flash",
+        model: str | None = None,
         timeout: float = 60.0,
+        role: str = "vlm",
+        runtime_config: dict[str, Any] | None = None,
     ) -> None:
         dotenv = load_dotenv()
         self.api_key = api_key or os.environ.get("DEEPSEEK_API_KEY") or dotenv.get("DEEPSEEK_API_KEY", "")
@@ -115,7 +118,11 @@ class DeepSeekVisionClient:
             or dotenv.get("DEEPSEEK_BASE_URL")
             or "https://api.deepseek.com"
         ).rstrip("/")
-        self.model = model
+        self.model = resolve_role_model(
+            role=role,
+            runtime_config=runtime_config,
+            explicit_model=model,
+        )
         self.timeout = timeout
 
     def _post(self, body: dict[str, Any], slot_name: str) -> tuple[str, dict[str, Any]]:
@@ -126,35 +133,52 @@ class DeepSeekVisionClient:
                 retryable=False,
                 upstream_ref={"tool_or_slot_name": slot_name},
             )
-        req = urllib.request.Request(
-            f"{self.base_url}/chat/completions",
-            data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
-            headers={
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-            },
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            err_body = exc.read().decode("utf-8", errors="replace")[:300]
-            retryable = exc.code in (408, 429, 500, 502, 503, 504)
+        payload_bytes = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        data: dict[str, Any] | None = None
+        for attempt in range(3):
+            req = urllib.request.Request(
+                f"{self.base_url}/chat/completions",
+                data=payload_bytes,
+                headers={
+                    "Authorization": f"Bearer {self.api_key}",
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as exc:
+                err_body = exc.read().decode("utf-8", errors="replace")[:300]
+                retryable = exc.code in (408, 429, 500, 502, 503, 504)
+                if retryable and attempt < 2:
+                    time.sleep(1.0 * (2.5 ** attempt))
+                    continue
+                raise PerceptionToolError(
+                    f"DeepSeek API HTTP {exc.code}: {err_body}",
+                    error_code=f"ERR_PERCEPTION_HTTP_{exc.code}",
+                    retryable=retryable,
+                    upstream_ref={"tool_or_slot_name": slot_name, "http_status": exc.code},
+                ) from exc
+            except Exception as exc:
+                if attempt < 2:
+                    time.sleep(1.0 * (2.5 ** attempt))
+                    continue
+                raise PerceptionToolError(
+                    f"DeepSeek API 网络或超时异常: {exc}",
+                    error_code="ERR_PERCEPTION_TIMEOUT_OR_NET",
+                    retryable=True,
+                    upstream_ref={"tool_or_slot_name": slot_name},
+                ) from exc
+        if data is None:
             raise PerceptionToolError(
-                f"DeepSeek API HTTP {exc.code}: {err_body}",
-                error_code=f"ERR_PERCEPTION_HTTP_{exc.code}",
-                retryable=retryable,
-                upstream_ref={"tool_or_slot_name": slot_name, "http_status": exc.code},
-            ) from exc
-        except Exception as exc:
-            raise PerceptionToolError(
-                f"DeepSeek API 网络或超时异常: {exc}",
-                error_code="ERR_PERCEPTION_TIMEOUT_OR_NET",
+                "DeepSeek API 未返回有效响应",
+                error_code="ERR_PERCEPTION_EMPTY_RESPONSE",
                 retryable=True,
                 upstream_ref={"tool_or_slot_name": slot_name},
-            ) from exc
+            )
 
         choices = data.get("choices", [])
         if not choices:

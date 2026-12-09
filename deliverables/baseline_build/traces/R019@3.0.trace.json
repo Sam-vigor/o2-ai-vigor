@@ -1,0 +1,34 @@
+{
+  "rule_id": "R019",
+  "rule_version": "3.0",
+  "source_sha256": "69bb4e9a367a3eaebea80376707d8ba8c59cde8e2313c78b58cb6daf684e58c0",
+  "passed": true,
+  "build_seconds": 65.735,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 65735.0,
+      "usage": {
+        "prompt_tokens": 8197,
+        "completion_tokens": 8298,
+        "total_tokens": 16495,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 7485
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 261
+      },
+      "raw_response": "{\n  \"source_quotes\": [\n    \"主型号标签应位于任务指定的包装正面\",\n    \"仅在背面或侧面出现不满足要求。\",\n    \"正面视图未提交按证据不足处理。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"r019_label_position\",\n        \"target_roles\": [\n          \"package_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"front_view_submitted\",\n          \"main_model_label_present\",\n          \"main_model_label_on_front\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\n      \"正面视图缺失或不可读时记录为证据不足原因\",\n      \"标签位置证据应能区分任务指定包装正面与背面/侧面\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {},\n    \"checks\": [\n      {\n        \"step_id\": \"check_front_view_submitted\",\n        \"phase\": \"special_conflict\",\n        \"cap_id\": \"cap.applicability_eval\",\n        \"cap_version\": \"1.0.0\",\n        \"args\": {\n          \"expr\": {\n            \"op\": \"eq\",\n            \"field\": \"front_view_submitted\",\n            \"value\": true\n          },\n          \"metadata\": \"$facts.r019_label_position\"\n        },\n        \"on_fail\": \"ambiguous\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"正面视图未提交按证据不足处理。\"\n      },\n      {\n        \"step_id\": \"check_main_model_label_present\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.applicability_eval\",\n        \"cap_version\": \"1.0.0\",\n        \"args\": {\n          \"expr\": {\n            \"op\": \"eq\",\n            \"field\": \"main_model_label_present\",\n            \"value\": true\n          },\n          \"metadata\": \"$facts.r019_label_position\"\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"主型号标签应位于任务指定的包装正面\"\n      },\n      {\n        \"step_id\": \"check_main_model_label_on_front\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.applicability_eval\",\n        \"cap_version\": \"1.0.0\",\n        \"args\": {\n          \"expr\": {\n            \"op\": \"eq\",\n            \"field\": \"main_model_label_on_front\",\n            \"value\": true\n          },\n          \"metadata\": \"$facts.r019_label_position\"\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"仅在背面或侧面出现不满足要求。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且正面视图已提交、主型号标签存在且位于任务指定包装正面\",\n        \"规则明确不适用\"\n      ],\n      \"reject\": [\n        \"正面视图已提交，但主型号标签缺失，或仅在背面/侧面出现\"\n      ],\n      \"ambiguous\": [\n        \"正面视图未提交或关键位置信息不可确认\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

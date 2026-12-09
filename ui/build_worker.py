@@ -57,6 +57,11 @@ def _extract_failure_detail(
             try:
                 tr = json.loads(tp.read_text(encoding="utf-8"))
                 errs = tr.get("errors")
+                if not errs and isinstance(tr.get("attempts"), list):
+                    for att in reversed(tr["attempts"]):
+                        if isinstance(att, dict) and att.get("validation_errors"):
+                            errs = att["validation_errors"]
+                            break
                 if errs:
                     return "BUILD_COMPILE_ERROR", f"规则编译校验失败: {'; '.join(str(x) for x in errs)}"
             except Exception:
@@ -83,6 +88,7 @@ def _seal_job_bundle(
     store: StateStore,
     prev_build_dir: Path | None,
     config_path: Path,
+    elapsed_by_key: dict[str, float] | None = None,
 ) -> tuple[str | None, str | None]:
     """Assemble per-item compiled rules into a unified sealed BUILD_DIR and register version."""
     rules_dir = job_out_dir / "engine" / "rules"
@@ -116,6 +122,18 @@ def _seal_job_bundle(
         if item_trace.is_file() and item_trace.resolve() != dst_trace.resolve():
             shutil.copy2(item_trace, dst_trace)
 
+        measured_sec: float | None = None
+        if dst_trace.is_file():
+            try:
+                tr_obj = json.loads(dst_trace.read_text(encoding="utf-8"))
+                raw_sec = tr_obj.get("build_seconds")
+                if isinstance(raw_sec, (int, float)) and not isinstance(raw_sec, bool):
+                    measured_sec = round(float(raw_sec), 4)
+            except Exception:
+                pass
+        if measured_sec is None and elapsed_by_key and rkey in elapsed_by_key:
+            measured_sec = round(float(elapsed_by_key[rkey]), 4)
+
         compiled_records.append(
             {
                 "rule_id": it["rule_id"],
@@ -133,7 +151,7 @@ def _seal_job_bundle(
             "artifact_sha256": art_sha,
             "trace_path": trace_rel,
             "shared_capabilities": art_obj.get("build_policy", {}).get("atomic_capabilities", []),
-            "build_seconds": 0.1,
+            "build_seconds": measured_sec,
             "manual_edit_count": 0,
         }
 
@@ -228,10 +246,16 @@ def run_worker(
             prev_build_dir = Path(config["prev_build_dir"])
         if step_delay_ms <= 0 and config.get("step_delay_ms"):
             step_delay_ms = int(config["step_delay_ms"])
+        raw_timeout = config.get("item_timeout_seconds") or os.environ.get("O2_BUILD_ITEM_TIMEOUT_SEC")
+        try:
+            item_timeout = float(raw_timeout) if raw_timeout is not None else 300.0
+        except (TypeError, ValueError):
+            item_timeout = 300.0
 
         scratch_dir = out_dir / "_items_scratch"
         scratch_dir.mkdir(parents=True, exist_ok=True)
         build_cfg = _ensure_build_config(scratch_dir / "worker_build_config.json")
+        elapsed_by_key: dict[str, float] = {}
 
         items = store.get_job_items(job_id)
         for item in items:
@@ -315,15 +339,31 @@ def run_worker(
             if prev_build_dir is not None and Path(prev_build_dir).is_dir():
                 cmd.extend(["--prev-build", str(Path(prev_build_dir).resolve())])
 
-            proc = subprocess.run(
-                cmd,
-                cwd=str(REPO_ROOT),
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=180,
-            )
+            item_t0 = time.monotonic()
+            try:
+                proc = subprocess.run(
+                    cmd,
+                    cwd=str(REPO_ROOT),
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=item_timeout,
+                )
+            except subprocess.TimeoutExpired:
+                item_elapsed = round(time.monotonic() - item_t0, 4)
+                elapsed_by_key[rkey] = item_elapsed
+                store.update_job_item_and_recount(
+                    job_id,
+                    item_id,
+                    status="failed",
+                    error_code="BUILD_TIMEOUT",
+                    error_reason=f"规则 {rkey} 构建子进程超时（>{item_timeout}s）",
+                )
+                continue
+
+            item_elapsed = round(time.monotonic() - item_t0, 4)
+            elapsed_by_key[rkey] = item_elapsed
 
             expected_art = item_out / "engine" / "rules" / f"{rkey}.json"
             if proc.returncode == 0 and expected_art.is_file():
@@ -376,6 +416,7 @@ def run_worker(
             store=store,
             prev_build_dir=prev_build_dir,
             config_path=build_cfg,
+            elapsed_by_key=elapsed_by_key,
         )
 
         if not failed_items and built_items:

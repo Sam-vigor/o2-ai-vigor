@@ -1,0 +1,257 @@
+{
+  "artifact": {
+    "dependencies": [
+      {
+        "cap_id": "cap.applicability_eval",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.cross_source_match",
+        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.evidence_builder",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.numeric_relation",
+        "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.text_norm",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "version": "1.0.0"
+      }
+    ],
+    "source_hash": "9558d76125c9d6c49a1eb9b3b8ba57eef86665c69274faaea533aed8831969db",
+    "version": "v1.0.0-ed0f685a03c6"
+  },
+  "build_policy": {
+    "atomic_capabilities": [
+      "cap.applicability_eval@1.0.0",
+      "cap.cross_source_match@1.0.0",
+      "cap.evidence_builder@1.0.0",
+      "cap.numeric_relation@1.0.0",
+      "cap.text_norm@1.0.0"
+    ],
+    "data_requirements": [
+      "product_photos",
+      "package_photos",
+      "certificate_pages",
+      "declared_metadata"
+    ],
+    "evaluation_plugins": [
+      "conclusion_quality",
+      "evidence_grounding"
+    ],
+    "labeling_plan": {
+      "bbox_format": "normalized_xyxy",
+      "iou_threshold": 0.5,
+      "normalization": "unicode_nfkc_strip",
+      "unreadable_value_policy": "must_be_null",
+      "value_type": "string_or_null"
+    },
+    "model_and_tool_config": {
+      "deterministic_capabilities_first": true,
+      "model": "deepseek-v4-pro",
+      "provider": "deepseek",
+      "roles": {
+        "annotate": "deepseek-flash",
+        "binder": "deepseek-flash",
+        "build": "deepseek-flash",
+        "build_fallback": "deepseek-v4-pro",
+        "eval_vlm": "deepseek-flash",
+        "iterate": "deepseek-v4-pro",
+        "vlm": "deepseek-flash"
+      },
+      "temperature": 0.0
+    },
+    "promotion_conditions": [
+      "保护集新增联合错误为0",
+      "反馈集联合准确率不下降",
+      "无新增error/invalid/missing",
+      "四份对照输出均无missing/invalid"
+    ],
+    "quality_gates": {
+      "control_pairs_complete": true,
+      "new_execution_errors": 0,
+      "regression_new_errors": 0,
+      "repair_accuracy_non_decreasing": true
+    },
+    "resource_budget": {
+      "clock": "monotonic",
+      "pricing_version": "unpriced_self_report_diagnostic_only",
+      "unknown_cost_policy": "null_not_zero"
+    },
+    "reuse_decisions": [
+      {
+        "capability": "cap.applicability_eval@1.0.0",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.cross_source_match@1.0.0",
+        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {}, \"sources\": {\"serial_numbers\": \"$facts.serial_numbers\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "params": {},
+          "sources": {
+            "serial_numbers": "$facts.serial_numbers"
+          }
+        }
+      },
+      {
+        "capability": "cap.evidence_builder@1.0.0",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "rationale": "复用版本化确定性能力 cap.evidence_builder@1.0.0（类别: evidence，构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.numeric_relation@1.0.0",
+        "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
+        "rationale": "复用版本化确定性能力 cap.numeric_relation@1.0.0（类别: numeric，基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance），规则特有参数 {\"operator\": \"exact_equal\", \"params\": {}, \"values\": {\"declared_quantity\": \"$metadata.declared_quantity\", \"serial_count\": \"$facts.serial_count\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "operator": "exact_equal",
+          "params": {},
+          "values": {
+            "declared_quantity": "$metadata.declared_quantity",
+            "serial_count": "$facts.serial_count"
+          }
+        }
+      },
+      {
+        "capability": "cap.text_norm@1.0.0",
+        "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+        "rationale": "复用版本化确定性能力 cap.text_norm@1.0.0（类别: text，执行 Unicode NFKC 归一化并去除首尾空白，保留内部大小写、空格与标点），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      }
+    ],
+    "rollback_conditions": [
+      "候选未通过保护集回归门槛",
+      "检测到产物哈希或版本绑定不一致",
+      "人工或流程触发回滚至指定基线版本哈希"
+    ]
+  },
+  "rule_id": "R009",
+  "rule_version": "3.0",
+  "sop": {
+    "applicability": {
+      "children": [
+        {
+          "field": "scenario.independent_sale",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "declared_quantity",
+          "op": "gt",
+          "value": 1
+        }
+      ],
+      "op": "AND"
+    },
+    "checks": [
+      {
+        "args": {
+          "mode": "unique_nonempty",
+          "params": {},
+          "sources": {
+            "serial_numbers": "$facts.serial_numbers"
+          }
+        },
+        "cap_id": "cap.cross_source_match",
+        "cap_version": "1.0.0",
+        "condition": {
+          "op": "always_true"
+        },
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "每件须有可读序列号且各序列号互不相同",
+        "step_id": "serial_numbers_unique_nonempty"
+      },
+      {
+        "args": {
+          "operator": "exact_equal",
+          "params": {},
+          "values": {
+            "declared_quantity": "$metadata.declared_quantity",
+            "serial_count": "$facts.serial_count"
+          }
+        },
+        "cap_id": "cap.numeric_relation",
+        "cap_version": "1.0.0",
+        "condition": {
+          "op": "always_true"
+        },
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "缺号或重复判为 reject",
+        "step_id": "serial_count_matches_declared_quantity"
+      }
+    ],
+    "clarifications": [],
+    "decision_order": [
+      "applicability",
+      "special_conflict_or_clarification",
+      "proven_non_compliance_reject",
+      "decisive_unknown_ambiguous",
+      "all_passed_pass"
+    ],
+    "evidence_requirements": [
+      "保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox",
+      "序列号识别结果须逐件记录；无法辨认时记录 serial_unreadable 及定位限制"
+    ],
+    "facts_to_check": [
+      {
+        "fact_id": "serial_numbers_per_item",
+        "fields": [
+          "serial_numbers",
+          "serial_count",
+          "serial_unreadable"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "product_photos",
+          "package_photos",
+          "certificate_pages",
+          "declared_metadata"
+        ],
+        "visual_checks": []
+      }
+    ],
+    "label_conditions": {
+      "ambiguous": [
+        "适用条件未知，或命中优先冲突/缺口，或关键证据不可读"
+      ],
+      "pass": [
+        "适用且全部 checks 通过，或适用条件明确为假(not_applicable)"
+      ],
+      "reject": [
+        "无优先冲突/缺口且任一 compliance check 明确不满足"
+      ]
+    },
+    "normalization": [
+      "cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白",
+      "序列号内部字符保留，不自行合并 O/0 或 I/1"
+    ],
+    "params": {}
+  },
+  "source_quotes": [
+    "申报独立销售的多件商品，每件须有可读序列号且各序列号互不相同。缺号或重复判为 reject；因图像质量无法确认时判为 ambiguous。",
+    "每件须有可读序列号且各序列号互不相同",
+    "缺号或重复判为 reject",
+    "因图像质量无法确认时判为 ambiguous"
+  ]
+}

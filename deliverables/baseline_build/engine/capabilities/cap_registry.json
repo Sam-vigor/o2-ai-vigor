@@ -1,0 +1,190 @@
+[
+  {
+    "cap_id": "cap.applicability_eval",
+    "category": "applicability",
+    "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+    "description": "基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路",
+    "input_schema": {
+      "expr": "dict | null",
+      "metadata": "dict"
+    },
+    "params_schema": {},
+    "source_file": "applicability.py",
+    "version": "1.0.0"
+  },
+  {
+    "cap_id": "cap.carrier_threshold",
+    "category": "carrier",
+    "code_sha256": "364339b7a53eb787560e1d639361b583f2c0de1ae8805c856bd70f65ddb44bc1",
+    "description": "按申报包装尺寸与显式阈值参数裁决标签载体（外包装 vs 附签及连接关系）",
+    "input_schema": {
+      "on_attached_tag": "bool",
+      "on_outer_package": "bool",
+      "size_mm": "number | null",
+      "tag_connected": "bool | null"
+    },
+    "params_schema": {
+      "threshold_mm": "number (e.g. 100 or 80)"
+    },
+    "source_file": "carrier_spatial.py",
+    "version": "1.0.0"
+  },
+  {
+    "cap_id": "cap.cross_source_match",
+    "category": "cross_source",
+    "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+    "description": "跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）",
+    "input_schema": {
+      "sources": "dict"
+    },
+    "params_schema": {
+      "mode": "string",
+      "params": "optional dict"
+    },
+    "source_file": "cross_source.py",
+    "version": "1.0.0"
+  },
+  {
+    "cap_id": "cap.date_interval",
+    "category": "date",
+    "code_sha256": "dcf96e0639c12b54ec61dffcbc6539a2a2639df296b364b48156af2f3d1940bb",
+    "description": "严格公历日期解析与闭区间/有效期/撤回日边界校验，严禁使用系统当前时间",
+    "input_schema": {
+      "end_date": "string | null",
+      "start_date": "string | null",
+      "target_date": "string (YYYY-MM-DD)"
+    },
+    "params_schema": {
+      "max_days": "optional integer",
+      "mode": "optional string (closed_interval | plus_days | withdrawal_boundary)"
+    },
+    "source_file": "date_ops.py",
+    "version": "1.0.0"
+  },
+  {
+    "cap_id": "cap.evidence_builder",
+    "category": "evidence",
+    "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+    "description": "构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）",
+    "input_schema": {
+      "bbox": "optional list[float] length 4 in [0,1]",
+      "fact": "non-empty string",
+      "material_id": "string",
+      "page_index": "integer(>=1, non-bool)",
+      "rule_quote": "optional string"
+    },
+    "params_schema": {
+      "valid_materials": "optional dict[str, set[int]]"
+    },
+    "source_file": "evidence.py",
+    "version": "1.0.0"
+  },
+  {
+    "cap_id": "cap.fixed_phrase",
+    "category": "phrase",
+    "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
+    "description": "固定警示文案、互斥文案冲突与有序步骤校验，不做未授权同义词扩展",
+    "input_schema": {
+      "texts": "list[string]"
+    },
+    "params_schema": {
+      "allow_line_break": "optional bool (default False)",
+      "case_sensitive": "optional bool (default True)",
+      "forbidden_pairs": "optional list[tuple[string, string]]",
+      "ordered_steps": "optional list[string]",
+      "required": "optional list[string]"
+    },
+    "source_file": "format_phrase.py",
+    "version": "1.0.0"
+  },
+  {
+    "cap_id": "cap.model_norm",
+    "category": "model",
+    "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+    "description": "按总则型号规则归一化并比较实际型号与申报型号，严禁 O/0 与 I/1 等价，可选拦截通配符/系列简称",
+    "input_schema": {
+      "actual": "string | null",
+      "actual_unreadable": "optional bool",
+      "declared": "string | null"
+    },
+    "params_schema": {
+      "reject_wildcard": "optional bool (default True)"
+    },
+    "source_file": "text_model.py",
+    "version": "1.0.0"
+  },
+  {
+    "cap_id": "cap.numeric_relation",
+    "category": "numeric",
+    "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
+    "description": "基于 Decimal 的 5 种精确数值关系裁决：exact_equal / le_positive / in_closed_range / sum_percent_100 / relative_tolerance",
+    "input_schema": {
+      "values": "dict"
+    },
+    "params_schema": {
+      "operator": "string (exact_equal | le_positive | in_closed_range | sum_percent_100 | relative_tolerance)",
+      "params": "dict"
+    },
+    "source_file": "unit_numeric.py",
+    "version": "1.0.0"
+  },
+  {
+    "cap_id": "cap.pattern_format",
+    "category": "format",
+    "code_sha256": "be699b75a6fce2775a73b9dc91af9c21af3b6a4f347f2d5038bdeb23b881e22e",
+    "description": "先执行 NFKC+strip，再按正则与可选严格公历日期前缀校验字段格式",
+    "input_schema": {
+      "raw": "string | null"
+    },
+    "params_schema": {
+      "date_prefix_fmt": "optional string (e.g. %Y%m%d or %Y-%m-%d)",
+      "pattern": "regex string",
+      "require_exact_case": "optional bool (default True)"
+    },
+    "source_file": "format_phrase.py",
+    "version": "1.0.0"
+  },
+  {
+    "cap_id": "cap.spatial_visual",
+    "category": "spatial",
+    "code_sha256": "364339b7a53eb787560e1d639361b583f2c0de1ae8805c856bd70f65ddb44bc1",
+    "description": "基于结构化视觉坐标与属性的确定性几何裁决（upper_half / left_of / min_height_ratio / no_cut_line_cross / icon_count_exact / same_label_box）",
+    "input_schema": {
+      "visual_facts": "dict"
+    },
+    "params_schema": {
+      "mode": "string",
+      "params": "optional dict"
+    },
+    "source_file": "carrier_spatial.py",
+    "version": "1.0.0"
+  },
+  {
+    "cap_id": "cap.text_norm",
+    "category": "text",
+    "code_sha256": "5c427f798d5461f774dabc5aaf04d1f55c591f440db1f470e7998b71262d17be",
+    "description": "执行 Unicode NFKC 归一化并去除首尾空白，保留内部大小写、空格与标点",
+    "input_schema": {
+      "text": "string"
+    },
+    "params_schema": {},
+    "source_file": "text_model.py",
+    "version": "1.0.0"
+  },
+  {
+    "cap_id": "cap.unit_convert",
+    "category": "numeric",
+    "code_sha256": "0d5d96f6a5bc03ee81796ea6ad8c1ce4c6bddd037a27e24cf365d31f657e98ef",
+    "description": "使用 Decimal 进行精确单位换算，拒绝任何不在显式 allowed_conversions 内的隐式换算",
+    "input_schema": {
+      "from_unit": "string",
+      "to_unit": "string",
+      "value": "string | int | float | Decimal"
+    },
+    "params_schema": {
+      "allowed_conversions": "dict[tuple[str, str], str]"
+    },
+    "source_file": "unit_numeric.py",
+    "version": "1.0.0"
+  }
+]

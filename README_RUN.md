@@ -6,7 +6,7 @@
 
 ## 1. 环境准备与依赖安装
 
-建议使用 Python 3.11+ 创建虚拟环境：
+建议使用 Python **3.11 – 3.12** 创建虚拟环境（受限于 `rapidocr-onnxruntime==1.4.4` 尚不支持 Python 3.13+）：
 
 ```powershell
 python -m venv .venv
@@ -19,6 +19,9 @@ pip install -r requirements.txt
 ```env
 DEEPSEEK_API_KEY=your_api_key_here
 DEEPSEEK_BASE_URL=https://api.deepseek.com
+# 可选：覆盖全局默认模型或按角色配置（build/vlm/binder/annotate/iterate/eval_vlm）
+# DEEPSEEK_MODEL=deepseek-v4-pro
+# DEEPSEEK_VLM_MODEL=deepseek-flash
 ```
 
 ---
@@ -46,13 +49,15 @@ python app.py serve --host 127.0.0.1 --port 8000 --state-dir ./state
 
 ### 3.1 `build`（规则编译与产物封装）
 ```powershell
-python app.py build --rules <RULES_JSONL> --config <CONFIG_JSON> --out <BUILD_DIR> [--prev-build <PREV_BUILD_DIR>] [--activate]
+python app.py build --rules <RULES_JSONL> --config <CONFIG_JSON> --out <BUILD_DIR> [--prev-build <PREV_BUILD_DIR>] [--max-workers 4] [--max-retries 3] [--activate]
 ```
+> 若从零重建，可将官方 `基础规则B001.jsonl` 与 `进阶规则60条.jsonl` 合并传入 `--rules`，并在 `--config` 中提供 `general` 与 `supplement`。
 
 ### 3.2 `infer`（多模态推理与证据链输出）
 ```powershell
-python app.py infer --input <INPUT_JSONL> --artifacts <BUILD_DIR> --out <PREDICTIONS_JSONL> [--max-workers 4] [--no-vlm]
+python app.py infer --input <INPUT_JSONL> --artifacts <BUILD_DIR> --out <PREDICTIONS_JSONL> [--max-workers 4] [--no-vlm] [--no-binder]
 ```
+> 离线无密钥冒烟测试可同时传入 `--no-vlm --no-binder`（仅执行确定性 CV/OCR 与规则执行器）；完整多模态推理请保持开启以激活闭集视觉核验与客观事实填槽。
 
 ### 3.3 `annotate`（SoM 视觉目标定位标注）
 ```powershell
@@ -76,3 +81,5 @@ python app.py iterate --base <BASE_BUILD_DIR> --feedback <FEEDBACK_JSON> --input
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
 ```
+
+> 说明：干净检出（不含 `runs/` 与外部资料包）时，纯核心/单测可直接全部通过，依赖外部赛题资料或已封存基线的集成测试会按需自动跳过；如需指定自定义路径，可设置环境变量 `O2_DATA_PACK_DIR`、`O2_BASELINE_BUILD_DIR`、`O2_BASE_PREDS_PATH`、`O2_CAND_PREDS_PATH`。

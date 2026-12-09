@@ -278,7 +278,16 @@ class TestV7GeneralImprovements(unittest.TestCase):
                             "cap_id": "cap.applicability_eval",
                             "cap_version": "1.0.0",
                             "source_quote": "遮挡补充",
-                            "args": {},
+                            "args": {
+                                "expr": {
+                                    "op": "OR",
+                                    "children": [
+                                        {"left": "main_view_field_occluded", "op": "EQ", "right": False},
+                                        {"left": "supplementary_view_same_field", "op": "EQ", "right": True},
+                                    ],
+                                },
+                                "metadata": "$facts.metadata",
+                            },
                         },
                     ],
                 }
@@ -298,13 +307,6 @@ class TestV7GeneralImprovements(unittest.TestCase):
                 },
                 "occ_eval": {
                     "inputs": {
-                        "expr": {
-                            "op": "OR",
-                            "children": [
-                                {"left": "main_view_field_occluded", "op": "EQ", "right": False},
-                                {"left": "supplementary_view_same_field", "op": "EQ", "right": True},
-                            ],
-                        },
                         "metadata": {"main_view_field_occluded": True, "supplementary_view_same_field": False},
                     },
                     "is_unreadable": True,

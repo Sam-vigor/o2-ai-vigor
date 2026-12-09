@@ -132,7 +132,7 @@ def ground_target_with_som(
     """
     if vlm_client is None:
         raise PerceptionToolError(
-            "annotate 模块 3 需要可用的 VLM 客户端 (deepseek-flash)",
+            "annotate 模块 3 需要可用的 VLM 客户端（从 runtime_config / 环境变量配置）",
             error_code="ERR_ANNOTATE_VLM_MISSING",
             stage="annotate.grounding_agent",
             retryable=False,

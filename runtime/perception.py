@@ -323,6 +323,7 @@ def _build_fact_binder_prompt(
         "职责：把底层 CV/OCR 提取的客观视觉事实 JSON，严格按每个 sop.checks 步骤对应的 expected_input_signature 精确子键名填成标准入参。\n"
         "严守红线：\n"
         "1. 只做客观事实提取与入参对齐，严禁做日期/数值/型号计算，严禁输出 pass/reject/ambiguous 业务结论！\n"
+        "1b. **严禁覆盖已冻结常量与元数据**：仅允许填充 args_template 中标记为 \"$facts.*\" 的动态观测槽位，严禁修改或覆写 threshold_mm、mode、operator、pattern、max_days、expr 等规则常量及 \"$metadata.*\" 字段！\n"
         "2. 必须严格遵守 expected_input_signature 中规定的每个子键名（例如 all_equal 必须填 sources.values 列表，pair_map_exact 必须填 sources.actual_pairs 与 sources.declared_pairs，same_label_box 必须填 visual_facts.label_box_ids，icon_count_exact 必须填 visual_facts.count）。\n"
         "3. 严格区分「清晰区域明确缺失」与「被斜纹遮挡/模糊不可读」：\n"
         "   - 若目标字段或矩阵格被遮挡/不可读（如 occlusions 重叠、status='occluded'/'unreadable'），且**同一任务的所有补充视图材料**中也均未清晰露出该目标字段，才在对应步骤设置 is_unreadable=true（切勿把不可读直接当成缺失）。\n"

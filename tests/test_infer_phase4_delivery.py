@@ -17,9 +17,7 @@ from runtime.guard_and_io import (
     build_error_prediction,
     validate_and_repair_prediction,
 )
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-BASELINE_BUILD_DIR = REPO_ROOT / "runs" / "baseline_build"
+from tests.test_paths import BASELINE_BUILD_DIR, REPO_ROOT, has_baseline_build
 
 
 class TestInferPhase4DeliveryAndGuard(unittest.TestCase):
@@ -132,6 +130,7 @@ class TestInferPhase4DeliveryAndGuard(unittest.TestCase):
         with self.assertRaises(OutputContractError):
             validate_and_repair_prediction(unrepairable, raw_task, "v1")
 
+    @unittest.skipUnless(has_baseline_build(), "Requires sealed baseline build")
     def test_3_cli_infer_fault_isolation_batch(self) -> None:
         tmp = Path(tempfile.mkdtemp(prefix="o2_infer_fault_"))
         try:

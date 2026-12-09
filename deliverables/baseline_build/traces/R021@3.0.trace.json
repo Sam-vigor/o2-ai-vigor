@@ -1,0 +1,34 @@
+{
+  "rule_id": "R021",
+  "rule_version": "3.0",
+  "source_sha256": "ccadec24a90812425ed629ebffd9657c28d6130801a84374fdd8d7368fddd8c9",
+  "passed": true,
+  "build_seconds": 19.015,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 19015.0,
+      "usage": {
+        "prompt_tokens": 8203,
+        "completion_tokens": 2950,
+        "total_tokens": 11153,
+        "prompt_tokens_details": {
+          "cached_tokens": 8064
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 2529
+        },
+        "prompt_cache_hit_tokens": 8064,
+        "prompt_cache_miss_tokens": 139
+      },
+      "raw_response": "{\"source_quotes\":[\"“型号”和“材料编号”须位于同一张具有可辨认边界的标签中。\",\"分散在两张标签上，即使同框也不满足要求。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"tag_layout\",\"target_roles\":[\"tag_photos\"],\"group_by_label_box\":true,\"fields\":[\"型号\",\"材料编号\"],\"visual_checks\":[\"label_boundary_discernible\",\"same_label_box\"]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"same_label_target_fields\":[\"型号\",\"材料编号\"],\"require_discernible_boundary\":true},\"checks\":[{\"step_id\":\"same_label_box_check\",\"phase\":\"compliance\",\"cap_id\":\"cap.spatial_visual\",\"cap_version\":\"1.0.0\",\"args\":{\"mode\":\"same_label_box\",\"visual_facts\":\"$facts.tag_layout\",\"params\":{\"target_fields\":\"$params.same_label_target_fields\",\"require_discernible_boundary\":\"$params.require_discernible_boundary\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"“型号”和“材料编号”须位于同一张具有可辨认边界的标签中。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

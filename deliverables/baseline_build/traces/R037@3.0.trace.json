@@ -1,0 +1,34 @@
+{
+  "rule_id": "R037",
+  "rule_version": "3.0",
+  "source_sha256": "fa3ad76900e5e8de8361cad35a974cfed1ffe007e2037a3bf45c8c069cf1243a",
+  "passed": true,
+  "build_seconds": 36.766,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 36766.0,
+      "usage": {
+        "prompt_tokens": 8189,
+        "completion_tokens": 7024,
+        "total_tokens": 15213,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 6259
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 253
+      },
+      "raw_response": "{\"source_quotes\":[\"包装容量与 declared_capacity_ml 须一致，允许 1 L 等于 1000 mL 的换算，不允许其他单位或额外误差。\",\"包装容量与 declared_capacity_ml 须一致\",\"允许 1 L 等于 1000 mL 的换算，不允许其他单位或额外误差。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"package_capacity\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"package_capacity_value\",\"package_capacity_unit\",\"package_capacity_raw_text\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"包装容量读数须记录原始文本、数值和单位；换算结果保留为精确 mL 数值\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"单位标识保持大小写，仅接受原样 `L` 或 `mL`，不进行同义词扩展\"],\"params\":{\"target_unit\":\"mL\",\"allowed_unit_pattern\":\"^(?:mL|L)$\",\"require_exact_case\":true,\"allowed_conversions\":{\"L->mL\":\"1000\",\"mL->mL\":\"1\"}},\"checks\":[{\"step_id\":\"check_capacity_unit_allowed\",\"phase\":\"compliance\",\"cap_id\":\"cap.pattern_format\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"raw\":\"$facts.package_capacity_unit\",\"pattern\":\"$params.allowed_unit_pattern\",\"require_exact_case\":\"$params.require_exact_case\",\"date_prefix_fmt\":null},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"允许 1 L 等于 1000 mL 的换算，不允许其他单位或额外误差。\"},{\"step_id\":\"convert_capacity_to_ml\",\"phase\":\"compliance\",\"cap_id\":\"cap.unit_convert\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"value\":\"$facts.package_capacity_value\",\"from_unit\":\"$facts.package_capacity_unit\",\"to_unit\":\"$params.target_unit\",\"allowed_conversions\":\"$params.allowed_conversions\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"允许 1 L 等于 1000 mL 的换算，不允许其他单位或额外误差。\"},{\"step_id\":\"compare_capacity_exact\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"operator\":\"exact_equal\",\"values\":{\"converted_package_capacity_ml\":\"$step.convert_capacity_to_ml.result\",\"declared_capacity_ml\":\"$metadata.declared_capacity_ml\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装容量与 declared_capacity_ml 须一致\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

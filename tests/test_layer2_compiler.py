@@ -20,13 +20,10 @@ from builder.sop_validator import (
 )
 from engine.capabilities import export_capability_catalog
 from engine.official.artifact_hash import digest_obj
+from tests.test_paths import OFFICIAL_MIN_DIR as OFFICIAL_DATA_DIR, REPO_ROOT, has_data_pack
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
 CAP_DIR = REPO_ROOT / "engine" / "capabilities"
 DEFAULT_GOV_PATH = REPO_ROOT / "builder" / "default_governance.json"
-OFFICIAL_DATA_DIR = (
-    REPO_ROOT.parent / "赛题数据" / "O2_AI商品审核官_资料包" / "04_最小对接样例"
-)
 
 
 def _load_official_packets() -> tuple[dict[str, dict[str, Any]], str, str]:
@@ -106,8 +103,11 @@ def _valid_b001_sop(threshold_mm: int) -> dict[str, Any]:
                     "cap_version": "1.0.0",
                     "args": {
                         "mode": "detect_valid_conflicts",
-                        "group_key": "*",
-                        "compare_fields": ["material_number", "valid_period"],
+                        "sources": {"records": "$facts.valid_conflict_records"},
+                        "params": {
+                            "group_key": "*",
+                            "compare_fields": ["material_number", "valid_period"],
+                        },
                     },
                     "on_fail": "ambiguous",
                     "on_unknown": "ambiguous",
@@ -118,7 +118,11 @@ def _valid_b001_sop(threshold_mm: int) -> dict[str, Any]:
                     "phase": "compliance",
                     "cap_id": "cap.model_norm",
                     "cap_version": "1.0.0",
-                    "args": {"declared_field": "declared_model", "reject_wildcard": True},
+                    "args": {
+                        "actual": "$facts.label_fields.model",
+                        "declared": "$metadata.declared_model",
+                        "reject_wildcard": True,
+                    },
                     "on_fail": "reject",
                     "on_unknown": "ambiguous",
                     "source_quote": "型号经总则规定的型号归一化后，应与商品申报型号一致。",
@@ -128,7 +132,11 @@ def _valid_b001_sop(threshold_mm: int) -> dict[str, Any]:
                     "phase": "compliance",
                     "cap_id": "cap.pattern_format",
                     "cap_version": "1.0.0",
-                    "args": {"pattern": "$params.material_number_pattern", "require_exact_case": True},
+                    "args": {
+                        "raw": "$facts.label_fields.material_number",
+                        "pattern": "$params.material_number_pattern",
+                        "require_exact_case": True,
+                    },
                     "on_fail": "reject",
                     "on_unknown": "ambiguous",
                     "source_quote": "材料编号应采用 QLAB- 后接 6 位十进制数字的形式，前缀必须大写",
@@ -139,8 +147,11 @@ def _valid_b001_sop(threshold_mm: int) -> dict[str, Any]:
                     "cap_id": "cap.carrier_threshold",
                     "cap_version": "1.0.0",
                     "args": {
-                        "size_field": "package_longest_edge_mm",
+                        "size_mm": "$metadata.package_longest_edge_mm",
                         "threshold_mm": "$params.small_package_threshold_mm",
+                        "on_outer_package": "$facts.label_fields.on_outer_package",
+                        "on_attached_tag": "$facts.label_fields.on_attached_tag",
+                        "tag_connected": "$facts.label_fields.tag_connected",
                     },
                     "on_fail": "reject",
                     "on_unknown": "ambiguous",
@@ -151,7 +162,12 @@ def _valid_b001_sop(threshold_mm: int) -> dict[str, Any]:
                     "phase": "compliance",
                     "cap_id": "cap.date_interval",
                     "cap_version": "1.0.0",
-                    "args": {"mode": "closed_interval"},
+                    "args": {
+                        "mode": "closed_interval",
+                        "target_date": "$metadata.review_date",
+                        "start_date": "$facts.cert.start_date",
+                        "end_date": "$facts.cert.end_date",
+                    },
                     "on_fail": "reject",
                     "on_unknown": "ambiguous",
                     "source_quote": "有效起始日不得晚于有效截止日，审核基准日期应位于该有效期间内，包含起止日。",
@@ -201,7 +217,8 @@ def _valid_r059_sop() -> dict[str, Any]:
                     "cap_version": "1.0.0",
                     "args": {
                         "mode": "icon_count_exact",
-                        "expected_count": "$params.expected_hollow_circle_count",
+                        "visual_facts": "$facts.front_hollow_circle",
+                        "params": {"expected_count": "$params.expected_hollow_circle_count"},
                     },
                     "on_fail": "reject",
                     "on_unknown": "ambiguous",
@@ -267,7 +284,11 @@ def _valid_r060_sop() -> dict[str, Any]:
                     "phase": "compliance",
                     "cap_id": "cap.model_norm",
                     "cap_version": "1.0.0",
-                    "args": {"reject_wildcard": True},
+                    "args": {
+                        "actual": "$facts.outer_package.model",
+                        "declared": None,
+                        "reject_wildcard": True,
+                    },
                     "on_fail": "reject",
                     "on_unknown": "ambiguous",
                     "source_quote": "其他练习盒须把型号放在外包装。",
@@ -307,6 +328,7 @@ def _valid_r060_sop() -> dict[str, Any]:
     }
 
 
+@unittest.skipUnless(has_data_pack(), "Requires external data pack")
 class TestLayer2CompilerAndValidator(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:

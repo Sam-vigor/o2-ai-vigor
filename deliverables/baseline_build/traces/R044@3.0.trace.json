@@ -1,0 +1,34 @@
+{
+  "rule_id": "R044",
+  "rule_version": "3.0",
+  "source_sha256": "0e53d337335eb0d67e735577ee8736005ef3af817d32147edd6178cc51ee050e",
+  "passed": true,
+  "build_seconds": 15.203,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 15203.0,
+      "usage": {
+        "prompt_tokens": 8179,
+        "completion_tokens": 1805,
+        "total_tokens": 9984,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1340
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 243
+      },
+      "raw_response": "{\"source_quotes\":[\"证明文件有效起始日与截止日须合法且有序，审核基准日期须位于闭区间内。\",\"到期日当天仍满足本条。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"certificate_validity_dates\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"certificate_valid_start_date\",\"certificate_valid_end_date\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"读取证明文件上的有效起始日与截止日，并记录审核基准日期来源\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"日期按 YYYY-MM-DD 解析为真实公历日期\"],\"params\":{},\"checks\":[{\"step_id\":\"check_certificate_validity_closed_interval\",\"phase\":\"compliance\",\"cap_id\":\"cap.date_interval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"closed_interval\",\"target_date\":\"$metadata.review_date\",\"start_date\":\"$facts.certificate_valid_start_date\",\"end_date\":\"$facts.certificate_valid_end_date\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"证明文件有效起始日与截止日须合法且有序，审核基准日期须位于闭区间内。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且证明文件有效起始日与截止日合法、有序，且审核基准日期位于闭区间内；包含到期日当天\"],\"reject\":[\"无优先冲突/缺口且证明文件日期非法、起始日晚于截止日，或审核基准日期不在闭区间内\"],\"ambiguous\":[\"适用条件未知，或证明文件有效起始日/截止日/关键日期证据不可读、缺失导致无法判断\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

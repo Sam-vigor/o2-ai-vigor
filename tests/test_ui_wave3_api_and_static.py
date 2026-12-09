@@ -20,11 +20,16 @@ from builder.packager import seal_build_directory
 from engine.capabilities import export_capability_catalog
 from engine.official.artifact_hash import path_digest
 from ui.api_server import create_app
+from tests.test_paths import (
+    BASELINE_BUILD_DIR as BASELINE_BUILD,
+    REPO_ROOT,
+    RULES_60_PATH as RULES_60,
+    has_baseline_build,
+    has_data_pack,
+    has_dev_preds_pair,
+)
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = REPO_ROOT / "ui" / "static"
-RULES_60 = Path(r"e:\Desktop\SHIEYIN比赛\产品审核官\赛题数据\O2_AI商品审核官_资料包\01_规则包\进阶规则60条.jsonl")
-BASELINE_BUILD = REPO_ROOT / "runs" / "baseline_build"
 
 
 def _prepare_synced_prev_build(dst: Path) -> Path:
@@ -70,6 +75,10 @@ class TestUIWave3APIAndStatic(unittest.TestCase):
         for view in ("规则管理", "构建状态", "审核证据", "版本比较", "插件配置"):
             self.assertIn(view, html)
 
+    @unittest.skipUnless(
+        has_data_pack() and has_baseline_build() and has_dev_preds_pair(),
+        "Requires external data pack, baseline build, and dev prediction pair",
+    )
     def test_fastapi_endpoints_end_to_end(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             app = create_app(state_dir=Path(td), seed_defaults=True)

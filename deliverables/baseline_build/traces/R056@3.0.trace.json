@@ -1,0 +1,34 @@
+{
+  "rule_id": "R056",
+  "rule_version": "3.0",
+  "source_sha256": "dd103479da6e4b9c52244a5e3b21626a731e9ce9f3613aa03c99aa1f662d9e43",
+  "passed": true,
+  "build_seconds": 109.813,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 109813.0,
+      "usage": {
+        "prompt_tokens": 8212,
+        "completion_tokens": 21758,
+        "total_tokens": 29970,
+        "prompt_tokens_details": {
+          "cached_tokens": 8064
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 21082
+        },
+        "prompt_cache_hit_tokens": 8064,
+        "prompt_cache_miss_tokens": 148
+      },
+      "raw_response": "{\"source_quotes\":[\"declared_quantity 大于 1 时包装须有“内含物”清单\",\"等于 1 时不适用（label=pass，applicability=not_applicable）\",\"数量缺失或不是正整数时判为 ambiguous。\"],\"sop\":{\"applicability\":{\"op\":\"ne\",\"field\":\"declared_quantity\",\"value\":1},\"facts_to_check\":[{\"fact_id\":\"r056_declared_quantity\",\"target_roles\":[\"declared_metadata\"],\"group_by_label_box\":false,\"fields\":[\"declared_quantity\"],\"visual_checks\":[]},{\"fact_id\":\"r056_package_content_list_text\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"package_texts\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留包装照片中可见的“内含物”清单文本证据，记录 material_id、page_index、fact 及可选 bbox\",\"保留申报数量字段来源；数量缺失或非正整数时记录缺失/不可确认原因\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"required_phrases\":[\"内含物\"],\"allow_line_break\":true,\"case_sensitive\":true,\"quantity_min\":1,\"quantity_max\":2147483647},\"checks\":[{\"step_id\":\"r056_validate_quantity_positive\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"operator\":\"in_closed_range\",\"values\":{\"value\":\"$metadata.declared_quantity\"},\"params\":{\"min\":\"$params.quantity_min\",\"max\":\"$params.quantity_max\"}},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"数量缺失或不是正整数时判为 ambiguous。\"},{\"step_id\":\"r056_check_content_list\",\"phase\":\"compliance\",\"cap_id\":\"cap.fixed_phrase\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"gt\",\"field\":\"declared_quantity\",\"value\":1},\"args\":{\"texts\":\"$facts.r056_package_content_list_text\",\"required\":\"$params.required_phrases\",\"forbidden_pairs\":null,\"ordered_steps\":null,\"allow_line_break\":\"$params.allow_line_break\",\"case_sensitive\":\"$params.case_sensitive\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"declared_quantity 大于 1 时包装须有“内含物”清单\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或 declared_quantity 等于 1 导致适用性为 not_applicable\"],\"reject\":[\"declared_quantity 大于 1 且包装未检出“内含物”清单\"],\"ambiguous\":[\"declared_quantity 缺失，或不是正整数，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

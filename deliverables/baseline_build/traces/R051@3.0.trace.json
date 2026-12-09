@@ -1,0 +1,34 @@
+{
+  "rule_id": "R051",
+  "rule_version": "3.0",
+  "source_sha256": "cb585421d589cd70ad35c24202289f678efe8140af48ec8a36f5e0afe447e66f",
+  "passed": true,
+  "build_seconds": 26.5,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 26500.0,
+      "usage": {
+        "prompt_tokens": 8194,
+        "completion_tokens": 4867,
+        "total_tokens": 13061,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4240
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 258
+      },
+      "raw_response": "{\"source_quotes\":[\"包装数字批次号须位于证明给出的数字闭区间内。\",\"批次号仅允许非负整数，前导零不影响本条数值比较。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"package_batch_number\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"batch_number_raw\"],\"visual_checks\":[]},{\"fact_id\":\"certificate_interval_start\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"interval_start\"],\"visual_checks\":[]},{\"fact_id\":\"certificate_interval_end\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"interval_end\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留包装批次号、证明区间起止值的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"批次号数值比较忽略前导零\"],\"params\":{\"batch_number_pattern\":\"^[0-9]+$\",\"require_exact_case\":false},\"checks\":[{\"step_id\":\"check_batch_number_format\",\"phase\":\"compliance\",\"cap_id\":\"cap.pattern_format\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"raw\":\"$facts.package_batch_number.batch_number_raw\",\"pattern\":\"$params.batch_number_pattern\",\"require_exact_case\":\"$params.require_exact_case\",\"date_prefix_fmt\":null},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"批次号仅允许非负整数，前导零不影响本条数值比较。\"},{\"step_id\":\"check_batch_number_in_interval\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"operator\":\"in_closed_range\",\"values\":{\"value\":\"$facts.package_batch_number.batch_number_raw\",\"min\":\"$facts.certificate_interval_start.interval_start\",\"max\":\"$facts.certificate_interval_end.interval_end\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装数字批次号须位于证明给出的数字闭区间内。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

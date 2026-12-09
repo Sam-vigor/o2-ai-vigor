@@ -12,12 +12,14 @@ from pathlib import Path
 
 from engine.official.artifact_hash import path_digest
 from eval_framework.cli_evaluate import main as eval_main, run_batch_plugins
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-DEV_DIR = Path(r"e:\Desktop\SHIEYIN比赛\产品审核官\赛题数据\O2_AI商品审核官_资料包\03_公开开发集")
-DEV_INPUTS = DEV_DIR / "inputs" / "audit_inputs.jsonl"
-DEV_REFS = DEV_DIR / "references" / "audit_gold.jsonl"
-DEV_PREDS = DEV_DIR / "reference_predictions.jsonl"
+from tests.test_paths import (
+    DEV_DIR,
+    DEV_INPUTS_JSONL as DEV_INPUTS,
+    DEV_REFS_JSONL as DEV_REFS,
+    DEV_REF_PREDS_JSONL as DEV_PREDS,
+    REPO_ROOT,
+    has_data_pack,
+)
 
 
 class TestEvaluatePhase3E2EAndIsolation(unittest.TestCase):
@@ -47,6 +49,7 @@ class TestEvaluatePhase3E2EAndIsolation(unittest.TestCase):
                                 f"{py_file} imports forbidden eval module {node.module}",
                             )
 
+    @unittest.skipUnless(has_data_pack(), "Requires external data pack")
     def test_cli_single_plugins_and_unknown_plugin(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             td_p = Path(td)
@@ -138,6 +141,7 @@ class TestEvaluatePhase3E2EAndIsolation(unittest.TestCase):
             rep_m = json.loads(out_missing.read_text(encoding="utf-8"))
             self.assertEqual(rep_m["errors"][0]["code"], "plugin_not_found")
 
+    @unittest.skipUnless(has_data_pack(), "Requires external data pack")
     def test_batch_isolation_continues_past_crash_and_timeout(self) -> None:
         framework_files = list((REPO_ROOT / "eval_framework").glob("*.py"))
         before_hashes = {str(p): path_digest(p) for p in framework_files}

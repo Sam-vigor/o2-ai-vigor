@@ -1,0 +1,34 @@
+{
+  "rule_id": "R042",
+  "rule_version": "3.0",
+  "source_sha256": "8eb88130152f212384729ba9f8a36d2c08d7ad84932d985f884ab074aa4037e2",
+  "passed": true,
+  "build_seconds": 33.047,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 33047.0,
+      "usage": {
+        "prompt_tokens": 8199,
+        "completion_tokens": 6015,
+        "total_tokens": 14214,
+        "prompt_tokens_details": {
+          "cached_tokens": 8064
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 5607
+        },
+        "prompt_cache_hit_tokens": 8064,
+        "prompt_cache_miss_tokens": 135
+      },
+      "raw_response": "{\"source_quotes\":[\"声明“生产后 30 天内用于练习”的样品\",\"审核基准日期须不早于生产日且不晚于生产日加 30 个自然日\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"production_date\",\"target_roles\":[\"package_photos\",\"instruction_photos\",\"declared_metadata\"],\"group_by_label_box\":false,\"fields\":[\"production_date\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"max_days\":30},\"checks\":[{\"step_id\":\"check_review_date_within_production_plus_30_days\",\"phase\":\"compliance\",\"cap_id\":\"cap.date_interval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"plus_days\",\"target_date\":\"$metadata.review_date\",\"base_date\":\"$facts.production_date\",\"max_days\":\"$params.max_days\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"审核基准日期须不早于生产日且不晚于生产日加 30 个自然日\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

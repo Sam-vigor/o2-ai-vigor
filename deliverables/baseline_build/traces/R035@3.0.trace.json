@@ -1,0 +1,34 @@
+{
+  "rule_id": "R035",
+  "rule_version": "3.0",
+  "source_sha256": "7a6e413213f93c6e9743b61fbb375fd7cf7acdf12d691d4f8717f5b585b0ff29",
+  "passed": true,
+  "build_seconds": 30.484,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 30484.0,
+      "usage": {
+        "prompt_tokens": 8195,
+        "completion_tokens": 5889,
+        "total_tokens": 14084,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 5138
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 259
+      },
+      "raw_response": "{\"source_quotes\":[\"language_mode 为中文时须有“保持干燥”；为英文时须有“Keep dry”；为双语时两句都须有。\",\"英文大小写按原文精确比较。\"],\"sop\":{\"applicability\":{\"op\":\"in\",\"field\":\"language_mode\",\"value\":[\"中文\",\"英文\",\"双语\"]},\"facts_to_check\":[{\"fact_id\":\"material_texts\",\"target_roles\":[\"package_photos\",\"instruction_photos\"],\"group_by_label_box\":false,\"fields\":[\"material_texts\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"required_zh\":[\"保持干燥\"],\"required_en\":[\"Keep dry\"],\"required_bilingual\":[\"保持干燥\",\"Keep dry\"],\"allow_line_break\":false,\"case_sensitive\":true},\"checks\":[{\"step_id\":\"check_zh_phrase\",\"phase\":\"compliance\",\"cap_id\":\"cap.fixed_phrase\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"eq\",\"field\":\"language_mode\",\"value\":\"中文\"},\"args\":{\"texts\":\"$facts.material_texts\",\"required\":\"$params.required_zh\",\"forbidden_pairs\":null,\"ordered_steps\":null,\"allow_line_break\":\"$params.allow_line_break\",\"case_sensitive\":\"$params.case_sensitive\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"language_mode 为中文时须有“保持干燥”\"},{\"step_id\":\"check_en_phrase\",\"phase\":\"compliance\",\"cap_id\":\"cap.fixed_phrase\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"eq\",\"field\":\"language_mode\",\"value\":\"英文\"},\"args\":{\"texts\":\"$facts.material_texts\",\"required\":\"$params.required_en\",\"forbidden_pairs\":null,\"ordered_steps\":null,\"allow_line_break\":\"$params.allow_line_break\",\"case_sensitive\":\"$params.case_sensitive\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"为英文时须有“Keep dry”；为双语时两句都须有。英文大小写按原文精确比较。\"},{\"step_id\":\"check_bilingual_phrases\",\"phase\":\"compliance\",\"cap_id\":\"cap.fixed_phrase\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"eq\",\"field\":\"language_mode\",\"value\":\"双语\"},\"args\":{\"texts\":\"$facts.material_texts\",\"required\":\"$params.required_bilingual\",\"forbidden_pairs\":null,\"ordered_steps\":null,\"allow_line_break\":\"$params.allow_line_break\",\"case_sensitive\":\"$params.case_sensitive\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"为双语时两句都须有。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

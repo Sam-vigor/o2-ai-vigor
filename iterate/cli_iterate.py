@@ -72,8 +72,16 @@ def run_iterate(
     feedback = load_and_validate_feedback(req.feedback_path)
     snapshot = lock_baseline_snapshot(req.base_dir, feedback.base_artifact_sha256)
 
+    runtime_cfg: dict[str, Any] | None = None
+    rt_cfg_path = snapshot.base_dir / "engine" / "runtime_config.json"
+    if rt_cfg_path.is_file():
+        try:
+            runtime_cfg = json.loads(rt_cfg_path.read_text(encoding="utf-8"))
+        except Exception:
+            runtime_cfg = None
+
     if llm_client is None and use_deepseek:
-        llm_client = DeepSeekClient(model="deepseek-v4-pro")
+        llm_client = DeepSeekClient(role="iterate", runtime_config=runtime_cfg)
 
     tasks = contracts.read_rows(req.input_path, missing_ok=False)
     repair_unit_ids = {t["audit_unit_id"] for t in tasks if isinstance(t, dict) and "audit_unit_id" in t}
@@ -205,16 +213,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-llm", dest="no_llm", action="store_true")
 
     args = parser.parse_args(argv)
-    report = run_iterate(
-        base_dir=args.base,
-        feedback_path=args.feedback,
-        input_path=args.input,
-        out_dir=args.out,
-        rules_dir=args.rules_dir,
-        registry_path=args.registry,
-        max_workers=args.max_workers,
-        use_deepseek=not args.no_llm,
-    )
+    try:
+        report = run_iterate(
+            base_dir=args.base,
+            feedback_path=args.feedback,
+            input_path=args.input,
+            out_dir=args.out,
+            rules_dir=args.rules_dir,
+            registry_path=args.registry,
+            max_workers=args.max_workers,
+            use_deepseek=not args.no_llm,
+        )
+    except Exception as exc:
+        print(f"[iterate ERROR] {exc}", file=sys.stderr)
+        return 1
     print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
     return 0
 

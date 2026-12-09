@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.3.1",
+  "clock": "monotonic",
+  "cost_units": null,
+  "pricing_note": "unpriced_self_report_diagnostic_only",
+  "build_summary": {
+    "rule_count": 62,
+    "median_seconds": 45.281,
+    "avg_seconds": 61.963,
+    "min_seconds": 14.0,
+    "max_seconds": 270.516
+  },
+  "infer_dev_summary": {
+    "unit_count": 64,
+    "completed_count": 64,
+    "error_count": 0,
+    "avg_latency_ms": 30067.45
+  }
+}

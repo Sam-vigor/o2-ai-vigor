@@ -1,0 +1,34 @@
+{
+  "rule_id": "R031",
+  "rule_version": "3.0",
+  "source_sha256": "8f6ad6597806b38208a0d14868aa30f7fec63484884722607c8814a83b81a03f",
+  "passed": true,
+  "build_seconds": 38.407,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 38407.0,
+      "usage": {
+        "prompt_tokens": 8188,
+        "completion_tokens": 7555,
+        "total_tokens": 15743,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 6907
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 252
+      },
+      "raw_response": "{\n  \"source_quotes\": [\n    \"包装须完整出现“仅供练习使用”六个汉字，允许字符间换行，不允许缺字、同音替换或只写“练习用”。\",\n    \"完整出现“仅供练习使用”六个汉字\",\n    \"允许字符间换行\",\n    \"不允许缺字、同音替换或只写“练习用”\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"package_texts\",\n        \"target_roles\": [\n          \"package_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"texts\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\n      \"保留包装照片中可见文本的 material_id、page_index、文本事实及可选 bbox\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {\n      \"required_phrase_list\": [\n        \"仅供练习使用\"\n      ],\n      \"allow_line_break\": true,\n      \"case_sensitive\": true\n    },\n    \"checks\": [\n      {\n        \"step_id\": \"check_fixed_warning_phrase\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.fixed_phrase\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"texts\": \"$facts.package_texts\",\n          \"required\": \"$params.required_phrase_list\",\n          \"forbidden_pairs\": null,\n          \"ordered_steps\": null,\n          \"allow_line_break\": \"$params.allow_line_break\",\n          \"case_sensitive\": \"$params.case_sensitive\"\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"包装须完整出现“仅供练习使用”六个汉字，允许字符间换行，不允许缺字、同音替换或只写“练习用”。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

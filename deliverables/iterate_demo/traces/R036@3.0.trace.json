@@ -1,0 +1,34 @@
+{
+  "rule_id": "R036",
+  "rule_version": "3.0",
+  "source_sha256": "9b1a11a66b3021e43005c33814980ccc642b2ab9ae81118786cd4670a6d63c97",
+  "passed": true,
+  "build_seconds": 45.281,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 45281.0,
+      "usage": {
+        "prompt_tokens": 8198,
+        "completion_tokens": 8248,
+        "total_tokens": 16446,
+        "prompt_tokens_details": {
+          "cached_tokens": 8064
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 7652
+        },
+        "prompt_cache_hit_tokens": 8064,
+        "prompt_cache_miss_tokens": 134
+      },
+      "raw_response": "{\"source_quotes\":[\"需要“请勿倒置”的包装，不能仅显示“请倒置”或“倒置”。\",\"明确缺少否定词判为 reject；否定词被遮挡导致无法辨认判为 ambiguous。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"r036_package_texts\",\"target_roles\":[\"package_photos\",\"instruction_photos\"],\"group_by_label_box\":false,\"fields\":[\"visible_texts\",\"negation_occluded\"],\"visual_checks\":[\"识别包装或说明材料上是否出现完整短语“请勿倒置”\",\"记录所有可见的倒置相关文案原文，包括“请倒置”或“倒置”\",\"若“勿”字被遮挡导致无法辨认，标记 negation_occluded=true；不得猜测被遮挡内容\"]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"required_phrase\":[\"请勿倒置\"],\"allow_line_break\":false,\"case_sensitive\":true},\"checks\":[{\"step_id\":\"r036_negation_occlusion\",\"phase\":\"special_conflict\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"negation_occluded\",\"value\":false},\"metadata\":\"$facts.r036_package_texts\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"否定词被遮挡导致无法辨认判为 ambiguous\"},{\"step_id\":\"r036_full_phrase\",\"phase\":\"compliance\",\"cap_id\":\"cap.fixed_phrase\",\"cap_version\":\"1.0.0\",\"args\":{\"texts\":\"$facts.r036_package_texts.visible_texts\",\"required\":\"$params.required_phrase\",\"forbidden_pairs\":null,\"ordered_steps\":null,\"allow_line_break\":\"$params.allow_line_break\",\"case_sensitive\":\"$params.case_sensitive\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"明确缺少否定词判为 reject\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

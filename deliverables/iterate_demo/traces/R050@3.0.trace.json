@@ -1,0 +1,34 @@
+{
+  "rule_id": "R050",
+  "rule_version": "3.0",
+  "source_sha256": "5df8e05a207194aab60ef0fd643f30c5b0c4497a7a4f0c8ce724c1e27053f29d",
+  "passed": true,
+  "build_seconds": 31.891,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 31891.0,
+      "usage": {
+        "prompt_tokens": 8195,
+        "completion_tokens": 4862,
+        "total_tokens": 13057,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4390
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 259
+      },
+      "raw_response": "{\"source_quotes\":[\"证明文件组件表中的 component_id 与型号配对须和申报清单逐项一致。\",\"型号集合相同但对应到不同组件 ID 仍不符合。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"certificate_component_pairs\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"component_id\",\"model\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"记录证明文件组件表中每个 component_id 与 model 的配对及对应页码/区域\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"型号字段按总则比较：忽略拉丁字母大小写、半角空格和半角连字符；不将 O/0、I/1 视为等价\"],\"params\":{\"component_id_field\":\"component_id\",\"model_field\":\"model\"},\"checks\":[{\"step_id\":\"check_component_pair_mapping\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"pair_map_exact\",\"sources\":{\"certificate\":\"$facts.certificate_component_pairs\",\"declared\":\"$metadata.declared_components\"},\"params\":{\"key_field\":\"$params.component_id_field\",\"value_field\":\"$params.model_field\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"证明文件组件表中的 component_id 与型号配对须和申报清单逐项一致。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

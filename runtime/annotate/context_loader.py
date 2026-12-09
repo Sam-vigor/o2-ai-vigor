@@ -173,12 +173,12 @@ def resolve_unit_infer_contexts(
     runtime_bundle = load_and_verify_build_dir(Path(build_dir), verify_hashes=verify_hashes)
     cache = VersionedCache(cache_dir=cache_dir)
 
+    runtime_cfg = runtime_bundle.get("runtime_config") if isinstance(runtime_bundle.get("runtime_config"), dict) else None
     if use_deepseek and infer_runner is None:
-        default_ds = DeepSeekVisionClient(model="deepseek-flash")
         if vlm_client is None:
-            vlm_client = default_ds
+            vlm_client = DeepSeekVisionClient(role="vlm", runtime_config=runtime_cfg)
         if binder_client is None:
-            binder_client = default_ds
+            binder_client = DeepSeekVisionClient(role="binder", runtime_config=runtime_cfg)
 
     runner = infer_runner or _process_one_task
     unit_contexts: dict[str, dict[str, Any]] = {}

@@ -51,6 +51,37 @@ DEFAULT_DEV_PACK_ROOT = (
 )
 
 
+_ALLOWED_RULE_IMPORT_SUFFIXES = {".jsonl", ".json", ".csv", ".md"}
+
+
+def _validate_safe_rule_import_path(raw_path: str) -> Path:
+    """Validate local rule path before reading: block OS/system sensitive paths & binary files."""
+    raw_str = str(raw_path or "").strip()
+    if not raw_str:
+        raise HTTPException(status_code=400, detail="请提供非空本地规则路径")
+    lower_raw = raw_str.replace("\\", "/").lower()
+    forbidden_prefixes = ("/etc/", "/proc/", "/sys/", "/dev/", "/boot/", "/root/.ssh", "c:/windows/", "c:/program files")
+    if lower_raw in ("/etc/passwd", "/etc/shadow", "/etc/hosts") or any(
+        lower_raw.startswith(pref) for pref in forbidden_prefixes
+    ):
+        raise HTTPException(status_code=400, detail="安全策略拒绝读取系统敏感路径")
+    p = Path(raw_str)
+    if p.is_symlink():
+        raise HTTPException(status_code=400, detail="不允许按路径导入符号链接文件")
+    resolved = p.resolve()
+    res_lower = str(resolved).replace("\\", "/").lower()
+    if any(res_lower.startswith(pref) for pref in forbidden_prefixes):
+        raise HTTPException(status_code=400, detail="安全策略拒绝读取系统敏感路径")
+    if not resolved.exists():
+        raise FileNotFoundError(f"规则文件或目录不存在: {raw_path}")
+    if resolved.is_file() and resolved.suffix.lower() not in _ALLOWED_RULE_IMPORT_SUFFIXES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"不支持的规则文件扩展名 {resolved.suffix!r}，仅允许目录或 .jsonl/.json/.csv/.md",
+        )
+    return resolved
+
+
 class ImportPathRequest(BaseModel):
     path: str
 
@@ -131,8 +162,13 @@ def create_app(
         rules_dir = pack / "01_规则包"
         dev_in = pack / "03_公开开发集" / "inputs" / "audit_inputs.jsonl"
         dev_ref = pack / "03_公开开发集" / "references" / "audit_gold.jsonl"
-        base_pred = root / "runs" / "dev_infer_predictions_v6.jsonl"
-        base_build = root / "runs" / "baseline_build"
+        base_pred = root / "deliverables" / "dev_predictions.jsonl"
+        if not base_pred.is_file():
+            base_pred = root / "runs" / "dev_infer_predictions_v6.jsonl"
+        base_build = root / "deliverables" / "baseline_build"
+        if not base_build.is_dir():
+            base_build = root / "runs" / "baseline_build"
+        cand_build = root / "deliverables" / "iterate_demo"
         if rules_adv.is_file():
             defaults["rules_60_path"] = str(rules_adv)
         if rules_dir.is_dir():
@@ -145,6 +181,8 @@ def create_app(
             defaults["baseline_predictions_path"] = str(base_pred)
         if base_build.is_dir():
             defaults["baseline_build_dir"] = str(base_build)
+        if cand_build.is_dir():
+            defaults["candidate_build_dir"] = str(cand_build)
         return defaults
 
     @asynccontextmanager
@@ -163,17 +201,20 @@ def create_app(
             if registry_path.is_file():
                 sync_registry_and_store(registry_path, store)
 
-            # Seed baseline_build if present and not yet registered
-            base_build = root / "runs" / "baseline_build"
+            # Seed baseline_build (prefer tracked deliverables/baseline_build, fallback runs/baseline_build)
+            base_build = root / "deliverables" / "baseline_build"
+            base_label = "deliverables/baseline_build (已封存基线)"
+            if not base_build.is_dir():
+                base_build = root / "runs" / "baseline_build"
+                base_label = "baseline_build (本地基线)"
+            base_ver_rec = None
             if base_build.is_dir():
                 try:
-                    if not store.get_versions_count() if hasattr(store, "get_versions_count") else False:
-                        pass
                     if not store.list_versions():
-                        register_build_dir_as_version(
+                        base_ver_rec = register_build_dir_as_version(
                             build_dir=base_build,
                             store=store,
-                            version_label="baseline_build (v6 基线)",
+                            version_label=base_label,
                             source_type="build",
                             activate=True,
                             registry_path=registry_path,
@@ -184,14 +225,38 @@ def create_app(
                 except Exception:
                     pass
 
-            # Seed baseline infer_v6 run if present and matching dev inputs exist
-            base_pred = root / "runs" / "dev_infer_predictions_v6.jsonl"
-            dev_in = (root.parent / "赛题数据" / "O2_AI商品审核官_资料包" / "03_公开开发集" / "inputs" / "audit_inputs.jsonl")
+            # Seed candidate build from deliverables/iterate_demo so P-TASK-09/13/14 work out of the box
+            cand_build = root / "deliverables" / "iterate_demo"
+            if cand_build.is_dir() and (cand_build / "artifact_manifest.json").is_file():
+                try:
+                    existing_dirs = {str(Path(v["artifact_dir"]).resolve()) for v in store.list_versions()}
+                    if str(cand_build.resolve()) not in existing_dirs:
+                        register_build_dir_as_version(
+                            build_dir=cand_build,
+                            store=store,
+                            version_label="deliverables/iterate_demo (迭代候选)",
+                            source_type="iterate",
+                            activate=False,
+                            parent_sha256=base_ver_rec["artifact_sha256"] if base_ver_rec else None,
+                            registry_path=registry_path,
+                        )
+                except Exception:
+                    pass
+
+            # Seed baseline infer run if present and matching dev inputs exist
+            base_pred = root / "deliverables" / "dev_predictions.jsonl"
+            if not base_pred.is_file():
+                base_pred = root / "runs" / "dev_infer_predictions_v6.jsonl"
+            dev_pack_root = Path(
+                os.environ.get("O2_DATA_PACK_DIR")
+                or (root.parent / "赛题数据" / "O2_AI商品审核官_资料包")
+            )
+            dev_in = dev_pack_root / "03_公开开发集" / "inputs" / "audit_inputs.jsonl"
             if base_pred.is_file() and dev_in.is_file() and base_build.is_dir():
-                if store.get_infer_run("baseline-dev-v6") is None:
+                if store.get_infer_run("baseline-dev-v10") is None:
                     try:
                         register_existing_infer_run(
-                            run_id="baseline-dev-v6",
+                            run_id="baseline-dev-v10",
                             input_path=dev_in,
                             predictions_path=base_pred,
                             artifact_dir=base_build,
@@ -269,10 +334,17 @@ def create_app(
         try:
             if file is not None and file.filename:
                 raw = await file.read()
+                suffix = Path(file.filename).suffix.lower()
+                if suffix and suffix not in _ALLOWED_RULE_IMPORT_SUFFIXES:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"不支持的规则文件格式 {suffix!r}，仅支持 .jsonl/.json/.csv/.md",
+                    )
                 res = import_rules_from_source(raw, file.filename, store)
                 return res.model_dump()
             if path:
-                res = import_rules_from_source(Path(path), Path(path).name, store)
+                safe_p = _validate_safe_rule_import_path(path)
+                res = import_rules_from_source(safe_p, safe_p.name, store)
                 return res.model_dump()
             raise HTTPException(status_code=400, detail="请提供规则文件上传或本地规则路径")
         except FileNotFoundError as exc:
@@ -286,11 +358,13 @@ def create_app(
     def api_import_rules_path(req: ImportPathRequest):
         store: StateStore = app.state.store
         try:
-            p = Path(req.path)
-            res = import_rules_from_source(p, p.name, store)
+            safe_p = _validate_safe_rule_import_path(req.path)
+            res = import_rules_from_source(safe_p, safe_p.name, store)
             return res.model_dump()
         except FileNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except HTTPException:
+            raise
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"导入规则失败: {exc}") from exc
 
@@ -317,7 +391,8 @@ def create_app(
     # ------------------------------------------------------------------
     @app.get("/api/builds")
     def api_list_builds():
-        return {"jobs": app.state.store.list_jobs(limit=100)}
+        jobs = [dict(j, out_dir=j.get("artifact_dir")) for j in app.state.store.list_jobs(limit=100)]
+        return {"jobs": jobs}
 
     @app.post("/api/builds/single")
     def api_build_single(req: SingleBuildRequest):

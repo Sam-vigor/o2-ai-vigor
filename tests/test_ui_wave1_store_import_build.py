@@ -24,11 +24,14 @@ from ui.build_scheduler import (
 )
 from ui.rule_import_service import import_rules_from_source, list_rules
 from ui.state_store import StateStore
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-RULES_PACK_DIR = Path(r"e:\Desktop\SHIEYIN比赛\产品审核官\赛题数据\O2_AI商品审核官_资料包\01_规则包")
-RULES_60_JSONL = RULES_PACK_DIR / "进阶规则60条.jsonl"
-BASELINE_BUILD = REPO_ROOT / "runs" / "baseline_build"
+from tests.test_paths import (
+    BASELINE_BUILD_DIR as BASELINE_BUILD,
+    REPO_ROOT,
+    RULES_60_PATH as RULES_60_JSONL,
+    RULES_PACK_DIR,
+    has_baseline_build,
+    has_data_pack,
+)
 
 
 def _prepare_synced_prev_build(dst: Path) -> Path:
@@ -56,6 +59,7 @@ def _prepare_synced_prev_build(dst: Path) -> Path:
     return dst
 
 
+@unittest.skipUnless(has_data_pack() and has_baseline_build(), "Requires external data pack and sealed baseline build")
 class TestUIWave1StoreImportBuild(unittest.TestCase):
     def test_p_task_01_02_03_import_idempotent_and_bad_row_isolation(self) -> None:
         with tempfile.TemporaryDirectory() as td:

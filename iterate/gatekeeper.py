@@ -33,11 +33,25 @@ _TAIL_PARTS = 3  # only the last N path components are screened (organizer mount
 
 
 def _path_hits_forbidden(path: Path) -> str | None:
-    parts = [p.lower() for p in Path(path).resolve().parts if p not in ("\\", "/")]
-    for part in parts[-_TAIL_PARTS:]:
+    resolved = Path(path).resolve()
+    parts = [p.lower() for p in resolved.parts if p not in ("\\", "/")]
+    tail_dirs = parts[-4:-1] if len(parts) > 1 else []
+    for dpart in tail_dirs:
+        if dpart in ("references", "protected", "protected_set", "regression_set", "gold"):
+            return dpart
+        if dpart.startswith("regression_"):
+            return "regression"
+
+    fname = resolved.name.lower()
+    stem = resolved.stem.lower()
+    if any(
+        stem.startswith(pref)
+        for pref in ("references", "protected", "regression_set", "final_eval", "final_test")
+    ) or fname == "gold.jsonl" or re.search(r"(?:^|[_-])gold(?:$|[_-])", stem):
         for token in FORBIDDEN_PATH_TOKENS:
-            if token in part:
+            if token in fname:
                 return token
+        return fname
     return None
 
 

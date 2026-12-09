@@ -1,0 +1,59 @@
+{
+  "rule_id": "R017",
+  "rule_version": "3.0",
+  "source_sha256": "04b39704a32b1774368b7507722f14528470a7173485bdda1682ddcd30ece22b",
+  "passed": true,
+  "build_seconds": 65.219,
+  "call_count": 2,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 37188.0,
+      "usage": {
+        "prompt_tokens": 8185,
+        "completion_tokens": 6587,
+        "total_tokens": 14772,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 6065
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 249
+      },
+      "raw_response": "{\"source_quotes\":[\"标签同时给出“启用日”和“截止日”时，两者须为合法日期且启用日不晚于截止日。只给出一端不满足要求。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"label_dates\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":true,\"fields\":[\"start_date\",\"end_date\",\"start_date_present\",\"end_date_present\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"同一标签框内的启用日与截止日字段须作为同一组事实记录，不得跨标签拼接\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"check_both_dates_present\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"args\":{\"expr\":{\"op\":\"AND\",\"args\":[{\"op\":\"eq\",\"field\":\"start_date_present\",\"value\":true},{\"op\":\"eq\",\"field\":\"end_date_present\",\"value\":true}]},\"metadata\":\"$facts.label_dates\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"只给出一端不满足要求\"},{\"step_id\":\"check_date_valid_and_ordered\",\"phase\":\"compliance\",\"cap_id\":\"cap.date_interval\",\"cap_version\":\"1.0.0\",\"args\":{\"mode\":\"closed_interval\",\"target_date\":\"$facts.label_dates.start_date\",\"start_date\":\"$facts.label_dates.start_date\",\"end_date\":\"$facts.label_dates.end_date\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"两者须为合法日期且启用日不晚于截止日\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [
+        "sop.checks[0].args.expr.children 必须为非空表达式列表"
+      ],
+      "passed": false
+    },
+    {
+      "attempt": 2,
+      "call_count": 2,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 28031.0,
+      "usage": {
+        "prompt_tokens": 8226,
+        "completion_tokens": 4661,
+        "total_tokens": 12887,
+        "prompt_tokens_details": {
+          "cached_tokens": 8064
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4157
+        },
+        "prompt_cache_hit_tokens": 8064,
+        "prompt_cache_miss_tokens": 162
+      },
+      "raw_response": "{\"source_quotes\":[\"标签同时给出“启用日”和“截止日”时，两者须为合法日期且启用日不晚于截止日。\",\"只给出一端不满足要求。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"label_dates\",\"target_roles\":[\"package_photos\",\"declared_metadata\"],\"group_by_label_box\":false,\"fields\":[\"start_date\",\"end_date\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"保留标签上“启用日”和“截止日”的可见原文及日期字段定位信息\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"dates_both_present\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"args\":{\"expr\":{\"op\":\"AND\",\"children\":[{\"op\":\"exists\",\"field\":\"start_date\"},{\"op\":\"exists\",\"field\":\"end_date\"}]},\"metadata\":\"$facts.label_dates\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"只给出一端不满足要求。\"},{\"step_id\":\"date_interval_order\",\"phase\":\"compliance\",\"cap_id\":\"cap.date_interval\",\"cap_version\":\"1.0.0\",\"args\":{\"mode\":\"closed_interval\",\"target_date\":\"$facts.label_dates.start_date\",\"start_date\":\"$facts.label_dates.start_date\",\"end_date\":\"$facts.label_dates.end_date\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"两者须为合法日期且启用日不晚于截止日。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

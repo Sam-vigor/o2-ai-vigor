@@ -1,0 +1,27 @@
+{
+  "evaluation_plugins": [
+    "conclusion_quality",
+    "evidence_grounding"
+  ],
+  "model_and_tool_config": {
+    "deterministic_capabilities_first": true,
+    "model": "deepseek-v4-pro",
+    "provider": "deepseek",
+    "roles": {
+      "annotate": "deepseek-flash",
+      "binder": "deepseek-flash",
+      "build": "deepseek-flash",
+      "build_fallback": "deepseek-v4-pro",
+      "eval_vlm": "deepseek-flash",
+      "iterate": "deepseek-v4-pro",
+      "vlm": "deepseek-flash"
+    },
+    "temperature": 0.0
+  },
+  "quality_gates": {
+    "control_pairs_complete": true,
+    "new_execution_errors": 0,
+    "regression_new_errors": 0,
+    "repair_accuracy_non_decreasing": true
+  }
+}

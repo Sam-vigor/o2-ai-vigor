@@ -1,0 +1,34 @@
+{
+  "rule_id": "R058",
+  "rule_version": "3.0",
+  "source_sha256": "766d8a9b4d69615bc15c315dc5ab25124315a104c87577aa6e55dc255cf17d7d",
+  "passed": true,
+  "build_seconds": 55.828,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 55828.0,
+      "usage": {
+        "prompt_tokens": 8202,
+        "completion_tokens": 10789,
+        "total_tokens": 18991,
+        "prompt_tokens_details": {
+          "cached_tokens": 8064
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 9869
+        },
+        "prompt_cache_hit_tokens": 8064,
+        "prompt_cache_miss_tokens": 138
+      },
+      "raw_response": "{\n  \"source_quotes\": [\n    \"生产日期早于 2026-01-01 时型号前缀要求 OLD-\",\n    \"当天及之后要求 NEW-\",\n    \"前缀大小写精确比较\",\n    \"不按审核日期选版本\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"r058_model_text\",\n        \"target_roles\": [\n          \"product_photos\",\n          \"package_photos\",\n          \"tag_photos\"\n        ],\n        \"group_by_label_box\": true,\n        \"fields\": [\n          \"model_text\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {\n      \"min_valid_date\": \"0001-01-01\",\n      \"max_valid_date\": \"9999-12-31\",\n      \"old_prefix_pattern\": \"^OLD-.*$\",\n      \"new_prefix_pattern\": \"^NEW-.*$\",\n      \"require_exact_case\": true\n    },\n    \"checks\": [\n      {\n        \"step_id\": \"r058_production_date_valid\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.date_interval\",\n        \"cap_version\": \"1.0.0\",\n        \"args\": {\n          \"mode\": \"closed_interval\",\n          \"target_date\": \"$metadata.production_date\",\n          \"start_date\": \"$params.min_valid_date\",\n          \"end_date\": \"$params.max_valid_date\"\n        },\n        \"on_fail\": \"ambiguous\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"生产日期早于 2026-01-01\"\n      },\n      {\n        \"step_id\": \"r058_model_prefix_old\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.pattern_format\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"lt\",\n          \"field\": \"production_date\",\n          \"value\": \"2026-01-01\"\n        },\n        \"args\": {\n          \"raw\": \"$facts.model_text\",\n          \"pattern\": \"$params.old_prefix_pattern\",\n          \"require_exact_case\": \"$params.require_exact_case\",\n          \"date_prefix_fmt\": null\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"生产日期早于 2026-01-01 时型号前缀要求 OLD-\"\n      },\n      {\n        \"step_id\": \"r058_model_prefix_new\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.pattern_format\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"ge\",\n          \"field\": \"production_date\",\n          \"value\": \"2026-01-01\"\n        },\n        \"args\": {\n          \"raw\": \"$facts.model_text\",\n          \"pattern\": \"$params.new_prefix_pattern\",\n          \"require_exact_case\": \"$params.require_exact_case\",\n          \"date_prefix_fmt\": null\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"当天及之后要求 NEW-\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

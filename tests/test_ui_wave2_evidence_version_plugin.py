@@ -34,15 +34,19 @@ from ui.version_plugin_service import (
     run_version_compare,
     toggle_plugin_enabled,
 )
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_PACK = Path(r"e:\Desktop\SHIEYIN比赛\产品审核官\赛题数据\O2_AI商品审核官_资料包")
-RULES_60 = DATA_PACK / "01_规则包" / "进阶规则60条.jsonl"
-DEV_INPUTS = DATA_PACK / "03_公开开发集" / "inputs" / "audit_inputs.jsonl"
-DEV_REFS = DATA_PACK / "03_公开开发集" / "references" / "audit_gold.jsonl"
-BASELINE_BUILD = REPO_ROOT / "runs" / "baseline_build"
-BASE_PREDS_V5 = REPO_ROOT / "runs" / "dev_infer_predictions_v5.jsonl"
-CAND_PREDS_V6 = REPO_ROOT / "runs" / "dev_infer_predictions_v6.jsonl"
+from tests.test_paths import (
+    BASELINE_BUILD_DIR as BASELINE_BUILD,
+    BASE_PREDS_V5,
+    CAND_PREDS_V6,
+    DATA_PACK_DIR as DATA_PACK,
+    DEV_INPUTS_JSONL as DEV_INPUTS,
+    DEV_REFS_JSONL as DEV_REFS,
+    REPO_ROOT,
+    RULES_60_PATH as RULES_60,
+    has_baseline_build,
+    has_data_pack,
+    has_dev_preds_pair,
+)
 
 
 def _make_mini_build_dir(dst_dir: Path, artifact_ver_tag: str) -> Path:
@@ -72,12 +76,13 @@ def _make_mini_build_dir(dst_dir: Path, artifact_ver_tag: str) -> Path:
     seal_build_directory(
         build_dir=dst_dir,
         compiled_records=compiled_records,
-        capabilities_dir=REPO_ROOT / "engine" / "capabilities",
+        capabilities_dir=BASELINE_BUILD / "engine" / "capabilities",
         runtime_config=runtime_cfg,
     )
     return dst_dir
 
 
+@unittest.skipUnless(has_data_pack() and has_baseline_build() and has_dev_preds_pair(), "Requires external data pack, baseline build, and dev prediction pair")
 class TestUIWave2EvidenceVersionPlugin(unittest.TestCase):
     def test_p_task_07_08_12_evidence_explain_and_consistent_export(self) -> None:
         with tempfile.TemporaryDirectory() as td:

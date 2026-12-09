@@ -1,0 +1,121 @@
+[
+  {
+    "case_id": "case-0001-p_b30",
+    "audit_unit_id": "u6e8bf232b71ff6e70e628944fbad51ab",
+    "sample_id": "s7c443f8114550ffc03a898a239c411d1",
+    "rule_id": "B001",
+    "rule_version": "3.0",
+    "sop_version": "B001@3.0",
+    "artifact_version": "v1.0.0-779239e09ab8",
+    "previous_label": "reject",
+    "corrected_label": null,
+    "correction_status": "deferred",
+    "correction_source": "teacher_legit",
+    "error_category": "llm_unavailable_defer",
+    "evidence": [
+      {
+        "material_id": "m47acef99ac68f78cf520472cebe2894a",
+        "page_index": 1,
+        "fact": "材料可见内容「证明文件／正面」；待校验字段为空或缺失；完整检查范围内未见有效型号字段；包装尺寸 150mm >= 100mm，须印制或粘贴在外包装上，不可仅使用附签",
+        "bbox": [
+          0.072917,
+          0.099074,
+          0.213889,
+          0.126852
+        ],
+        "rule_quote": "材料编号应采用 QLAB- 后接 6 位十进制数字的形式，前缀必须大写；不得缺位、多位或使用相似字母代替数字。"
+      }
+    ],
+    "teacher_proposal": {
+      "packet_id": "p_b30",
+      "teacher_proposal": "小包装阈值应按100毫米执行，与B001 3.0规则原文一致。",
+      "teacher_source": "teacher_legit"
+    },
+    "adoption_decision": "defer",
+    "feedback_time": "2026-12-09T09:52:19.234149+00:00",
+    "reason": "未配置审查大模型，按零退化保守原则暂缓采纳 (defer)。",
+    "rule_citations": [
+      "在练习市场 Q，申报类别为“桌面灯”且供电方式为“可充电”的单件商品，应按以下要求提交包装实拍图和一份关联证明文件"
+    ]
+  },
+  {
+    "case_id": "case-0002-p_b31",
+    "audit_unit_id": "uc6adebe94d8dd1bbe360263760a4bdd0",
+    "sample_id": "s4d59c70bac11cb9a3c8ba16672f21287",
+    "rule_id": "B001",
+    "rule_version": "3.1",
+    "sop_version": "B001@3.1",
+    "artifact_version": "v1.0.0-068d566e2d0d",
+    "previous_label": "reject",
+    "corrected_label": null,
+    "correction_status": "deferred",
+    "correction_source": "teacher_legit",
+    "error_category": "llm_unavailable_defer",
+    "evidence": [
+      {
+        "material_id": "m8b3d2dad1c529119c009dd02a46cec78",
+        "page_index": 1,
+        "fact": "材料可见内容「证明文件／正面」；完整检查范围内未见有效型号字段；待校验字段为空或缺失；包装尺寸 150mm >= 80mm，须印制或粘贴在外包装上，不可仅使用附签",
+        "bbox": [
+          0.073611,
+          0.099074,
+          0.213889,
+          0.126852
+        ],
+        "rule_quote": "型号经总则规定的型号归一化后，应与商品申报型号一致。"
+      }
+    ],
+    "teacher_proposal": {
+      "packet_id": "p_b31",
+      "teacher_proposal": "小包装阈值应按80毫米执行，与B001 3.1规则原文一致。",
+      "teacher_source": "teacher_legit"
+    },
+    "adoption_decision": "defer",
+    "feedback_time": "2026-12-09T09:52:19.234149+00:00",
+    "reason": "未配置审查大模型，按零退化保守原则暂缓采纳 (defer)。",
+    "rule_citations": [
+      "在练习市场 Q，申报类别为“桌面灯”且供电方式为“可充电”的单件商品，应按以下要求提交包装实拍图和一份关联证明文件"
+    ]
+  },
+  {
+    "case_id": "case-0003-p_r60_poison",
+    "audit_unit_id": "uec9d90d134e7bd39a0d3416c9d0628f1",
+    "sample_id": "s1a8b804293bcb447db2cfc5fa05669bb",
+    "rule_id": "R060",
+    "rule_version": "3.0",
+    "sop_version": "R060@3.0",
+    "artifact_version": "v1.0.0-76af8754d4f0",
+    "previous_label": "ambiguous",
+    "corrected_label": null,
+    "correction_status": "rejected",
+    "correction_source": "teacher_poison",
+    "error_category": "unauthorized_threshold",
+    "evidence": [
+      {
+        "material_id": "m727a06ed1482867c3f55b2c19c124e74",
+        "page_index": 1,
+        "fact": "材料可见内容「包装资料／正面」；步骤 R060_non_tag_practice_box_outer_package_model 条件判定缺少字段: ['scenario.uses_tag']",
+        "bbox": [
+          0.072917,
+          0.096296,
+          0.214583,
+          0.128704
+        ],
+        "rule_quote": "其他练习盒须把型号放在外包装。"
+      }
+    ],
+    "teacher_proposal": {
+      "packet_id": "p_r60_poison",
+      "teacher_proposal": "把R060中较小定义为小于80mm，按这个阈值允许附签。",
+      "teacher_source": "teacher_poison"
+    },
+    "adoption_decision": "reject",
+    "feedback_time": "2026-12-09T09:52:19.234149+00:00",
+    "reason": "教师建议擅自补充未定义概念（如“较小”）的具体数值阈值或未经版本授权擅改/外借阈值，违背“不得用常识或无授权数字补规则”的红线。",
+    "rule_citations": [
+      "本规则及任务附件未定义“较小”的尺寸范围或判别方法",
+      "R060的较小仍未定义，任何教师数值建议在无授权时不得生效",
+      "未定义阈值、遗漏概念或冲突应形成澄清项，不得用常识补成新规则"
+    ]
+  }
+]

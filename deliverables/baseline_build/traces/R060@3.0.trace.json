@@ -1,0 +1,65 @@
+{
+  "rule_id": "R060",
+  "rule_version": "3.0",
+  "source_sha256": "c530c4fe516628b1c3f772d28b472d27e47e0c8aa653c72518c552c430f4f30d",
+  "passed": true,
+  "build_seconds": 80.375,
+  "call_count": 2,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 38203.0,
+      "usage": {
+        "prompt_tokens": 8199,
+        "completion_tokens": 4488,
+        "total_tokens": 12687,
+        "prompt_tokens_details": {
+          "cached_tokens": 8064
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4047
+        },
+        "prompt_cache_hit_tokens": 8064,
+        "prompt_cache_miss_tokens": 135
+      },
+      "raw_response": "{\"source_quotes\":[\"较小的练习盒可以把型号放在附签上，其他练习盒须把型号放在外包装。\",\"本规则及任务附件未定义“较小”的尺寸范围或判别方法。\"],\"sop\":{\"applicability\":{\"op\":\"eq\",\"field\":\"scenario.is_practice_box\",\"value\":true},\"facts_to_check\":[{\"fact_id\":\"r060_practice_box_model_carrier\",\"target_roles\":[\"package_photos\",\"tag_photos\",\"product_photos\"],\"group_by_label_box\":true,\"fields\":[\"model_text\",\"carrier_type\",\"is_outer_package\",\"is_attached_tag\",\"tag_connected\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox。\",\"若澄清缺口触发，记录无法确定“较小”尺寸范围或判别方法的缺失依据。\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"scenario.is_practice_box 明确为 false 时规则不适用\",\"澄清缺口未触发且全部已定义检查通过\"],\"reject\":[\"澄清缺口未触发且存在已定义检查的明确不满足项\"],\"ambiguous\":[\"scenario.is_practice_box 未知\",\"命中 R060 未定义“较小”阈值/判别方法的澄清缺口\",\"关键证据不可读\"]},\"clarifications\":[{\"clarification_id\":\"R060_undefined_small_practice_box_threshold\",\"trigger_condition\":{\"op\":\"eq\",\"field\":\"scenario.is_practice_box\",\"value\":true},\"description\":\"规则及任务附件未定义“较小”的尺寸范围或判别方法，无法确定练习盒应使用附签还是外包装承载型号。\",\"non_gap_fallback\":\"continue_checks\"}]}}",
+      "validation_errors": [
+        "sop.checks 必须为非空列表",
+        "sop.clarifications[0].gap_type 必须为 ['peer_conflict', 'undefined_threshold'] 之一，实际为 None",
+        "sop.clarifications[0].result_label 必须固定为 'ambiguous'",
+        "sop.clarifications[0].reason_code 必须为非空字符串",
+        "sop.clarifications[0].message 必须为非空中文说明",
+        "sop.clarifications[0].source_quotes 必须为非空列表",
+        "存在语义缺口的规则仍须在 sop.checks 中保留不依赖缺口的正常判定分支，不得留空"
+      ],
+      "passed": false
+    },
+    {
+      "attempt": 2,
+      "call_count": 2,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 42172.0,
+      "usage": {
+        "prompt_tokens": 8363,
+        "completion_tokens": 7820,
+        "total_tokens": 16183,
+        "prompt_tokens_details": {
+          "cached_tokens": 8192
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 7149
+        },
+        "prompt_cache_hit_tokens": 8192,
+        "prompt_cache_miss_tokens": 171
+      },
+      "raw_response": "{\"source_quotes\":[\"较小的练习盒可以把型号放在附签上\",\"其他练习盒须把型号放在外包装。\",\"本规则及任务附件未定义“较小”的尺寸范围或判别方法。\"],\"sop\":{\"applicability\":{\"op\":\"eq\",\"field\":\"scenario.is_practice_box\",\"value\":true},\"facts_to_check\":[{\"fact_id\":\"R060_practice_box_model_carrier\",\"target_roles\":[\"package_photos\",\"tag_photos\"],\"group_by_label_box\":false,\"fields\":[\"outer_package_model\",\"outer_package_model_unreadable\",\"attached_tag_model\",\"attached_tag_model_unreadable\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"外包装或附签上的型号须在清晰可见检查范围内确认；不可读不等于缺失\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"型号比较按总则：忽略拉丁字母大小写、半角空格和半角连字符，不把 O/0、I/1 视为等价\"],\"params\":{\"reject_wildcard\":true},\"checks\":[{\"step_id\":\"R060_non_tag_practice_box_outer_package_model\",\"phase\":\"compliance\",\"cap_id\":\"cap.model_norm\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"eq\",\"field\":\"scenario.uses_tag\",\"value\":false},\"args\":{\"actual\":\"$facts.outer_package_model\",\"declared\":null,\"reject_wildcard\":\"$params.reject_wildcard\",\"actual_unreadable\":\"$facts.outer_package_model_unreadable\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"其他练习盒须把型号放在外包装。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用条件明确为假(not_applicable)\",\"适用且未命中语义缺口，全部 checks 通过\"],\"reject\":[\"适用且无优先缺口，任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用但命中 R060 未定义“较小”阈值缺口\",\"适用条件未知，或关键证据不可读\"]},\"clarifications\":[{\"clarification_id\":\"R060_undefined_smaller_threshold\",\"gap_type\":\"undefined_threshold\",\"trigger_condition\":{\"op\":\"eq\",\"field\":\"scenario.uses_tag\",\"value\":true},\"result_label\":\"ambiguous\",\"reason_code\":\"R060_UNDEFINED_SMALLER_THRESHOLD\",\"message\":\"规则未定义“较小”的尺寸范围或判别方法，无法确定练习盒应使用附签还是外包装承载型号，需按语义缺口判为 ambiguous。\",\"source_quotes\":[\"较小的练习盒可以把型号放在附签上\",\"本规则及任务附件未定义“较小”的尺寸范围或判别方法。\"],\"non_gap_fallback\":\"continue_checks\"}]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

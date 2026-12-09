@@ -1,0 +1,34 @@
+{
+  "rule_id": "R012",
+  "rule_version": "3.0",
+  "source_sha256": "d8342ad9c3222effc1082351bd136918b802b5a01f5361712367d47773c22585",
+  "passed": true,
+  "build_seconds": 48.297,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 48297.0,
+      "usage": {
+        "prompt_tokens": 8204,
+        "completion_tokens": 9485,
+        "total_tokens": 17689,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 8841
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 268
+      },
+      "raw_response": "{\n  \"source_quotes\": [\n    \"型号含数字 0 或 1 时，包装与申报必须仍按字符身份匹配，不接受字母 O 或 I 替代。图像无法区分相似字符时判为 ambiguous。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"package_model_identity\",\n        \"target_roles\": [\n          \"package_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"package_model\",\n          \"package_model_unreadable\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\n      \"记录包装型号中数字 0/1 与字母 O/I 的区分依据；无法区分时标记 package_model_unreadable=true\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\n      \"型号比较：忽略拉丁字母大小写、半角空格和半角连字符；不将 O/0、I/1 视为等价\"\n    ],\n    \"params\": {\n      \"reject_wildcard\": false\n    },\n    \"checks\": [\n      {\n        \"step_id\": \"check_package_model_similar_char_identity\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.model_norm\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"actual\": \"$facts.package_model\",\n          \"declared\": \"$metadata.declared_model\",\n          \"reject_wildcard\": \"$params.reject_wildcard\",\n          \"actual_unreadable\": \"$facts.package_model_unreadable\"\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"型号含数字 0 或 1 时，包装与申报必须仍按字符身份匹配，不接受字母 O 或 I 替代。图像无法区分相似字符时判为 ambiguous。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

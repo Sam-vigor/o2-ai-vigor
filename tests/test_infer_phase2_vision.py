@@ -14,13 +14,13 @@ from engine.official import contracts
 from runtime.exceptions import MediaIOError
 from runtime.vision.media_io import load_material_image
 from runtime.vision.pipeline import run_visual_toolbox
+from tests.test_paths import DEV_INPUTS_DIR as DEV_ASSETS, REPO_ROOT, has_data_pack
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
 VISION_DIR = REPO_ROOT / "runtime" / "vision"
-DEV_ASSETS = REPO_ROOT.parent / "赛题数据" / "O2_AI商品审核官_资料包" / "03_公开开发集" / "inputs"
 
 
 class TestInferPhase2VisualToolbox(unittest.TestCase):
+    @unittest.skipUnless(has_data_pack(), "Requires external data pack")
     def test_1_standard_package_label_box_and_ocr(self) -> None:
         img_path = DEV_ASSETS / "assets/s4d59c70bac11cb9a3c8ba16672f21287/fc7d50c929879a3e310e7fa5380901852.png"
         out = run_visual_toolbox(
@@ -49,6 +49,7 @@ class TestInferPhase2VisualToolbox(unittest.TestCase):
             f"Expected EDU-753 and QLAB-753826 inside same label box, got: {box_texts}",
         )
 
+    @unittest.skipUnless(has_data_pack(), "Requires external data pack")
     def test_2_geometry_triangle_and_dot_outside(self) -> None:
         img_path = DEV_ASSETS / "assets/sbcd7b2e0212c8193b9c5a0a33e29d752/f1ca6e2e375fe2b02d41740081577bac1.png"
         out = run_visual_toolbox(
@@ -67,6 +68,7 @@ class TestInferPhase2VisualToolbox(unittest.TestCase):
         self.assertGreaterEqual(len(dots), 1, f"Shapes found: {out['geometry_shapes']}")
         self.assertEqual(triangles[0]["dots_inside_count"], 0)
 
+    @unittest.skipUnless(has_data_pack(), "Requires external data pack")
     def test_3_matrix_parser_with_hatched_unreadable_cell(self) -> None:
         img_path = DEV_ASSETS / "assets/s20a5efe9a6247b35a059f34170f57eb5/f185bf1c1ef373764bbcd586e44e44089.png"
         out = run_visual_toolbox(
@@ -89,6 +91,7 @@ class TestInferPhase2VisualToolbox(unittest.TestCase):
         self.assertEqual((u_cell["row_label"], u_cell["col_label"]), ("T3", "P133"))
         self.assertTrue(contracts.bbox_ok(u_cell["bbox"]))
 
+    @unittest.skipUnless(has_data_pack(), "Requires external data pack")
     def test_4_matrix_parser_full_match(self) -> None:
         img_path = DEV_ASSETS / "assets/s55fdedb687f4e84e702e5f295ab62ef8/f88ff5a1d871bbe94d7dcd702b0091b5d.png"
         out = run_visual_toolbox(

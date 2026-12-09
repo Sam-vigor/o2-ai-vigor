@@ -48,7 +48,7 @@ def load_rules_with_isolation(
     general_sha = digest_obj({"general": general_text}) if general_text else ""
     supplement_sha = digest_obj({"supplement": supplement_text}) if supplement_text else ""
 
-    raw_lines = path.read_text(encoding="utf-8").splitlines()
+    raw_lines = path.read_text(encoding="utf-8-sig").splitlines()
     for line_no, raw_line in enumerate(raw_lines, start=1):
         stripped = raw_line.strip()
         if not stripped:

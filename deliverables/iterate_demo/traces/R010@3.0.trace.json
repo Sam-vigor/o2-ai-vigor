@@ -1,0 +1,59 @@
+{
+  "rule_id": "R010",
+  "rule_version": "3.0",
+  "source_sha256": "02f53680b4dc47906a0fcc7c219ced9b177ee376ef0f5053b70c015fcbaed0f2",
+  "passed": true,
+  "build_seconds": 121.219,
+  "call_count": 2,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 51453.0,
+      "usage": {
+        "prompt_tokens": 8199,
+        "completion_tokens": 8976,
+        "total_tokens": 17175,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 8368
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 263
+      },
+      "raw_response": "{\"source_quotes\":[\"包装同时列出主型号和兼容型号时，declared_model 必须与“主型号”字段匹配。只出现在“兼容型号”列表中不满足要求。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"combined_listing_present\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":true,\"fields\":[\"是否同时列出主型号和兼容型号\"],\"visual_checks\":[]},{\"fact_id\":\"main_model\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":true,\"fields\":[\"主型号\"],\"visual_checks\":[]},{\"fact_id\":\"main_model_unreadable\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":true,\"fields\":[\"主型号是否不可读\"],\"visual_checks\":[]},{\"fact_id\":\"compatible_models\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":true,\"fields\":[\"兼容型号列表\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"按可辨认标签边框分组，不得将不同标签内的主型号与兼容型号拼接为同一标签证据\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"型号比较按总则忽略拉丁字母大小写、半角空格和半角连字符，不把 O/0、I/1 视为等价\"],\"params\":{\"reject_wildcard\":false},\"checks\":[{\"step_id\":\"check_declared_model_matches_main_model\",\"phase\":\"compliance\",\"cap_id\":\"cap.model_norm\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"eq\",\"field\":\"combined_listing_present\",\"value\":true},\"args\":{\"actual\":\"$facts.main_model\",\"declared\":\"$metadata.declared_model\",\"reject_wildcard\":\"$params.reject_wildcard\",\"actual_unreadable\":\"$facts.main_model_unreadable\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装同时列出主型号和兼容型号时，declared_model 必须与“主型号”字段匹配。只出现在“兼容型号”列表中不满足要求。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [
+        "sop.checks[0].condition: 未知元数据字段路径 'combined_listing_present'，不在官方《元数据字段字典》白名单内"
+      ],
+      "passed": false
+    },
+    {
+      "attempt": 2,
+      "call_count": 2,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 69750.0,
+      "usage": {
+        "prompt_tokens": 8257,
+        "completion_tokens": 13470,
+        "total_tokens": 21727,
+        "prompt_tokens_details": {
+          "cached_tokens": 8064
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 12945
+        },
+        "prompt_cache_hit_tokens": 8064,
+        "prompt_cache_miss_tokens": 193
+      },
+      "raw_response": "{\"source_quotes\":[\"包装同时列出主型号和兼容型号时\",\"declared_model 必须与“主型号”字段匹配\",\"只出现在“兼容型号”列表中不满足要求\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"r010_package_listing\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"has_main_and_compatible\",\"main_model_field\",\"compatible_model_list\",\"main_model_unreadable\",\"compatible_model_list_unreadable\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"对主型号字段与兼容型号列表的读取保留来源图片区域；无法定位时使用整页引用并说明定位限制\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"型号比较按总则忽略拉丁字母大小写、半角空格和半角连字符，不将 O/0、I/1 视为等价\"],\"params\":{\"reject_wildcard\":true},\"checks\":[{\"step_id\":\"r010_main_model_match\",\"phase\":\"compliance\",\"cap_id\":\"cap.model_norm\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"actual\":\"$facts.r010_package_listing.main_model_field\",\"declared\":\"$metadata.declared_model\",\"reject_wildcard\":\"$params.reject_wildcard\",\"actual_unreadable\":\"$facts.r010_package_listing.main_model_unreadable\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"declared_model 必须与“主型号”字段匹配\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且主型号匹配检查通过，或规则触发条件明确不成立（包装未同时列出主型号和兼容型号）\"],\"reject\":[\"包装同时列出主型号和兼容型号，且 declared_model 与“主型号”字段不匹配，或仅出现在“兼容型号”列表中\"],\"ambiguous\":[\"主型号字段或兼容型号列表不可读/不可定位，或 declared_model 缺失，导致无法形成确定结论\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

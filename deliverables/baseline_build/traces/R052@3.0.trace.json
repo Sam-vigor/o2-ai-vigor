@@ -1,0 +1,34 @@
+{
+  "rule_id": "R052",
+  "rule_version": "3.0",
+  "source_sha256": "720d02c3e3a1615373635b889479288413b5f92c1b91fbdbf66735e72c6a4558",
+  "passed": true,
+  "build_seconds": 63.078,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 63078.0,
+      "usage": {
+        "prompt_tokens": 8193,
+        "completion_tokens": 13301,
+        "total_tokens": 21494,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 12456
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 257
+      },
+      "raw_response": "{\"source_quotes\":[\"证明文件每个型号对应一个规格。\",\"declared_model 对应规格须等于包装规格，不得借用同文件另一型号的规格。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"declared_model_certificate_entry_model\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"model\",\"material_id\",\"page_index\"],\"visual_checks\":[]},{\"fact_id\":\"declared_model_certificate_specs\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"model\",\"spec\",\"material_id\",\"page_index\"],\"visual_checks\":[]},{\"fact_id\":\"declared_model_certificate_spec\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"model\",\"spec\",\"material_id\",\"page_index\"],\"visual_checks\":[]},{\"fact_id\":\"package_spec\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"spec\",\"material_id\",\"page_index\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"证书规格必须来自与 declared_model 同一型号条目，不得取同文件其他型号的 spec\",\"包装规格须读取包装照片中可见的 spec，并记录定位限制\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"型号比较由 cap.model_norm@1.0.0 按总则执行：忽略拉丁字母大小写、半角空格与半角连字符，O/0 与 I/1 不等价\"],\"params\":{\"reject_wildcard_model\":true},\"checks\":[{\"step_id\":\"certificate_entry_model_match\",\"phase\":\"compliance\",\"cap_id\":\"cap.model_norm\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"actual\":\"$facts.declared_model_certificate_entry_model\",\"declared\":\"$metadata.declared_model\",\"reject_wildcard\":\"$params.reject_wildcard_model\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"declared_model 对应规格须等于包装规格，不得借用同文件另一型号的规格。\"},{\"step_id\":\"declared_model_spec_unique\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"unique_nonempty\",\"sources\":{\"specs\":\"$facts.declared_model_certificate_specs\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"证明文件每个型号对应一个规格。\"},{\"step_id\":\"declared_model_spec_matches_package\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"all_equal\",\"sources\":{\"declared_model_spec\":\"$facts.declared_model_certificate_spec\",\"package_spec\":\"$facts.package_spec\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"declared_model 对应规格须等于包装规格，不得借用同文件另一型号的规格。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

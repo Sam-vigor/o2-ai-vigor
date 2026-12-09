@@ -1,0 +1,61 @@
+{
+  "rule_id": "R011",
+  "rule_version": "3.0",
+  "source_sha256": "bfef1cad6e70832f095e34105008a967e71d429b9cee075e6b5514ea793938a1",
+  "passed": true,
+  "build_seconds": 142.063,
+  "call_count": 2,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 71469.0,
+      "usage": {
+        "prompt_tokens": 8200,
+        "completion_tokens": 13368,
+        "total_tokens": 21568,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 12370
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 264
+      },
+      "raw_response": "{\"source_quotes\":[\"若包装使用 old_model，证明文件须明确写出 old_model 到 declared_model 的一对一替代关系。\",\"只同时列出两个型号而无替代关系不满足要求。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"package_usage\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"uses_old_model\",\"package_model\",\"model_unreadable\"],\"visual_checks\":[]},{\"fact_id\":\"certificate_replacement\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"submitted\",\"readable\",\"relations\",\"listed_models\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留包装照片中显示 old_model 的 material_id、page_index、fact 及可选 bbox。\",\"保留证明文件中替代关系原文片段、material_id、page_index、fact 及可选 bbox；不可读时记录原因。\",\"证据对象须符合 cap.evidence_builder@1.0.0：非布尔正整数 page_index，非空 fact。\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"型号比较按总则：忽略拉丁字母大小写、半角空格和半角连字符；不将 O/0、I/1 视为等价。\"],\"params\":{\"require_one_to_one\":true,\"require_explicit_relation\":true},\"checks\":[{\"step_id\":\"package_usage_known\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"exists\",\"field\":\"uses_old_model\"},\"metadata\":\"$facts.package_usage\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"若包装使用 old_model\"},{\"step_id\":\"certificate_submitted\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"eq\",\"field\":\"$facts.package_usage.uses_old_model\",\"value\":true},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"submitted\",\"value\":true},\"metadata\":\"$facts.certificate_replacement\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"证明文件须明确写出 old_model 到 declared_model 的一对一替代关系。\"},{\"step_id\":\"certificate_readability\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"eq\",\"field\":\"$facts.package_usage.uses_old_model\",\"value\":true},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"readable\",\"value\":true},\"metadata\":\"$facts.certificate_replacement\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"证明文件须明确写出 old_model 到 declared_model 的一对一替代关系。\"},{\"step_id\":\"replacement_relation\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"eq\",\"field\":\"$facts.package_usage.uses_old_model\",\"value\":true},\"args\":{\"mode\":\"pair_map_exact\",\"sources\":{\"actual_pairs\":\"$facts.certificate_replacement.relations\",\"expected_pairs\":[[\"$metadata.old_model\",\"$metadata.declared_model\"]]},\"params\":{\"require_one_to_one\":\"$params.require_one_to_one\",\"require_explicit_relation\":\"$params.require_explicit_relation\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"只同时列出两个型号而无替代关系不满足要求。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"包装未使用 old_model（适用条件为假，规则不施加约束），或包装使用 old_model 且证明文件明确写出 old_model 到 declared_model 的一对一替代关系。\"],\"reject\":[\"包装使用 old_model，且证明文件未提交，或证明文件可读但未明确写出 old_model 到 declared_model 的一对一替代关系（包括仅同时列出两个型号而无替代关系）。\"],\"ambiguous\":[\"包装是否使用 old_model 不可判定，或证明文件已提交但不可读/关键证据不足，无法判断是否存在所需一对一替代关系。\"]},\"clarifications\":[]}}",
+      "validation_errors": [
+        "sop.checks[1].condition: 未知元数据字段路径 '$facts.package_usage.uses_old_model'，不在官方《元数据字段字典》白名单内",
+        "sop.checks[2].condition: 未知元数据字段路径 '$facts.package_usage.uses_old_model'，不在官方《元数据字段字典》白名单内",
+        "sop.checks[3].condition: 未知元数据字段路径 '$facts.package_usage.uses_old_model'，不在官方《元数据字段字典》白名单内"
+      ],
+      "passed": false
+    },
+    {
+      "attempt": 2,
+      "call_count": 2,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 70594.0,
+      "usage": {
+        "prompt_tokens": 8345,
+        "completion_tokens": 13700,
+        "total_tokens": 22045,
+        "prompt_tokens_details": {
+          "cached_tokens": 8192
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 13056
+        },
+        "prompt_cache_hit_tokens": 8192,
+        "prompt_cache_miss_tokens": 153
+      },
+      "raw_response": "{\"source_quotes\":[\"若包装使用 old_model，证明文件须明确写出 old_model 到 declared_model 的一对一替代关系。\",\"只同时列出两个型号而无替代关系不满足要求。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"r011_package_old_model_usage\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"uses_old_model\",\"observed_model_text\"],\"visual_checks\":[]},{\"fact_id\":\"r011_certificate_replacement\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"mentions_old_model\",\"mentions_declared_model\",\"explicit_replacement_relation\",\"one_to_one_relation\",\"only_lists_both_models_without_replacement\",\"stated_old_model\",\"stated_declared_model\"],\"visual_checks\":[]},{\"fact_id\":\"r011_assessment\",\"target_roles\":[\"declared_metadata\"],\"group_by_label_box\":false,\"fields\":[\"violates_r011\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"包装使用 old_model 的结论须基于包装照片可见内容，不得从商品名称或申报信息猜测\",\"证明文件是否写出 old_model 到 declared_model 的一对一替代关系，须保留对应页面、文本事实及定位信息\",\"仅同时列出两个型号而无替代关系时，记录为不满足要求的事实\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"型号比较使用 cap.model_norm 规则：忽略拉丁字母大小写、半角空格和半角连字符，不把 O/0、I/1 视为等价\"],\"params\":{\"expected_no_violation\":false},\"checks\":[{\"step_id\":\"check_r011_violation_status\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"mode\":\"all_equal\",\"sources\":{\"violates_r011\":\"$facts.r011_assessment.violates_r011\",\"expected_no_violation\":\"$params.expected_no_violation\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"只同时列出两个型号而无替代关系不满足要求。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

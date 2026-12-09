@@ -24,10 +24,9 @@ from builder.job_store import BuildJobStore
 from builder.packager import LEDGER_60_COLUMNS
 from builder.version_manager import VersionRegistry
 from engine.official.artifact_hash import path_digest
+from tests.test_paths import OFFICIAL_MIN_DIR as OFFICIAL_DIR, REPO_ROOT, has_data_pack
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
 CAP_DIR = REPO_ROOT / "engine" / "capabilities"
-OFFICIAL_DIR = REPO_ROOT.parent / "赛题数据" / "O2_AI商品审核官_资料包" / "04_最小对接样例"
 
 
 def _make_deterministic_compiler_stub(call_log: list[str] | None = None, fail_after: int | None = None):
@@ -92,7 +91,11 @@ def _make_deterministic_compiler_stub(call_log: list[str] | None = None, fail_af
                             "phase": "special_conflict",
                             "cap_id": "cap.cross_source_match",
                             "cap_version": "1.0.0",
-                            "args": {"mode": "detect_valid_conflicts"},
+                            "args": {
+                                "mode": "detect_valid_conflicts",
+                                "sources": {"records": "$facts.valid_conflict_records"},
+                                "params": {"group_key": "*", "compare_fields": ["material_number"]},
+                            },
                             "on_fail": "ambiguous",
                             "source_quote": "确认规则适用后，先检查第 5 项定义的冲突",
                         },
@@ -101,7 +104,11 @@ def _make_deterministic_compiler_stub(call_log: list[str] | None = None, fail_af
                             "phase": "compliance",
                             "cap_id": "cap.model_norm",
                             "cap_version": "1.0.0",
-                            "args": {"declared_field": "declared_model"},
+                            "args": {
+                                "actual": "$facts.label_fields.model",
+                                "declared": "$metadata.declared_model",
+                                "reject_wildcard": True,
+                            },
                             "on_fail": "reject",
                             "source_quote": "型号经总则规定的型号归一化后，应与商品申报型号一致。",
                         },
@@ -111,8 +118,11 @@ def _make_deterministic_compiler_stub(call_log: list[str] | None = None, fail_af
                             "cap_id": "cap.carrier_threshold",
                             "cap_version": "1.0.0",
                             "args": {
-                                "size_field": "package_longest_edge_mm",
+                                "size_mm": "$metadata.package_longest_edge_mm",
                                 "threshold_mm": "$params.small_package_threshold_mm",
+                                "on_outer_package": "$facts.label_fields.on_outer_package",
+                                "on_attached_tag": "$facts.label_fields.on_attached_tag",
+                                "tag_connected": "$facts.label_fields.tag_connected",
                             },
                             "on_fail": "reject",
                             "source_quote": f"包装最长边不小于 {threshold} 毫米时",
@@ -122,7 +132,12 @@ def _make_deterministic_compiler_stub(call_log: list[str] | None = None, fail_af
                             "phase": "compliance",
                             "cap_id": "cap.date_interval",
                             "cap_version": "1.0.0",
-                            "args": {"mode": "closed_interval"},
+                            "args": {
+                                "mode": "closed_interval",
+                                "target_date": "$metadata.review_date",
+                                "start_date": "$facts.cert.start_date",
+                                "end_date": "$facts.cert.end_date",
+                            },
                             "on_fail": "reject",
                             "source_quote": "有效起始日不得晚于有效截止日",
                         },
@@ -165,7 +180,11 @@ def _make_deterministic_compiler_stub(call_log: list[str] | None = None, fail_af
                             "phase": "compliance",
                             "cap_id": "cap.spatial_visual",
                             "cap_version": "1.0.0",
-                            "args": {"mode": "icon_count_exact", "expected_count": "$params.expected_count"},
+                            "args": {
+                                "mode": "icon_count_exact",
+                                "visual_facts": "$facts.front_hollow_circle",
+                                "params": {"expected_count": "$params.expected_count"},
+                            },
                             "on_fail": "reject",
                             "source_quote": "本条要求所有练习盒都在正面展示空心圆",
                         }
@@ -215,7 +234,7 @@ def _make_deterministic_compiler_stub(call_log: list[str] | None = None, fail_af
                             "phase": "compliance",
                             "cap_id": "cap.model_norm",
                             "cap_version": "1.0.0",
-                            "args": {"reject_wildcard": True},
+                            "args": {"actual": "$facts.outer_package.model", "declared": None, "reject_wildcard": True},
                             "on_fail": "reject",
                             "source_quote": "其他练习盒须把型号放在外包装。",
                         }
@@ -246,7 +265,16 @@ def _make_deterministic_compiler_stub(call_log: list[str] | None = None, fail_af
             # Assign date_interval capability to date-related rules so selective rebuild tests transitive deps
             use_date = any(k in rtext for k in ("日期", "有效期", "撤回", "生产日期"))
             cap_id = "cap.date_interval" if use_date else "cap.pattern_format"
-            args = {"mode": "closed_interval"} if use_date else {"pattern": "$params.rule_pattern"}
+            args = (
+                {
+                    "mode": "closed_interval",
+                    "target_date": "$metadata.review_date",
+                    "start_date": "$facts.start_date",
+                    "end_date": "$facts.end_date",
+                }
+                if use_date
+                else {"raw": "$facts.field_value", "pattern": "$params.rule_pattern"}
+            )
             params = {} if use_date else {"rule_pattern": ".+"}
             payload = {
                 "source_quotes": [quote],
@@ -295,6 +323,7 @@ def _make_deterministic_compiler_stub(call_log: list[str] | None = None, fail_af
     return _stub
 
 
+@unittest.skipUnless(has_data_pack(), "Requires external data pack")
 class TestPhase3E2EBuild(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp_dir = Path(tempfile.mkdtemp(prefix="o2_vigor_e2e_"))

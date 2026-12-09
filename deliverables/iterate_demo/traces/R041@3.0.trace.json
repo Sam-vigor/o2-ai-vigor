@@ -1,0 +1,59 @@
+{
+  "rule_id": "R041",
+  "rule_version": "3.0",
+  "source_sha256": "c918f49f7daf3a89dd03545936ef8096e52f97b027d113725195d3dd1a9a24fc",
+  "passed": true,
+  "build_seconds": 103.141,
+  "call_count": 2,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 42344.0,
+      "usage": {
+        "prompt_tokens": 8191,
+        "completion_tokens": 7998,
+        "total_tokens": 16189,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 7191
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 255
+      },
+      "raw_response": "{\"source_quotes\":[\"包装正面与背面标称重量换算为 g 后，相差不得超过较大值的 1%。两个值均须大于零，恰好 1% 允许。\",\"包装正面与背面标称重量换算为 g 后\",\"相差不得超过较大值的 1%。两个值均须大于零，恰好 1% 允许。\",\"两个值均须大于零\",\"恰好 1% 允许\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"front_weight\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"value\",\"unit\"],\"visual_checks\":[]},{\"fact_id\":\"back_weight\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"value\",\"unit\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留包装正面标称重量所在材料的 material_id、page_index、fact 及可选 bbox\",\"保留包装背面标称重量所在材料的 material_id、page_index、fact 及可选 bbox\",\"保留单位换算与差异计算所用中间值\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"数值与单位按显式 allowed_conversions 精确换算为 g\"],\"params\":{\"target_unit\":\"g\",\"allowed_conversions\":{\"g->g\":\"1\",\"kg->g\":\"1000\",\"mg->g\":\"0.001\"},\"relative_tolerance\":{\"tolerance_percent\":1,\"reference\":\"larger\",\"inclusive\":true,\"require_positive\":true}},\"checks\":[{\"step_id\":\"convert_front_weight_to_g\",\"phase\":\"compliance\",\"cap_id\":\"cap.unit_convert\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"value\":\"$facts.front_weight.value\",\"from_unit\":\"$facts.front_weight.unit\",\"to_unit\":\"$params.target_unit\",\"allowed_conversions\":\"$params.allowed_conversions\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装正面与背面标称重量换算为 g 后\"},{\"step_id\":\"convert_back_weight_to_g\",\"phase\":\"compliance\",\"cap_id\":\"cap.unit_convert\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"value\":\"$facts.back_weight.value\",\"from_unit\":\"$facts.back_weight.unit\",\"to_unit\":\"$params.target_unit\",\"allowed_conversions\":\"$params.allowed_conversions\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装正面与背面标称重量换算为 g 后\"},{\"step_id\":\"check_weight_tolerance_and_positive\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"operator\":\"relative_tolerance\",\"values\":{\"front_g\":\"$step.convert_front_weight_to_g.result\",\"back_g\":\"$step.convert_back_weight_to_g.result\"},\"params\":\"$params.relative_tolerance\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"相差不得超过较大值的 1%。两个值均须大于零，恰好 1% 允许。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [
+        "sop.checks[2].args (operator='relative_tolerance') 必须提供非负参数 max_rel_diff"
+      ],
+      "passed": false
+    },
+    {
+      "attempt": 2,
+      "call_count": 2,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 60797.0,
+      "usage": {
+        "prompt_tokens": 8239,
+        "completion_tokens": 12584,
+        "total_tokens": 20823,
+        "prompt_tokens_details": {
+          "cached_tokens": 8064
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 11739
+        },
+        "prompt_cache_hit_tokens": 8064,
+        "prompt_cache_miss_tokens": 175
+      },
+      "raw_response": "{\"source_quotes\":[\"包装正面与背面标称重量换算为 g 后，相差不得超过较大值的 1%。两个值均须大于零，恰好 1% 允许。\",\"包装正面与背面标称重量换算为 g 后\",\"相差不得超过较大值的 1%\",\"两个值均须大于零，恰好 1% 允许。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"r041_package_weight_values\",\"target_roles\":[\"package_photos\",\"declared_metadata\"],\"group_by_label_box\":false,\"fields\":[\"front_weight_value\",\"front_weight_unit\",\"back_weight_value\",\"back_weight_unit\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"分别记录包装正面与背面的标称重量原始数值与单位，并保留换算到 g 的中间结果\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\"重量数值按原文换算为 g 后精确比较，不添加额外容差\"],\"params\":{\"max_rel_diff\":0.01,\"allowed_conversions\":{\"g->g\":\"1\",\"kg->g\":\"1000\"}},\"checks\":[{\"step_id\":\"convert_front_weight_to_g\",\"phase\":\"compliance\",\"cap_id\":\"cap.unit_convert\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"value\":\"$facts.front_weight_value\",\"from_unit\":\"$facts.front_weight_unit\",\"to_unit\":\"g\",\"allowed_conversions\":\"$params.allowed_conversions\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装正面与背面标称重量换算为 g 后\"},{\"step_id\":\"convert_back_weight_to_g\",\"phase\":\"compliance\",\"cap_id\":\"cap.unit_convert\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"value\":\"$facts.back_weight_value\",\"from_unit\":\"$facts.back_weight_unit\",\"to_unit\":\"g\",\"allowed_conversions\":\"$params.allowed_conversions\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装正面与背面标称重量换算为 g 后\"},{\"step_id\":\"check_weights_positive\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"operator\":\"le_positive\",\"values\":{\"front_weight_g\":\"$step.convert_front_weight_to_g.result\",\"back_weight_g\":\"$step.convert_back_weight_to_g.result\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"两个值均须大于零\"},{\"step_id\":\"check_relative_tolerance\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"operator\":\"relative_tolerance\",\"values\":{\"front_weight_g\":\"$step.convert_front_weight_to_g.result\",\"back_weight_g\":\"$step.convert_back_weight_to_g.result\"},\"params\":{\"max_rel_diff\":\"$params.max_rel_diff\"}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"相差不得超过较大值的 1%。两个值均须大于零，恰好 1% 允许。\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

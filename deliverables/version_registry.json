@@ -1,0 +1,38 @@
+{
+  "active_build_dir": null,
+  "active_root_sha256": null,
+  "active_version_id": null,
+  "history": [
+    {
+      "action": "register",
+      "at": "2026-12-09T09:52:19.430590+00:00",
+      "root_sha256": "868f9e97dfdf96c1ee6125d58c9a3feab84c0b473b59ad02e743759639e84290",
+      "version_id": "rel-868f9e97dfdf"
+    },
+    {
+      "action": "register",
+      "at": "2026-12-09T09:52:19.518223+00:00",
+      "root_sha256": "241f8fd0012c44eaec4df7841e7733d669a148b995c1acad0914e102dec13de9",
+      "version_id": "rel-241f8fd0012c"
+    }
+  ],
+  "releases": {
+    "rel-241f8fd0012c": {
+      "build_dir": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\o2-ai-vigor\\deliverables\\iterate_demo",
+      "created_at": "2026-12-09T09:52:19.518223+00:00",
+      "note": "iterate:fb-deliverable-demo:no_change",
+      "parent_sha256": "868f9e97dfdf96c1ee6125d58c9a3feab84c0b473b59ad02e743759639e84290",
+      "root_sha256": "241f8fd0012c44eaec4df7841e7733d669a148b995c1acad0914e102dec13de9",
+      "version_id": "rel-241f8fd0012c"
+    },
+    "rel-868f9e97dfdf": {
+      "build_dir": "E:\\Desktop\\SHIEYIN比赛\\产品审核官\\o2-ai-vigor\\deliverables\\baseline_build",
+      "created_at": "2026-12-09T09:52:19.430590+00:00",
+      "note": "baseline_locked_for_iterate",
+      "parent_sha256": null,
+      "root_sha256": "868f9e97dfdf96c1ee6125d58c9a3feab84c0b473b59ad02e743759639e84290",
+      "version_id": "rel-868f9e97dfdf"
+    }
+  },
+  "schema_version": "1.0"
+}

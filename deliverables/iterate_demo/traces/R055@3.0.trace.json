@@ -1,0 +1,59 @@
+{
+  "rule_id": "R055",
+  "rule_version": "3.0",
+  "source_sha256": "64b4dc07d1d953a5d2d9daca1c3c11093406e1dd09648e9e072442594a9f4eca",
+  "passed": true,
+  "build_seconds": 48.438,
+  "call_count": 2,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 30516.0,
+      "usage": {
+        "prompt_tokens": 8212,
+        "completion_tokens": 5481,
+        "total_tokens": 13693,
+        "prompt_tokens_details": {
+          "cached_tokens": 8064
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4851
+        },
+        "prompt_cache_hit_tokens": 8064,
+        "prompt_cache_miss_tokens": 148
+      },
+      "raw_response": "{\n  \"source_quotes\": [\n    \"仅当 category 为“桌面灯”且 power_mode 为“可充电”时\",\n    \"包装须包含“充电前阅读说明”\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"AND\",\n      \"args\": [\n        {\n          \"op\": \"eq\",\n          \"field\": \"category\",\n          \"value\": \"桌面灯\"\n        },\n        {\n          \"op\": \"eq\",\n          \"field\": \"power_mode\",\n          \"value\": \"可充电\"\n        }\n      ]\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"package_texts\",\n        \"target_roles\": [\n          \"package_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"visible_texts\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\n      \"记录包装照片中是否可见“充电前阅读说明”的文本证据\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {\n      \"required_phrases\": [\n        \"充电前阅读说明\"\n      ],\n      \"allow_line_break\": false,\n      \"case_sensitive\": true\n    },\n    \"checks\": [\n      {\n        \"step_id\": \"check_package_reading_notice\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.fixed_phrase\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"texts\": \"$facts.package_texts\",\n          \"required\": \"$params.required_phrases\",\n          \"allow_line_break\": \"$params.allow_line_break\",\n          \"case_sensitive\": \"$params.case_sensitive\"\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"包装须包含“充电前阅读说明”\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用条件明确为假(not_applicable)\",\n        \"适用且包装文本包含“充电前阅读说明”\"\n      ],\n      \"reject\": [\n        \"适用且包装明确不包含“充电前阅读说明”\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知\",\n        \"包装文本不可读或关键证据不足\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
+      "validation_errors": [
+        "sop.applicability.children 必须为非空表达式列表"
+      ],
+      "passed": false
+    },
+    {
+      "attempt": 2,
+      "call_count": 2,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 17906.0,
+      "usage": {
+        "prompt_tokens": 8248,
+        "completion_tokens": 2720,
+        "total_tokens": 10968,
+        "prompt_tokens_details": {
+          "cached_tokens": 8064
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 2236
+        },
+        "prompt_cache_hit_tokens": 8064,
+        "prompt_cache_miss_tokens": 184
+      },
+      "raw_response": "{\"source_quotes\":[\"仅当 category 为“桌面灯”且 power_mode 为“可充电”时，包装须包含“充电前阅读说明”。\",\"其他明确类别或供电方式不适用（label=pass，applicability=not_applicable）。\"],\"sop\":{\"applicability\":{\"op\":\"AND\",\"children\":[{\"op\":\"eq\",\"field\":\"category\",\"value\":\"桌面灯\"},{\"op\":\"eq\",\"field\":\"power_mode\",\"value\":\"可充电\"}]},\"facts_to_check\":[{\"fact_id\":\"package_reading_notice_texts\",\"target_roles\":[\"package_photos\"],\"group_by_label_box\":false,\"fields\":[\"texts\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留包装照片中所有可见文本的 material_id、page_index、fact 及可选 bbox\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"required_phrases\":[\"充电前阅读说明\"],\"allow_line_break\":false,\"case_sensitive\":true},\"checks\":[{\"step_id\":\"check_required_charging_notice_phrase\",\"phase\":\"compliance\",\"cap_id\":\"cap.fixed_phrase\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"texts\":\"$facts.package_reading_notice_texts.texts\",\"required\":\"$params.required_phrases\",\"forbidden_pairs\":null,\"ordered_steps\":null,\"allow_line_break\":\"$params.allow_line_break\",\"case_sensitive\":\"$params.case_sensitive\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"包装须包含“充电前阅读说明”\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

@@ -2,7 +2,8 @@
 
 Enforces:
 - Verbatim source_quotes traceability against rule_text / general / supplement
-- Registered capability existence & $params.<key> binding consistency
+- Strict official metadata dictionary validation on sop.applicability, checks[*].condition, and $metadata.*
+- Registered capability existence, strict schema/mode/operator/required-args & dry-run contract checks
 - Strict separation between sop and build_policy (B-SOP-06)
 - Valid decision_order priority and conflict-first phase checks
 - Clarification branch integrity for semantic-gap rules (A-REUSE-03)
@@ -11,8 +12,10 @@ Enforces:
 
 from __future__ import annotations
 
+import copy
 import re
 import unicodedata
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from builder.clarification_handler import validate_clarification_branches
@@ -44,11 +47,265 @@ _FORBIDDEN_POLICY_KEYS_IN_SOP = {
     "template_only",
 }
 
+_ALLOWED_CHECK_KEYS = {
+    "step_id",
+    "phase",
+    "cap_id",
+    "cap_version",
+    "args",
+    "condition",
+    "on_fail",
+    "on_unknown",
+    "source_quote",
+}
+
+_DISALLOWED_CHECK_CAPS = {"cap.text_norm", "cap.evidence_builder"}
+
+_ALLOWED_AST_OPS = {
+    "always_true",
+    "always_false",
+    "and",
+    "or",
+    "not",
+    "exists",
+    "eq",
+    "ne",
+    "in",
+    "not_in",
+    "gt",
+    "ge",
+    "lt",
+    "le",
+}
+
+_ALLOWED_SPATIAL_MODES = {
+    "upper_half",
+    "left_of",
+    "min_height_ratio",
+    "no_cut_line_cross",
+    "icon_count_exact",
+    "same_label_box",
+}
+
+_ALLOWED_CROSS_SOURCE_MODES = {
+    "detect_valid_conflicts",
+    "all_equal",
+    "set_equal_models",
+    "pair_map_exact",
+    "member_in_list",
+    "unique_nonempty",
+    "int_in_closed_range",
+}
+
+_ALLOWED_DATE_MODES = {"closed_interval", "plus_days", "withdrawal_boundary"}
+
+_ALLOWED_NUMERIC_OPS = {
+    "exact_equal",
+    "le_positive",
+    "in_closed_range",
+    "sum_percent_100",
+    "relative_tolerance",
+}
+
+OFFICIAL_METADATA_TOP_FIELDS = {
+    "audit_unit_id",
+    "sample_id",
+    "rule_id",
+    "rule_version",
+    "review_date",
+    "materials",
+    "market",
+    "category",
+    "power_mode",
+    "declared_model",
+    "old_model",
+    "declared_bundle_model",
+    "declared_component_models",
+    "declared_components",
+    "declared_host_model",
+    "declared_generation",
+    "declared_color_name",
+    "declared_sizes",
+    "declared_detachable",
+    "declared_quantity",
+    "declared_min_age",
+    "declared_capacity_ml",
+    "declared_height_cm",
+    "declared_length_mm",
+    "declared_width_mm",
+    "declared_height_mm",
+    "package_longest_edge_mm",
+    "declared_use",
+    "required_document_version",
+    "language_mode",
+    "required_faces",
+    "opening_face",
+    "is_accessory",
+    "sold_separately",
+    "reusable_case",
+    "target_field",
+    "image_color_mode",
+    "declared_material_number",
+    "expected_page_count",
+    "withdrawal_date",
+    "production_date",
+    "exception_list",
+    "material_context",
+    "opening_edges",
+    "opening_cut_lines",
+    "designated_regions",
+    "scenario",
+}
+
+OFFICIAL_SCENARIO_FIELDS = {
+    "scenario.has_outer_package",
+    "scenario.is_single_pack",
+    "scenario.is_multi_pack",
+    "scenario.is_mixed_size_set",
+    "scenario.is_magnetic_component",
+    "scenario.has_powered_base",
+    "scenario.is_practice_box",
+    "scenario.uses_tag",
+    "scenario.independent_sale",
+    "scenario.can_disassemble_in_storage",
+    "scenario.one_item_per_use",
+    "scenario.declared_mark_type",
+    "scenario.declared_color_version",
+    "scenario.declared_state",
+}
+
+FLAT_TO_OFFICIAL_HINTS = {
+    "has_outer_package": "scenario.has_outer_package",
+    "is_single_pack": "scenario.is_single_pack",
+    "is_multi_pack": "scenario.is_multi_pack",
+    "is_mixed_size_set": "scenario.is_mixed_size_set",
+    "is_magnetic_component": "scenario.is_magnetic_component",
+    "has_powered_base": "scenario.has_powered_base",
+    "is_practice_box": "scenario.is_practice_box",
+    "uses_tag": "scenario.uses_tag",
+    "independent_sale": "scenario.independent_sale",
+    "can_disassemble_in_storage": "scenario.can_disassemble_in_storage",
+    "one_item_per_use": "scenario.one_item_per_use",
+    "mark_type": "scenario.declared_mark_type",
+    "declared_mark_type": "scenario.declared_mark_type",
+    "declared_color_version": "scenario.declared_color_version",
+    "declared_state": "scenario.declared_state",
+    "quantity": "declared_quantity",
+    "model": "declared_model",
+    "color": "scenario.declared_color_version",
+}
+
 _PARAM_REF_RE = re.compile(r"^\$params\.([A-Za-z_][A-Za-z0-9_]*)$")
 
 
 def _norm_ws(text: str) -> str:
     return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+
+
+def _is_ref_str(val: Any, prefix: str) -> bool:
+    return isinstance(val, str) and val.strip().startswith(prefix)
+
+
+def _is_dynamic_ref(val: Any) -> bool:
+    return isinstance(val, str) and (
+        val.strip().startswith("$facts.")
+        or val.strip().startswith("$metadata.")
+        or val.strip().startswith("$step.")
+    )
+
+
+def _is_valid_official_metadata_path(field_path: str) -> tuple[bool, str | None]:
+    clean = field_path.strip()
+    if clean.startswith("metadata."):
+        clean = clean[len("metadata.") :]
+    if clean in OFFICIAL_METADATA_TOP_FIELDS or clean in OFFICIAL_SCENARIO_FIELDS:
+        return True, None
+    if clean.startswith("material_context.") and len(clean) > len("material_context."):
+        return True, None
+    hint = FLAT_TO_OFFICIAL_HINTS.get(clean)
+    if hint:
+        return False, f"非法元数据字段路径 {field_path!r}，官方字段字典对应路径应为 {hint!r}"
+    return False, f"未知元数据字段路径 {field_path!r}，不在官方《元数据字段字典》白名单内"
+
+
+def _validate_expr_ast(
+    expr: Any,
+    loc: str,
+    *,
+    require_official_metadata: bool,
+    allow_facts: bool,
+    allowed_metadata_fields: set[str] | None = None,
+) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(expr, dict):
+        return [f"{loc} 必须为表达式对象 dict，实际为 {type(expr).__name__}"]
+
+    raw_op = expr.get("op")
+    if not isinstance(raw_op, str) or not raw_op.strip():
+        return [f"{loc} 缺少有效算子 op（禁止使用 {{\"var\": ...}} 无 op 节点，必须写明 eq/ne/AND/OR/NOT 等）"]
+
+    op = raw_op.strip().lower()
+    if op not in _ALLOWED_AST_OPS:
+        return [f"{loc}.op 不受支持: {raw_op!r}，允许值为 {sorted(_ALLOWED_AST_OPS)}"]
+
+    if op in ("always_true", "always_false"):
+        return errors
+
+    if op in ("and", "or"):
+        children = expr.get("children")
+        if not isinstance(children, list) or len(children) == 0:
+            return [f"{loc}.children 必须为非空表达式列表"]
+        for i, child in enumerate(children):
+            errors.extend(
+                _validate_expr_ast(
+                    child,
+                    f"{loc}.children[{i}]",
+                    require_official_metadata=require_official_metadata,
+                    allow_facts=allow_facts,
+                    allowed_metadata_fields=allowed_metadata_fields,
+                )
+            )
+        return errors
+
+    if op == "not":
+        if not isinstance(expr.get("child"), dict):
+            return [f"{loc}.child 必须为表达式对象"]
+        return _validate_expr_ast(
+            expr["child"],
+            f"{loc}.child",
+            require_official_metadata=require_official_metadata,
+            allow_facts=allow_facts,
+            allowed_metadata_fields=allowed_metadata_fields,
+        )
+
+    field = expr.get("field") or expr.get("left")
+    if not isinstance(field, str) or not field.strip():
+        errors.append(f"{loc} (op={op}) 缺少非空 field 字段")
+        return errors
+    field = field.strip()
+
+    if require_official_metadata:
+        clean_f = field[len("metadata.") :] if field.startswith("metadata.") else field
+        if allow_facts and (clean_f == "facts" or clean_f.startswith("facts.")):
+            pass
+        else:
+            ok, msg = _is_valid_official_metadata_path(clean_f)
+            if not ok and msg:
+                errors.append(f"{loc}: {msg}")
+            elif allowed_metadata_fields is not None and clean_f not in allowed_metadata_fields:
+                errors.append(
+                    f"{loc}: 字段 {clean_f!r} 不在当前规则声明的 required_metadata ({sorted(allowed_metadata_fields)}) 中，禁止编造额外适用条件"
+                )
+
+    if op in ("eq", "ne", "gt", "ge", "lt", "le"):
+        if "value" not in expr and "right" not in expr:
+            errors.append(f"{loc} (op={op}) 缺少比较目标 'value'")
+    elif op in ("in", "not_in"):
+        val = expr.get("value") if "value" in expr else expr.get("right")
+        if not isinstance(val, list):
+            errors.append(f"{loc} (op={op}) 的 'value' 必须为列表")
+
+    return errors
 
 
 def validate_source_quotes(
@@ -105,12 +362,205 @@ def _collect_param_refs(obj: Any) -> list[str]:
     return refs
 
 
+def _collect_metadata_refs(obj: Any) -> list[str]:
+    refs: list[str] = []
+    if isinstance(obj, str):
+        s = obj.strip()
+        if s.startswith("$metadata."):
+            refs.append(s[len("$metadata.") :])
+    elif isinstance(obj, dict):
+        for v in obj.values():
+            refs.extend(_collect_metadata_refs(v))
+    elif isinstance(obj, list):
+        for item in obj:
+            refs.extend(_collect_metadata_refs(item))
+    return refs
+
+
+def _resolve_params_preview(obj: Any, params: dict[str, Any]) -> Any:
+    if isinstance(obj, str):
+        m = _PARAM_REF_RE.match(obj.strip())
+        if m and m.group(1) in params:
+            return copy.deepcopy(params[m.group(1)])
+        return obj
+    if isinstance(obj, dict):
+        return {k: _resolve_params_preview(v, params) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_resolve_params_preview(v, params) for v in obj]
+    return obj
+
+
+def _to_finite_decimal(val: Any) -> Decimal | None:
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        d = Decimal(str(val))
+        return d if d.is_finite() else None
+    except InvalidOperation:
+        return None
+
+
+def _validate_resolved_check_contract(
+    cap_id: str,
+    resolved_args: dict[str, Any],
+    prefix: str,
+) -> list[str]:
+    """Validate capability-specific mode/operator/required-args/types & run compile-time contract checks."""
+    errors: list[str] = []
+
+    if cap_id == "cap.applicability_eval":
+        expr = resolved_args.get("expr")
+        errors.extend(
+            _validate_expr_ast(
+                expr,
+                f"{prefix}.args.expr",
+                require_official_metadata=False,
+                allow_facts=True,
+            )
+        )
+        meta_val = resolved_args.get("metadata")
+        if not isinstance(meta_val, dict) and not _is_dynamic_ref(meta_val):
+            errors.append(f"{prefix}.args.metadata 必须为字典或 $facts.*/$metadata.* 引用")
+
+    elif cap_id == "cap.carrier_threshold":
+        thresh = resolved_args.get("threshold_mm")
+        thresh_dec = _to_finite_decimal(thresh)
+        if thresh_dec is None or thresh_dec <= Decimal("0"):
+            errors.append(
+                f"{prefix}.args.threshold_mm 必须解析为正数常量（通过 $params.<key> 定义），实际为 {thresh!r}"
+            )
+        for req_k in ("size_mm", "on_outer_package", "on_attached_tag", "tag_connected"):
+            if req_k not in resolved_args:
+                errors.append(f"{prefix}.args 缺少 cap.carrier_threshold 必填参数 {req_k!r}")
+
+    elif cap_id == "cap.model_norm":
+        if "actual" not in resolved_args:
+            errors.append(f"{prefix}.args 缺少 cap.model_norm 必填参数 'actual'")
+
+    elif cap_id == "cap.pattern_format":
+        if "raw" not in resolved_args:
+            errors.append(f"{prefix}.args 缺少 cap.pattern_format 必填参数 'raw'")
+        pat = resolved_args.get("pattern")
+        if not isinstance(pat, str) or not pat.strip():
+            errors.append(f"{prefix}.args.pattern 必须为非空正则表达式字符串")
+        else:
+            try:
+                re.compile(pat)
+            except re.error as exc:
+                errors.append(f"{prefix}.args.pattern 正则表达式非法: {exc}")
+
+    elif cap_id == "cap.fixed_phrase":
+        for lk in ("required", "ordered_steps"):
+            if lk in resolved_args and resolved_args[lk] is not None and not isinstance(resolved_args[lk], list):
+                errors.append(f"{prefix}.args.{lk} 必须为字符串列表或 null")
+        if "forbidden_pairs" in resolved_args and resolved_args["forbidden_pairs"] is not None:
+            if not isinstance(resolved_args["forbidden_pairs"], list):
+                errors.append(f"{prefix}.args.forbidden_pairs 必须为二元组列表或 null")
+        has_any = any(
+            resolved_args.get(k) not in (None, [], "")
+            for k in ("required", "forbidden_pairs", "ordered_steps", "phrase")
+        )
+        if not has_any:
+            errors.append(
+                f"{prefix}.args 必须至少设置 required / forbidden_pairs / ordered_steps 之一"
+            )
+        if "phrase" not in resolved_args and "texts" not in resolved_args:
+            errors.append(f"{prefix}.args 缺少 cap.fixed_phrase 必填参数 'texts'")
+
+    elif cap_id == "cap.spatial_visual":
+        mode = resolved_args.get("mode")
+        if not isinstance(mode, str) or mode not in _ALLOWED_SPATIAL_MODES:
+            errors.append(
+                f"{prefix}.args.mode 非法或不受支持: {mode!r}，允许值为 {sorted(_ALLOWED_SPATIAL_MODES)}"
+            )
+        if "visual_facts" not in resolved_args:
+            errors.append(f"{prefix}.args 缺少 cap.spatial_visual 必填参数 'visual_facts'")
+        p_dict = resolved_args.get("params") if isinstance(resolved_args.get("params"), dict) else {}
+        if mode == "icon_count_exact":
+            exp_cnt = p_dict.get("expected_count", resolved_args.get("expected_count"))
+            if isinstance(exp_cnt, bool) or not isinstance(exp_cnt, int) or exp_cnt < 0:
+                errors.append(
+                    f"{prefix}.args (mode='icon_count_exact') 必须提供非负整数 expected_count（实际 {exp_cnt!r}）"
+                )
+        elif mode == "min_height_ratio":
+            ratio = _to_finite_decimal(p_dict.get("ratio", resolved_args.get("ratio")))
+            if ratio is None or ratio <= Decimal("0"):
+                errors.append(
+                    f"{prefix}.args (mode='min_height_ratio') 必须提供正数 ratio（实际 {p_dict.get('ratio')!r}）"
+                )
+
+    elif cap_id == "cap.cross_source_match":
+        mode = resolved_args.get("mode")
+        if not isinstance(mode, str) or mode not in _ALLOWED_CROSS_SOURCE_MODES:
+            errors.append(
+                f"{prefix}.args.mode 非法或不受支持: {mode!r}，允许值为 {sorted(_ALLOWED_CROSS_SOURCE_MODES)}"
+            )
+        sources = resolved_args.get("sources")
+        if not isinstance(sources, dict) and not _is_dynamic_ref(sources):
+            errors.append(f"{prefix}.args 缺少合法 'sources'（应为字典或 $facts.* 引用）")
+
+    elif cap_id == "cap.date_interval":
+        mode = resolved_args.get("mode", "closed_interval")
+        if not isinstance(mode, str) or mode not in _ALLOWED_DATE_MODES:
+            errors.append(
+                f"{prefix}.args.mode 非法或不受支持: {mode!r}，允许值为 {sorted(_ALLOWED_DATE_MODES)}"
+            )
+        if resolved_args.get("target_date") is None:
+            errors.append(f"{prefix}.args.target_date 不能为 null（通常应为 '$metadata.review_date'）")
+        if mode == "closed_interval":
+            if resolved_args.get("start_date") is None:
+                errors.append(f"{prefix}.args (mode='closed_interval') 的 start_date 不能缺失或为 null")
+            if resolved_args.get("end_date") is None:
+                errors.append(f"{prefix}.args (mode='closed_interval') 的 end_date 不能缺失或为 null")
+        elif mode == "plus_days":
+            if resolved_args.get("base_date") is None and resolved_args.get("start_date") is None:
+                errors.append(f"{prefix}.args (mode='plus_days') 必须提供非空 base_date/start_date")
+            md = resolved_args.get("max_days")
+            if isinstance(md, bool) or not isinstance(md, int) or md < 0:
+                errors.append(f"{prefix}.args (mode='plus_days') 的 max_days 必须为非负整数，实际 {md!r}")
+        elif mode == "withdrawal_boundary":
+            for dk in ("withdrawal_date", "issue_date", "start_date", "end_date"):
+                if resolved_args.get(dk) is None:
+                    errors.append(
+                        f"{prefix}.args (mode='withdrawal_boundary') 必须绑定非空 {dk}（禁止填 null）"
+                    )
+
+    elif cap_id == "cap.numeric_relation":
+        op = resolved_args.get("operator")
+        if not isinstance(op, str) or op not in _ALLOWED_NUMERIC_OPS:
+            errors.append(
+                f"{prefix}.args.operator 非法或不受支持: {op!r}，允许值为 {sorted(_ALLOWED_NUMERIC_OPS)}"
+            )
+        vals = resolved_args.get("values")
+        if not isinstance(vals, dict) and not _is_dynamic_ref(vals) and "a" not in resolved_args:
+            errors.append(f"{prefix}.args 缺少 cap.numeric_relation 必填参数 'values'")
+        p_dict = resolved_args.get("params") if isinstance(resolved_args.get("params"), dict) else {}
+        if op == "relative_tolerance":
+            rel = _to_finite_decimal(
+                p_dict.get("max_rel_diff", resolved_args.get("max_rel_diff", p_dict.get("tolerance")))
+            )
+            if rel is None or rel < Decimal("0"):
+                errors.append(
+                    f"{prefix}.args (operator='relative_tolerance') 必须提供非负参数 max_rel_diff"
+                )
+
+    elif cap_id == "cap.unit_convert":
+        for req_k in ("value", "from_unit", "to_unit"):
+            if req_k not in resolved_args:
+                errors.append(f"{prefix}.args 缺少 cap.unit_convert 必填参数 {req_k!r}")
+        conv = resolved_args.get("allowed_conversions")
+        if not isinstance(conv, dict) or len(conv) == 0:
+            errors.append(f"{prefix}.args.allowed_conversions 必须为非空换算字典")
+
+    return errors
+
+
 def validate_capability_bindings(
     checks: list[dict[str, Any]],
     params: dict[str, Any],
     capability_catalog: list[dict[str, Any]],
 ) -> list[str]:
-    """Validate that every check binds to a registered (cap_id, version) and valid $params."""
+    """Validate that every check binds strictly to a registered capability & executable args contract."""
     errors: list[str] = []
     if not isinstance(checks, list) or len(checks) == 0:
         return ["sop.checks 必须为非空列表"]
@@ -128,6 +578,12 @@ def validate_capability_bindings(
             errors.append(f"{prefix} 必须为对象")
             continue
 
+        extra_keys = sorted(set(chk.keys()) - _ALLOWED_CHECK_KEYS)
+        if extra_keys:
+            errors.append(
+                f"{prefix} 包含执行器不支持的额外字段: {extra_keys}（禁止静默忽略，请移除或改用受支持字段）"
+            )
+
         step_id = chk.get("step_id")
         if not isinstance(step_id, str) or not step_id.strip():
             errors.append(f"{prefix}.step_id 必须为非空字符串")
@@ -140,9 +596,21 @@ def validate_capability_bindings(
         if phase not in ("special_conflict", "compliance"):
             errors.append(f"{prefix}.phase 必须为 'special_conflict' 或 'compliance'，实际为 {phase!r}")
 
+        if "condition" in chk and chk["condition"] is not None:
+            errors.extend(
+                _validate_expr_ast(
+                    chk["condition"],
+                    f"{prefix}.condition",
+                    require_official_metadata=True,
+                    allow_facts=True,
+                )
+            )
+
         cap_id = chk.get("cap_id")
         cap_version = chk.get("cap_version")
-        if (cap_id, cap_version) not in catalog_index:
+        if cap_id in _DISALLOWED_CHECK_CAPS:
+            errors.append(f"{prefix}.cap_id='{cap_id}' 为内部辅助能力，禁止直接作为 checks 检查步骤")
+        elif (cap_id, cap_version) not in catalog_index:
             errors.append(
                 f"{prefix} 引用了未注册的共享能力: {cap_id}@{cap_version}"
             )
@@ -151,15 +619,30 @@ def validate_capability_bindings(
         if not isinstance(args, dict):
             errors.append(f"{prefix}.args 必须为字典对象")
         else:
+            missing_params = False
             for ref_key in _collect_param_refs(args):
                 if ref_key not in params:
+                    missing_params = True
                     errors.append(
                         f"{prefix}.args 引用了未在 sop.params 中定义的参数: '$params.{ref_key}'"
                     )
+            for mref in _collect_metadata_refs(args):
+                ok_m, m_msg = _is_valid_official_metadata_path(mref)
+                if not ok_m and m_msg:
+                    errors.append(f"{prefix}.args 中的 $metadata.{mref} 非法: {m_msg}")
+
+            if isinstance(cap_id, str) and not missing_params and cap_id not in _DISALLOWED_CHECK_CAPS:
+                resolved_preview = _resolve_params_preview(args, params)
+                errors.extend(_validate_resolved_check_contract(cap_id, resolved_preview, prefix))
 
         on_fail = chk.get("on_fail")
         if on_fail not in ("reject", "ambiguous"):
             errors.append(f"{prefix}.on_fail 必须为 'reject' 或 'ambiguous'，实际为 {on_fail!r}")
+
+        if "on_unknown" in chk and chk["on_unknown"] not in ("ambiguous", "reject", "pass"):
+            errors.append(
+                f"{prefix}.on_unknown 必须为 'ambiguous'/'reject'/'pass'，实际为 {chk['on_unknown']!r}"
+            )
 
     return errors
 
@@ -194,7 +677,6 @@ def _validate_decision_order(
                     f"sop.decision_order 顺序错误: '{prev_stage}' 必须排在 '{next_stage}' 之前"
                 )
 
-    # Check explicit conflict-first clauses (e.g. B001 item 5-6)
     norm_rule = _norm_ws(rule_text)
     if "优先判为ambiguous" in norm_rule or "先检查第5项定义的冲突" in norm_rule:
         has_special_conflict = any(
@@ -222,7 +704,6 @@ def _collect_referenced_fields(obj: Any) -> set[str]:
         for item in obj:
             fields.update(_collect_referenced_fields(item))
     elif isinstance(obj, str):
-        # Capture metadata field identifiers mentioned in args/expressions
         for token in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", obj):
             fields.add(token)
     return fields
@@ -259,6 +740,24 @@ def validate_sop_artifact(
             f"sop 违反建设 Policy 分离原则（B-SOP-06），禁止包含工程治理字段: {leaked_keys}"
         )
 
+    # Validate applicability AST strictly against official metadata dictionary & declared required_metadata
+    req_meta_raw = rule_packet.get("required_metadata")
+    allowed_meta_fields: set[str] | None = None
+    if isinstance(req_meta_raw, list):
+        cleaned_req = {str(x).strip() for x in req_meta_raw if isinstance(x, str) and x.strip()}
+        if cleaned_req:
+            allowed_meta_fields = cleaned_req | {"review_date"}
+    if "applicability" in sop:
+        errors.extend(
+            _validate_expr_ast(
+                sop["applicability"],
+                "sop.applicability",
+                require_official_metadata=True,
+                allow_facts=False,
+                allowed_metadata_fields=allowed_meta_fields,
+            )
+        )
+
     # Validate label_conditions structure
     lc = sop.get("label_conditions")
     if not isinstance(lc, dict) or not all(
@@ -277,7 +776,6 @@ def validate_sop_artifact(
         )
     )
 
-    # Also validate per-check source_quote if present
     checks = sop.get("checks", [])
     norm_all = _norm_ws(rule_text) + "\n" + _norm_ws(general_text) + "\n" + _norm_ws(supplement_text)
     if isinstance(checks, list):
@@ -291,7 +789,7 @@ def validate_sop_artifact(
                         f"sop.checks[{idx}].source_quote 不是原文精确子串: {sq!r}"
                     )
 
-    # 4. Capability & parameter bindings
+    # 4. Capability & strict contract bindings
     errors.extend(
         validate_capability_bindings(
             checks,
@@ -354,7 +852,6 @@ def extract_runtime_dependencies(
             if isinstance(cid, str) and isinstance(ver, str):
                 used_keys.add((cid, ver))
 
-    # Include capabilities explicitly referenced in normalization list
     for norm_item in sop_payload.get("normalization", []):
         if isinstance(norm_item, str):
             for m in re.finditer(r"(cap\.[a-z_]+)@(\d+\.\d+\.\d+)", norm_item):

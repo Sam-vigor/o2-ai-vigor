@@ -1,0 +1,34 @@
+{
+  "rule_id": "R024",
+  "rule_version": "3.0",
+  "source_sha256": "dc637fa17765deec13ca431904b3072a05b9386109822c6b53ed893c001306f6",
+  "passed": true,
+  "build_seconds": 37.328,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 37313.0,
+      "usage": {
+        "prompt_tokens": 8203,
+        "completion_tokens": 6868,
+        "total_tokens": 15071,
+        "prompt_tokens_details": {
+          "cached_tokens": 8064
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 6166
+        },
+        "prompt_cache_hit_tokens": 8064,
+        "prompt_cache_miss_tokens": 139
+      },
+      "raw_response": "{\n  \"source_quotes\": [\n    \"指定标准正视图中，练习标志的中心点须位于展示面上半区，正好在水平中线允许。\",\n    \"非标准正视图不足以判定比例时判为 ambiguous。\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"always_true\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"practice_mark_upper_half_position\",\n        \"target_roles\": [\n          \"product_photos\",\n          \"package_photos\",\n          \"tag_photos\",\n          \"instruction_photos\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"is_standard_front_view\",\n          \"view_type\",\n          \"display_face_bbox\",\n          \"horizontal_midline_y\",\n          \"practice_mark_bbox\",\n          \"practice_mark_center\"\n        ],\n        \"visual_checks\": [\n          \"practice_mark_center_in_upper_half\"\n        ]\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所检查标准正视图的 material_id、page_index、练习标志中心点或边界框、展示面边界框、水平中线事实及可选 bbox\",\n      \"非标准正视图或比例不可判定时记录原因，并按 ambiguous 处理\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"\n    ],\n    \"params\": {\n      \"include_midline\": true,\n      \"require_standard_front_view\": true\n    },\n    \"checks\": [\n      {\n        \"step_id\": \"check_practice_mark_center_upper_half\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.spatial_visual\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"always_true\"\n        },\n        \"args\": {\n          \"mode\": \"upper_half\",\n          \"visual_facts\": \"$facts.practice_mark_upper_half_position\",\n          \"params\": {\n            \"include_midline\": \"$params.include_midline\",\n            \"require_standard_front_view\": \"$params.require_standard_front_view\"\n          }\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"指定标准正视图中，练习标志的中心点须位于展示面上半区，正好在水平中线允许。非标准正视图不足以判定比例时判为 ambiguous。\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且视图标准，练习标志中心点位于展示面上半区（含水平中线）\"\n      ],\n      \"reject\": [\n        \"视图标准且练习标志中心点明确位于展示面下半区\"\n      ],\n      \"ambiguous\": [\n        \"非标准正视图导致比例不可判定，或关键视觉事实不可读/缺失，或适用性未知\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

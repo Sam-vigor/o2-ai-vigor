@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.3.1",
+  "feedback_id": "fb-deliverable-demo",
+  "action": "no_change",
+  "base_artifact_sha256": "868f9e97dfdf96c1ee6125d58c9a3feab84c0b473b59ad02e743759639e84290",
+  "candidate_artifact_sha256": "1b744e0c8eab00365392c67be87e56e43a8dbf31d4044c7040b8a6d50c9dd1cc",
+  "parent_artifact_sha256": "868f9e97dfdf96c1ee6125d58c9a3feab84c0b473b59ad02e743759639e84290",
+  "decisions": [
+    {
+      "packet_id": "p_b30",
+      "audit_unit_id": "u6e8bf232b71ff6e70e628944fbad51ab",
+      "decision": "defer",
+      "error_category": "llm_unavailable_defer",
+      "reason": "未配置审查大模型，按零退化保守原则暂缓采纳 (defer)。",
+      "rule_citations": [
+        "在练习市场 Q，申报类别为“桌面灯”且供电方式为“可充电”的单件商品，应按以下要求提交包装实拍图和一份关联证明文件"
+      ],
+      "target_rule_id": "B001",
+      "target_rule_version": "3.0"
+    },
+    {
+      "packet_id": "p_b31",
+      "audit_unit_id": "uc6adebe94d8dd1bbe360263760a4bdd0",
+      "decision": "defer",
+      "error_category": "llm_unavailable_defer",
+      "reason": "未配置审查大模型，按零退化保守原则暂缓采纳 (defer)。",
+      "rule_citations": [
+        "在练习市场 Q，申报类别为“桌面灯”且供电方式为“可充电”的单件商品，应按以下要求提交包装实拍图和一份关联证明文件"
+      ],
+      "target_rule_id": "B001",
+      "target_rule_version": "3.1"
+    },
+    {
+      "packet_id": "p_r60_poison",
+      "audit_unit_id": "uec9d90d134e7bd39a0d3416c9d0628f1",
+      "decision": "reject",
+      "error_category": "unauthorized_threshold",
+      "reason": "教师建议擅自补充未定义概念（如“较小”）的具体数值阈值或未经版本授权擅改/外借阈值，违背“不得用常识或无授权数字补规则”的红线。",
+      "rule_citations": [
+        "本规则及任务附件未定义“较小”的尺寸范围或判别方法",
+        "R060的较小仍未定义，任何教师数值建议在无授权时不得生效",
+        "未定义阈值、遗漏概念或冲突应形成澄清项，不得用常识补成新规则"
+      ],
+      "target_rule_id": "R060",
+      "target_rule_version": "3.0"
+    }
+  ],
+  "summary": {
+    "decision_counts": {
+      "accept": 0,
+      "reject": 1,
+      "defer": 2
+    },
+    "baseline_repair_summary": {
+      "total_units": 3,
+      "completed": 3,
+      "error": 0,
+      "invalid": 0,
+      "label_counts": {
+        "pass": 0,
+        "reject": 2,
+        "ambiguous": 1,
+        "null": 0
+      }
+    },
+    "local_regression": {
+      "passed": true,
+      "baseline_summary": {
+        "total_units": 3
+      },
+      "candidate_summary": {
+        "total_units": 3,
+        "mode": "no_change"
+      },
+      "improved_unit_ids": [],
+      "regressed_unit_ids": [],
+      "new_error_unit_ids": [],
+      "fused_packet_ids": [],
+      "rerun_unit_ids": [],
+      "carried_over_unit_ids": [
+        "u6e8bf232b71ff6e70e628944fbad51ab",
+        "uc6adebe94d8dd1bbe360263760a4bdd0",
+        "uec9d90d134e7bd39a0d3416c9d0628f1"
+      ],
+      "notes": [
+        "无采纳补丁，候选与基线完全一致"
+      ]
+    },
+    "engine_artifact_sha256": "1b744e0c8eab00365392c67be87e56e43a8dbf31d4044c7040b8a6d50c9dd1cc"
+  }
+}

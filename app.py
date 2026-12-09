@@ -88,7 +88,11 @@ def main(argv: list[str] | None = None) -> int:
     cmd = args[0]
     rest = args[1:]
     if cmd in cli_cmds:
-        return _dispatch_cli(cmd, rest)
+        try:
+            return _dispatch_cli(cmd, rest)
+        except Exception as exc:
+            print(f"[{cmd} ERROR] {exc}", file=sys.stderr)
+            return 1
     if cmd == "serve":
         return _serve_main(rest)
 

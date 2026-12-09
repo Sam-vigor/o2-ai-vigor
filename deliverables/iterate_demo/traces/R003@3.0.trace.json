@@ -1,0 +1,59 @@
+{
+  "rule_id": "R003",
+  "rule_version": "3.0",
+  "source_sha256": "e3f1015c08afc8cfe770e690cbb03d3e5a16d2ec7fde3ba1fb1dfb5ea9e535cf",
+  "passed": true,
+  "build_seconds": 104.203,
+  "call_count": 2,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 37172.0,
+      "usage": {
+        "prompt_tokens": 8209,
+        "completion_tokens": 4676,
+        "total_tokens": 12885,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 3449
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 273
+      },
+      "raw_response": "{\n  \"source_quotes\": [\n    \"任务给出证明文件总页数 N 时，须提交第 1 至 N 页且每页页码可核对。\",\n    \"明确缺页或页码超范围判为 reject；页码不可读判为 ambiguous。\",\n    \"R003应读取图内“第几页”，不得把多个PNG的page_index=1判断为重复证明页\"\n  ],\n  \"sop\": {\n    \"applicability\": {\n      \"op\": \"exists\",\n      \"field\": \"expected_page_count\"\n    },\n    \"facts_to_check\": [\n      {\n        \"fact_id\": \"certificate_page_numbers\",\n        \"target_roles\": [\n          \"certificate_pages\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"printed_page_number\",\n          \"page_readable\",\n          \"total_pages_printed\"\n        ],\n        \"visual_checks\": []\n      },\n      {\n        \"fact_id\": \"certificate_page_set\",\n        \"target_roles\": [\n          \"certificate_pages\"\n        ],\n        \"group_by_label_box\": false,\n        \"fields\": [\n          \"pages\",\n          \"distinct_count\",\n          \"has_unreadable_page\",\n          \"submitted_material_count\"\n        ],\n        \"visual_checks\": []\n      }\n    ],\n    \"evidence_requirements\": [\n      \"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\n      \"页码事实必须取自证明文件图像内印刷的“第几页”标识，不得使用材料源文件的 page_index 代替\",\n      \"页码不可读时保留该页 material_id 与定位说明，不得编造页码值\"\n    ],\n    \"normalization\": [\n      \"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\",\n      \"页码数值按十进制整数归一化（去除前导零与首尾空白），不做其他字符替换\"\n    ],\n    \"params\": {\n      \"min_page_number\": 1\n    },\n    \"checks\": [\n      {\n        \"step_id\": \"s1_applicability\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.applicability_eval\",\n        \"cap_version\": \"1.0.0\",\n        \"args\": {\n          \"expr\": {\n            \"op\": \"exists\",\n            \"field\": \"expected_page_count\"\n          },\n          \"metadata\": \"$facts.declared_metadata\"\n        },\n        \"on_fail\": \"ambiguous\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"任务给出证明文件总页数 N 时，须提交第 1 至 N 页且每页页码可核对。\"\n      },\n      {\n        \"step_id\": \"s2_page_number_in_range\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.cross_source_match\",\n        \"cap_version\": \"1.0.0\",\n        \"args\": {\n          \"mode\": \"int_in_closed_range\",\n          \"sources\": {\n            \"values\": \"$facts.certificate_page_set.pages\"\n          },\n          \"params\": {\n            \"min\": \"$params.min_page_number\",\n            \"max\": \"$metadata.expected_page_count\"\n          }\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"明确缺页或页码超范围判为 reject；页码不可读判为 ambiguous。\"\n      },\n      {\n        \"step_id\": \"s3_page_coverage_complete\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.numeric_relation\",\n        \"cap_version\": \"1.0.0\",\n        \"condition\": {\n          \"op\": \"eq\",\n          \"field\": \"$facts.certificate_page_set.has_unreadable_page\",\n          \"value\": false\n        },\n        \"args\": {\n          \"operator\": \"exact_equal\",\n          \"values\": {\n            \"expected\": \"$metadata.expected_page_count\",\n            \"actual\": \"$facts.certificate_page_set.distinct_count\"\n          },\n          \"params\": {}\n        },\n        \"on_fail\": \"reject\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"任务给出证明文件总页数 N 时，须提交第 1 至 N 页且每页页码可核对。\"\n      },\n      {\n        \"step_id\": \"s4_page_number_readable\",\n        \"phase\": \"compliance\",\n        \"cap_id\": \"cap.applicability_eval\",\n        \"cap_version\": \"1.0.0\",\n        \"args\": {\n          \"expr\": {\n            \"op\": \"ne\",\n            \"field\": \"has_unreadable_page\",\n            \"value\": true\n          },\n          \"metadata\": \"$facts.certificate_page_set\"\n        },\n        \"on_fail\": \"ambiguous\",\n        \"on_unknown\": \"ambiguous\",\n        \"source_quote\": \"页码不可读判为 ambiguous\"\n      }\n    ],\n    \"decision_order\": [\n      \"applicability\",\n      \"special_conflict_or_clarification\",\n      \"proven_non_compliance_reject\",\n      \"decisive_unknown_ambiguous\",\n      \"all_passed_pass\"\n    ],\n    \"label_conditions\": {\n      \"pass\": [\n        \"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"\n      ],\n      \"reject\": [\n        \"无优先冲突/缺口且任一 compliance check 明确不满足\"\n      ],\n      \"ambiguous\": [\n        \"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"\n      ]\n    },\n    \"clarifications\": []\n  }\n}",
+      "validation_errors": [
+        "sop.checks[2].condition: 未知元数据字段路径 '$facts.certificate_page_set.has_unreadable_page'，不在官方《元数据字段字典》白名单内"
+      ],
+      "passed": false
+    },
+    {
+      "attempt": 2,
+      "call_count": 2,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 67000.0,
+      "usage": {
+        "prompt_tokens": 8273,
+        "completion_tokens": 8300,
+        "total_tokens": 16573,
+        "prompt_tokens_details": {
+          "cached_tokens": 8064
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 7645
+        },
+        "prompt_cache_hit_tokens": 8064,
+        "prompt_cache_miss_tokens": 209
+      },
+      "raw_response": "{\"source_quotes\":[\"任务给出证明文件总页数 N 时，须提交第 1 至 N 页且每页页码可核对。\",\"明确缺页或页码超范围判为 reject；页码不可读判为 ambiguous。\"],\"sop\":{\"applicability\":{\"op\":\"exists\",\"field\":\"expected_page_count\"},\"facts_to_check\":[{\"fact_id\":\"certificate_pages\",\"target_roles\":[\"certificate_pages\"],\"group_by_label_box\":false,\"fields\":[\"page_number\",\"page_number_readable\",\"page_count\",\"unreadable_page_count\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有有效可见证据的 material_id、page_index、fact 及可选 bbox\",\"记录每张证明文件图片中可见的页码值及其可读性\",\"记录提交证明文件页数与不可读页码数量\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{\"min_page_number\":1,\"max_unreadable_pages\":0},\"checks\":[{\"step_id\":\"check_page_count_exact\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"args\":{\"operator\":\"exact_equal\",\"values\":{\"actual\":\"$facts.certificate_page_count\",\"expected\":\"$metadata.expected_page_count\"},\"params\":{}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"须提交第 1 至 N 页\"},{\"step_id\":\"check_page_numbers_in_range_unique\",\"phase\":\"compliance\",\"cap_id\":\"cap.cross_source_match\",\"cap_version\":\"1.0.0\",\"args\":{\"mode\":\"int_in_closed_range\",\"sources\":{\"page_numbers\":\"$facts.certificate_page_numbers\"},\"params\":{\"min\":\"$params.min_page_number\",\"max\":\"$metadata.expected_page_count\",\"require_all_integers\":true,\"unique\":true}},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"须提交第 1 至 N 页且每页页码可核对\"},{\"step_id\":\"check_page_numbers_readable\",\"phase\":\"compliance\",\"cap_id\":\"cap.numeric_relation\",\"cap_version\":\"1.0.0\",\"args\":{\"operator\":\"exact_equal\",\"values\":{\"actual\":\"$facts.unreadable_page_count\",\"expected\":\"$params.max_unreadable_pages\"},\"params\":{}},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"页码不可读判为 ambiguous\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

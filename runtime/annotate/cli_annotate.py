@@ -141,8 +141,15 @@ def run_annotate_cli(
     errors_file = Path(str(out_file) + ".errors.json")
     trace_file = Path(str(out_file) + ".trace.jsonl")
 
+    cfg_path = Path(artifacts_dir) / "engine" / "runtime_config.json"
+    runtime_cfg: dict[str, Any] | None = None
+    if cfg_path.is_file():
+        try:
+            runtime_cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        except Exception:
+            runtime_cfg = None
     if vlm_client is None and use_deepseek:
-        vlm_client = DeepSeekVisionClient(model="deepseek-flash")
+        vlm_client = DeepSeekVisionClient(role="annotate", runtime_config=runtime_cfg)
 
     # M1: joint validation + infer reuse
     tasks_by_id, targets, errors = load_and_validate_targets(in_path, Path(targets_path))
@@ -258,9 +265,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--skip-hash-verify", action="store_true")
     args = parser.parse_args(argv)
-    summary = run_annotate_cli(
-        args.input, args.targets, args.artifacts, args.out, verify_hashes=not args.skip_hash_verify
-    )
+    try:
+        summary = run_annotate_cli(
+            args.input, args.targets, args.artifacts, args.out, verify_hashes=not args.skip_hash_verify
+        )
+    except (AuditRuntimeError, contracts.ContractError, FileNotFoundError, OSError, ValueError) as exc:
+        print(f"[annotate ERROR] {exc}", file=sys.stderr)
+        return 1
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
 

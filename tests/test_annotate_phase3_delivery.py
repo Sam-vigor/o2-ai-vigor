@@ -10,12 +10,14 @@ from typing import Any
 
 from engine.official import contracts
 from runtime.annotate.cli_annotate import run_annotate_cli
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-BUILD_DIR = REPO_ROOT / "runs" / "baseline_build"
-SAMPLE_DIR = Path(
-    r"e:\Desktop\SHIEYIN比赛\产品审核官\赛题数据\O2_AI商品审核官_资料包\03_公开开发集\标注样例"
+from tests.test_paths import (
+    ANNOTATE_SAMPLE_DIR as SAMPLE_DIR,
+    BASELINE_BUILD_DIR as BUILD_DIR,
+    REPO_ROOT,
+    has_baseline_build,
+    has_data_pack,
 )
+
 TASKS = SAMPLE_DIR / "inputs" / "tasks.jsonl"
 TARGETS = SAMPLE_DIR / "inputs" / "targets.jsonl"
 GOLD = SAMPLE_DIR / "references" / "annotation_gold.jsonl"
@@ -50,6 +52,7 @@ class _BBoxAwareFakeVLM:
         raise AssertionError("No confusable-char verification expected for public samples")
 
 
+@unittest.skipUnless(has_data_pack() and has_baseline_build(), "Requires external data pack and sealed baseline build")
 class TestAnnotatePhase3Delivery(unittest.TestCase):
     def test_e2e_offline_and_upstream_failure_isolation(self) -> None:
         gold_rows = contracts.read_rows(GOLD, missing_ok=False)

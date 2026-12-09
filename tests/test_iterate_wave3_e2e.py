@@ -14,11 +14,12 @@ from engine.official import contracts
 from engine.official.artifact_hash import path_digest
 from iterate.cli_iterate import run_iterate
 from runtime.loader import load_and_verify_build_dir
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-BUILD_DIR = REPO_ROOT / "runs" / "baseline_build"
-DEV_INPUTS = Path(
-    r"e:\Desktop\SHIEYIN比赛\产品审核官\赛题数据\O2_AI商品审核官_资料包\03_公开开发集\inputs\audit_inputs.jsonl"
+from tests.test_paths import (
+    BASELINE_BUILD_DIR as BUILD_DIR,
+    DEV_INPUTS_JSONL as DEV_INPUTS,
+    REPO_ROOT,
+    has_baseline_build,
+    has_data_pack,
 )
 
 
@@ -120,6 +121,7 @@ def _fake_infer_factory(flip_r041_non_target: bool = False):
     return _runner
 
 
+@unittest.skipUnless(has_data_pack() and has_baseline_build(), "Requires external data pack and sealed baseline build")
 class TestIterateWave3E2E(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:

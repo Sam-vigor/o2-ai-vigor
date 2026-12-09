@@ -9,6 +9,15 @@
   "model_and_tool_config": {
     "provider": "deepseek",
     "model": "deepseek-v4-pro",
+    "roles": {
+      "build": "deepseek-flash",
+      "build_fallback": "deepseek-v4-pro",
+      "vlm": "deepseek-flash",
+      "binder": "deepseek-flash",
+      "annotate": "deepseek-flash",
+      "iterate": "deepseek-v4-pro",
+      "eval_vlm": "deepseek-flash"
+    },
     "temperature": 0.0,
     "deterministic_capabilities_first": true
   },

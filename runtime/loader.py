@@ -9,11 +9,14 @@ Enforces:
 
 from __future__ import annotations
 
+import importlib.util
 import json
+import sys
+import threading
+import types
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
-from engine.capabilities import resolve_capability
 from engine.official import contracts
 from engine.official.artifact_hash import digest_bytes, digest_obj, path_digest
 from runtime.exceptions import (
@@ -21,6 +24,8 @@ from runtime.exceptions import (
     InputContractError,
     MediaIOError,
 )
+
+_FROZEN_CAP_LOAD_LOCK = threading.RLock()
 
 
 def _check_regular_file(path: Path, desc: str) -> None:
@@ -36,11 +41,157 @@ def _check_regular_file(path: Path, desc: str) -> None:
         )
 
 
+def _load_frozen_capability_resolver(
+    bdir_resolved: Path,
+    cap_registry: list[dict[str, Any]],
+    verify_hashes: bool,
+) -> tuple[Callable[[str, str], Callable[..., Any]], dict[tuple[str, str], str]]:
+    """Verify frozen capability files & code_sha256 digests and load callables strictly from BUILD_DIR."""
+    cap_dir = bdir_resolved / "engine" / "capabilities"
+    if cap_dir.is_symlink() or not cap_dir.is_dir():
+        raise ArtifactBindingError(
+            f"构建产物缺少冻结能力目录 engine/capabilities: {cap_dir}",
+            error_code="ERR_ARTIFACT_CAP_DIR_INVALID",
+        )
+    cap_dir_resolved = cap_dir.resolve()
+    try:
+        cap_dir_resolved.relative_to(bdir_resolved)
+    except ValueError as exc:
+        raise ArtifactBindingError(
+            f"能力目录越出 BUILD_DIR: {cap_dir}",
+            error_code="ERR_ARTIFACT_PATH_ESCAPE",
+        ) from exc
+
+    reg_py = cap_dir_resolved / "registry.py"
+    _check_regular_file(reg_py, "engine/capabilities/registry.py")
+
+    cap_hashes: dict[tuple[str, str], str] = {}
+    checked_files: set[str] = set()
+    for card in cap_registry:
+        if not isinstance(card, dict):
+            raise ArtifactBindingError(
+                "cap_registry.json 包含非对象条目",
+                error_code="ERR_ARTIFACT_CAP_REGISTRY_INVALID",
+            )
+        cid = str(card.get("cap_id") or "").strip()
+        ver = str(card.get("version") or "").strip()
+        src_name = str(card.get("source_file") or "").strip()
+        expected_sha = str(card.get("code_sha256") or "").strip()
+        if not (cid and ver and src_name and expected_sha) or not contracts.safe_relative(src_name):
+            raise ArtifactBindingError(
+                f"cap_registry.json 条目字段缺失或路径非法: {card}",
+                error_code="ERR_ARTIFACT_CAP_REGISTRY_INVALID",
+            )
+        cap_file = cap_dir_resolved / src_name
+        _check_regular_file(cap_file, f"engine/capabilities/{src_name}")
+        try:
+            cap_file_res = cap_file.resolve()
+            cap_file_res.relative_to(cap_dir_resolved)
+        except ValueError as exc:
+            raise ArtifactBindingError(
+                f"能力文件路径越出 BUILD_DIR/engine/capabilities: {src_name!r}",
+                error_code="ERR_ARTIFACT_PATH_ESCAPE",
+                upstream_ref={"cap_ref": f"{cid}@{ver}"},
+            ) from exc
+
+        actual_sha = path_digest(cap_file_res)
+        if verify_hashes and actual_sha != expected_sha:
+            raise ArtifactBindingError(
+                f"冻结能力文件 {src_name} 哈希校验失败 ({cid}@{ver})：期望 {expected_sha}，实际 {actual_sha}",
+                error_code="ERR_ARTIFACT_CAP_HASH_MISMATCH",
+                upstream_ref={
+                    "cap_ref": f"{cid}@{ver}",
+                    "source_file": src_name,
+                    "expected_sha256": expected_sha,
+                    "actual_sha256": actual_sha,
+                },
+            )
+        cap_hashes[(cid, ver)] = actual_sha
+        checked_files.add(src_name)
+
+    # Check all remaining .py files in frozen dir for symlinks
+    for item in sorted(cap_dir_resolved.iterdir()):
+        if item.is_symlink():
+            raise ArtifactBindingError(
+                f"冻结能力目录禁止包含符号链接: {item}",
+                error_code="ERR_ARTIFACT_SYMLINK",
+            )
+
+    with _FROZEN_CAP_LOAD_LOCK:
+        saved_mods = {
+            name: mod
+            for name, mod in list(sys.modules.items())
+            if name == "engine.capabilities" or name.startswith("engine.capabilities.")
+        }
+        engine_pkg = sys.modules.get("engine")
+        had_engine_attr = engine_pkg is not None and hasattr(engine_pkg, "capabilities")
+        orig_engine_attr = getattr(engine_pkg, "capabilities", None) if had_engine_attr else None
+
+        prev_dont_write_bytecode = sys.dont_write_bytecode
+        try:
+            sys.dont_write_bytecode = True
+            for name in list(saved_mods.keys()):
+                sys.modules.pop(name, None)
+
+            frozen_pkg = types.ModuleType("engine.capabilities")
+            frozen_pkg.__path__ = [str(cap_dir_resolved)]
+            frozen_pkg.__package__ = "engine.capabilities"
+            init_py = cap_dir_resolved / "__init__.py"
+            if init_py.is_file():
+                frozen_pkg.__file__ = str(init_py)
+            sys.modules["engine.capabilities"] = frozen_pkg
+            if engine_pkg is not None:
+                setattr(engine_pkg, "capabilities", frozen_pkg)
+
+            reg_spec = importlib.util.spec_from_file_location(
+                "engine.capabilities.registry", str(reg_py)
+            )
+            if reg_spec is None or reg_spec.loader is None:
+                raise ArtifactBindingError(
+                    f"无法加载冻结能力注册模块: {reg_py}",
+                    error_code="ERR_ARTIFACT_CAP_LOAD_FAILED",
+                )
+            frozen_reg = importlib.util.module_from_spec(reg_spec)
+            sys.modules["engine.capabilities.registry"] = frozen_reg
+            reg_spec.loader.exec_module(frozen_reg)
+            frozen_reg.load_all_capabilities()
+
+            frozen_funcs: dict[tuple[str, str], Callable[..., Any]] = {
+                k: entry.func for k, entry in frozen_reg._REGISTRY.items()
+            }
+        except ArtifactBindingError:
+            raise
+        except Exception as exc:
+            raise ArtifactBindingError(
+                f"从冻结构建包加载能力代码失败: {exc}",
+                error_code="ERR_ARTIFACT_CAP_LOAD_FAILED",
+            ) from exc
+        finally:
+            sys.dont_write_bytecode = prev_dont_write_bytecode
+            for name in list(sys.modules.keys()):
+                if name == "engine.capabilities" or name.startswith("engine.capabilities."):
+                    sys.modules.pop(name, None)
+            sys.modules.update(saved_mods)
+            if engine_pkg is not None:
+                if had_engine_attr:
+                    setattr(engine_pkg, "capabilities", orig_engine_attr)
+                elif hasattr(engine_pkg, "capabilities"):
+                    delattr(engine_pkg, "capabilities")
+
+    def _resolve_frozen(cap_id: str, version: str) -> Callable[..., Any]:
+        key = (str(cap_id), str(version))
+        if key not in frozen_funcs:
+            raise KeyError(f"Frozen capability not found in BUILD_DIR: {cap_id}@{version}")
+        return frozen_funcs[key]
+
+    return _resolve_frozen, cap_hashes
+
+
 def load_and_verify_build_dir(
     build_dir: Path,
     verify_hashes: bool = True,
 ) -> dict[str, Any]:
-    """Verify BUILD_DIR manifest integrity, load compiled rules & verify capability bindings."""
+    """Verify BUILD_DIR manifest integrity, load compiled rules & bind frozen capabilities."""
     bdir = Path(build_dir)
     if bdir.is_symlink() or not bdir.is_dir():
         raise ArtifactBindingError(
@@ -74,20 +225,24 @@ def load_and_verify_build_dir(
             error_code="ERR_ARTIFACT_MANIFEST_EMPTY",
         )
 
-    # Verify all declared capabilities in cap_registry.json can be resolved
     if not isinstance(cap_registry, list):
         raise ArtifactBindingError(
             "cap_registry.json 必须为能力名片列表",
             error_code="ERR_ARTIFACT_CAP_REGISTRY_INVALID",
         )
+
+    resolve_frozen, cap_hashes = _load_frozen_capability_resolver(
+        bdir_resolved, cap_registry, verify_hashes=verify_hashes
+    )
+
     for card in cap_registry:
         cid = card.get("cap_id")
         ver = card.get("version")
         try:
-            resolve_capability(str(cid), str(ver))
+            resolve_frozen(str(cid), str(ver))
         except KeyError as exc:
             raise ArtifactBindingError(
-                f"产物依赖的共享能力无法解析: {cid}@{ver}",
+                f"冻结包中无法解析声明的共享能力: {cid}@{ver}",
                 error_code="ERR_ARTIFACT_CAP_MISSING",
                 upstream_ref={"cap_ref": f"{cid}@{ver}", "missing_cap_id": f"{cid}@{ver}"},
             ) from exc
@@ -176,12 +331,13 @@ def load_and_verify_build_dir(
                 upstream_ref={"rule_key": rule_key},
             ) from exc
 
-        # Verify rule artifact's internal dependencies resolve too
+        # Verify rule artifact's internal dependencies resolve & match frozen code digest
         for dep in compiled_rule.get("artifact", {}).get("dependencies", []):
-            dep_cid = dep.get("cap_id")
-            dep_ver = dep.get("version")
+            dep_cid = str(dep.get("cap_id") or "")
+            dep_ver = str(dep.get("version") or "")
+            dep_sha = str(dep.get("code_sha256") or "")
             try:
-                resolve_capability(str(dep_cid), str(dep_ver))
+                resolve_frozen(dep_cid, dep_ver)
             except KeyError as exc:
                 raise ArtifactBindingError(
                     f"规则 {rule_key} 依赖的共享能力未注册: {dep_cid}@{dep_ver}",
@@ -192,6 +348,20 @@ def load_and_verify_build_dir(
                         "missing_cap_id": f"{dep_cid}@{dep_ver}",
                     },
                 ) from exc
+            if verify_hashes and dep_sha:
+                actual_cap_sha = cap_hashes.get((dep_cid, dep_ver))
+                if actual_cap_sha != dep_sha:
+                    raise ArtifactBindingError(
+                        f"规则 {rule_key} 依赖能力 {dep_cid}@{dep_ver} 代码哈希与冻结包不一致："
+                        f"期望 {dep_sha}，实际 {actual_cap_sha}",
+                        error_code="ERR_ARTIFACT_CAP_HASH_MISMATCH",
+                        upstream_ref={
+                            "rule_key": rule_key,
+                            "cap_ref": f"{dep_cid}@{dep_ver}",
+                            "expected_sha256": dep_sha,
+                            "actual_sha256": actual_cap_sha,
+                        },
+                    )
 
         manifest_by_key[key] = {
             "rule_id": rid,
@@ -212,7 +382,7 @@ def load_and_verify_build_dir(
         "rules_by_key": rules_by_key,
         "cap_registry": cap_registry,
         "runtime_config": runtime_config,
-        "capability_resolver": resolve_capability,
+        "capability_resolver": resolve_frozen,
     }
 
 

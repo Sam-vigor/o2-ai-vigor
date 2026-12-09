@@ -106,11 +106,21 @@ def run_single_plugin_cli(
     out_preds_p = Path(outputs_path).resolve()
     ref_p = Path(references_path).resolve()
 
-    inputs = contracts.read_rows(in_p, missing_ok=False)
-    outputs = contracts.read_rows(out_preds_p, missing_ok=True)
-    references = contracts.read_rows(ref_p, missing_ok=False)
+    try:
+        inputs = contracts.read_rows(in_p, missing_ok=False)
+        outputs = contracts.read_rows(out_preds_p, missing_ok=True)
+        references = contracts.read_rows(ref_p, missing_ok=False)
+        context, watched = _build_eval_context(in_p, baseline_outputs_path, use_vlm=use_vlm)
+    except (contracts.ContractError, FileNotFoundError, OSError, ValueError) as exc:
+        fault = make_fault_report(
+            entry,
+            "invalid_eval_input_file",
+            f"读取或解析输入/预测/参考文件失败: {exc}",
+        )
+        write_strict_json_report(fault, out_path)
+        print(f"[evaluate ERROR] {exc}", file=sys.stderr)
+        return fault, 1
 
-    context, watched = _build_eval_context(in_p, baseline_outputs_path, use_vlm=use_vlm)
     watched["outputs"] = out_preds_p
     watched["references"] = ref_p
 
@@ -146,12 +156,28 @@ def run_batch_plugins(
     in_p = Path(inputs_path).resolve()
     out_preds_p = Path(outputs_path).resolve()
     ref_p = Path(references_path).resolve()
+    out_dir_p = Path(out_dir)
+    out_dir_p.mkdir(parents=True, exist_ok=True)
 
-    inputs = contracts.read_rows(in_p, missing_ok=False)
-    outputs = contracts.read_rows(out_preds_p, missing_ok=True)
-    references = contracts.read_rows(ref_p, missing_ok=False)
+    try:
+        inputs = contracts.read_rows(in_p, missing_ok=False)
+        outputs = contracts.read_rows(out_preds_p, missing_ok=True)
+        references = contracts.read_rows(ref_p, missing_ok=False)
+        context, watched = _build_eval_context(in_p, baseline_outputs_path, use_vlm=use_vlm)
+    except (contracts.ContractError, FileNotFoundError, OSError, ValueError) as exc:
+        err_summary = {
+            "schema_version": "1.3.1",
+            "executed_plugins": [],
+            "skipped_disabled_plugins": [d["plugin_id"] for d in skipped_disabled],
+            "call_counts": {e["plugin_id"]: 0 for e in entries},
+            "read_only_audit": {"passed": True, "checked_files": [], "faults": []},
+            "reports_by_plugin": {},
+            "errors": [{"code": "invalid_eval_input_file", "detail": str(exc)}],
+        }
+        write_strict_json_report(err_summary, summary_out_path or (out_dir_p / "batch_summary.json"))
+        print(f"[evaluate ERROR] {exc}", file=sys.stderr)
+        return err_summary
 
-    context, watched = _build_eval_context(in_p, baseline_outputs_path, use_vlm=use_vlm)
     watched["outputs"] = out_preds_p
     watched["references"] = ref_p
 
@@ -160,9 +186,6 @@ def run_batch_plugins(
     call_counts: dict[str, int] = {}
     executed_plugins: list[str] = []
     skipped_ids: list[str] = []
-
-    out_dir_p = Path(out_dir)
-    out_dir_p.mkdir(parents=True, exist_ok=True)
 
     for dis in skipped_disabled:
         pid = dis["plugin_id"]
@@ -237,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
             summary_out_path=args.out,
         )
         print(json.dumps({"executed_plugins": summary["executed_plugins"], "read_only_audit": summary["read_only_audit"]}, ensure_ascii=False))
-        return 0 if summary["read_only_audit"]["passed"] else 1
+        return 0 if (summary["read_only_audit"]["passed"] and not summary.get("errors")) else 1
 
     report, rc = run_single_plugin_cli(
         plugin_spec=args.plugin,

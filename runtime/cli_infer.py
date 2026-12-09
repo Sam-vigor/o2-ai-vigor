@@ -45,6 +45,14 @@ def _process_one_task(
     t0 = time.monotonic()
     artifact_version: str | None = None
     artifact_sha256: str | None = None
+    if isinstance(raw_task, dict):
+        rid_pre = raw_task.get("rule_id")
+        rver_pre = raw_task.get("rule_version")
+        if isinstance(rid_pre, str) and isinstance(rver_pre, str):
+            pre_entry = runtime_bundle.get("manifest_by_key", {}).get((rid_pre, rver_pre))
+            if isinstance(pre_entry, dict):
+                artifact_version = pre_entry.get("artifact_version")
+                artifact_sha256 = pre_entry.get("sha256")
     fact_graph: dict[str, Any] | None = None
     visual_outputs: list[dict[str, Any]] = []
     verdict: dict[str, Any] | None = None
@@ -208,6 +216,8 @@ def run_infer_cli(
     vlm_client: Any | None = None,
     binder_client: Any | None = None,
     use_deepseek: bool = True,
+    enable_vlm: bool = True,
+    enable_binder: bool = True,
     max_workers: int = 1,
     verify_hashes: bool = True,
     cache_dir: Path | None = None,
@@ -223,17 +233,31 @@ def run_infer_cli(
     trace_file = out_file.with_suffix(".trace.jsonl")
 
     runtime_bundle = load_and_verify_build_dir(Path(artifacts_dir), verify_hashes=verify_hashes)
-    tasks = contracts.read_rows(in_path, missing_ok=False)
-    if unit_ids is not None:
-        tasks = [t for t in tasks if isinstance(t, dict) and t.get("audit_unit_id") in unit_ids]
+    raw_tasks = contracts.read_rows(in_path, missing_ok=False)
+    tasks: list[dict[str, Any]] = []
+    seen_uids: set[str] = set()
+    dup_skipped = 0
+    for t in raw_tasks:
+        if not isinstance(t, dict):
+            continue
+        uid = t.get("audit_unit_id")
+        if isinstance(uid, str):
+            if uid in seen_uids:
+                dup_skipped += 1
+                print(f"[infer WARNING] 跳过重复 audit_unit_id: {uid}", file=sys.stderr)
+                continue
+            seen_uids.add(uid)
+        if unit_ids is not None and uid not in unit_ids:
+            continue
+        tasks.append(t)
     cache = VersionedCache(cache_dir=cache_dir)
 
+    runtime_cfg = runtime_bundle.get("runtime_config") if isinstance(runtime_bundle.get("runtime_config"), dict) else None
     if use_deepseek:
-        default_ds = DeepSeekVisionClient(model="deepseek-flash")
-        if vlm_client is None:
-            vlm_client = default_ds
-        if binder_client is None:
-            binder_client = default_ds
+        if enable_vlm and vlm_client is None:
+            vlm_client = DeepSeekVisionClient(role="vlm", runtime_config=runtime_cfg)
+        if enable_binder and binder_client is None:
+            binder_client = DeepSeekVisionClient(role="binder", runtime_config=runtime_cfg)
 
     predictions: list[dict[str, Any]] = [None] * len(tasks)  # type: ignore[list-item]
     traces: list[dict[str, Any]] = [None] * len(tasks)  # type: ignore[list-item]
@@ -296,18 +320,20 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.command == "infer":
-        vlm = None if args.no_vlm else DeepSeekVisionClient(model="deepseek-flash")
-        binder = None if args.no_binder else DeepSeekVisionClient(model="deepseek-flash")
-        summary = run_infer_cli(
-            input_path=args.input,
-            artifacts_dir=args.artifacts,
-            out_path=args.out,
-            vlm_client=vlm,
-            binder_client=binder,
-            use_deepseek=False,
-            max_workers=args.max_workers,
-            verify_hashes=not args.skip_hash_verify,
-        )
+        try:
+            summary = run_infer_cli(
+                input_path=args.input,
+                artifacts_dir=args.artifacts,
+                out_path=args.out,
+                use_deepseek=(not args.no_vlm) or (not args.no_binder),
+                enable_vlm=not args.no_vlm,
+                enable_binder=not args.no_binder,
+                max_workers=args.max_workers,
+                verify_hashes=not args.skip_hash_verify,
+            )
+        except (AuditRuntimeError, contracts.ContractError, FileNotFoundError, OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"[infer ERROR] {exc}", file=sys.stderr)
+            return 1
         print(json.dumps(summary, ensure_ascii=False, indent=2))
         return 0
     return 1

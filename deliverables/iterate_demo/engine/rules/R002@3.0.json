@@ -1,0 +1,207 @@
+{
+  "artifact": {
+    "dependencies": [
+      {
+        "cap_id": "cap.applicability_eval",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.cross_source_match",
+        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "version": "1.0.0"
+      },
+      {
+        "cap_id": "cap.evidence_builder",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "version": "1.0.0"
+      }
+    ],
+    "source_hash": "395c58871010167788dd3057a3820ea4deb48523693677ca0865c87c3355803b",
+    "version": "v1.0.0-a5b6e500b01c"
+  },
+  "build_policy": {
+    "atomic_capabilities": [
+      "cap.applicability_eval@1.0.0",
+      "cap.cross_source_match@1.0.0",
+      "cap.evidence_builder@1.0.0"
+    ],
+    "data_requirements": [
+      "product_photos",
+      "package_photos",
+      "certificate_pages",
+      "declared_metadata"
+    ],
+    "evaluation_plugins": [
+      "conclusion_quality",
+      "evidence_grounding"
+    ],
+    "labeling_plan": {
+      "bbox_format": "normalized_xyxy",
+      "iou_threshold": 0.5,
+      "normalization": "unicode_nfkc_strip",
+      "unreadable_value_policy": "must_be_null",
+      "value_type": "string_or_null"
+    },
+    "model_and_tool_config": {
+      "deterministic_capabilities_first": true,
+      "model": "deepseek-v4-pro",
+      "provider": "deepseek",
+      "roles": {
+        "annotate": "deepseek-flash",
+        "binder": "deepseek-flash",
+        "build": "deepseek-flash",
+        "build_fallback": "deepseek-v4-pro",
+        "eval_vlm": "deepseek-flash",
+        "iterate": "deepseek-v4-pro",
+        "vlm": "deepseek-flash"
+      },
+      "temperature": 0.0
+    },
+    "promotion_conditions": [
+      "保护集新增联合错误为0",
+      "反馈集联合准确率不下降",
+      "无新增error/invalid/missing",
+      "四份对照输出均无missing/invalid"
+    ],
+    "quality_gates": {
+      "control_pairs_complete": true,
+      "new_execution_errors": 0,
+      "regression_new_errors": 0,
+      "repair_accuracy_non_decreasing": true
+    },
+    "resource_budget": {
+      "clock": "monotonic",
+      "pricing_version": "unpriced_self_report_diagnostic_only",
+      "unknown_cost_policy": "null_not_zero"
+    },
+    "reuse_decisions": [
+      {
+        "capability": "cap.applicability_eval@1.0.0",
+        "code_sha256": "713cd5b7ed6b893cd5e274dc6cde5a16609ea596c2255b6cc000b8ff7c41bbed",
+        "rationale": "复用版本化确定性能力 cap.applicability_eval@1.0.0（类别: applicability，基于申报 metadata 的三值逻辑适用性求值器（applicable / not_applicable / unknown），支持 AND 已知假条件短路与 OR 已知真条件短路），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      },
+      {
+        "capability": "cap.cross_source_match@1.0.0",
+        "code_sha256": "b95ff3ec508496e17f47ff7c03e7d52d57d77fa1359251550281b7bc99f68910",
+        "rationale": "复用版本化确定性能力 cap.cross_source_match@1.0.0（类别: cross_source，跨材料一致性核验与作废排除/冲突检测（all_equal / set_equal_models / pair_map_exact / member_in_list / unique_nonempty / int_in_closed_range）），规则特有参数 {\"params\": {\"match_field\": \"$params.face_coverage_match_field\", \"require_all\": \"$params.face_coverage_require_all\", \"require_recognizable\": \"$params.face_coverage_require_recognizable\", \"require_source_type\": \"$params.face_coverage_required_source_type\"}, \"sources\": {\"items\": \"$metadata.required_faces\", \"list\": \"$facts.submitted_face_entries\"}} 保存于本规则产物 sop.params 中，未修改共享代码逻辑。",
+        "reused": true,
+        "rule_specific_params": {
+          "params": {
+            "match_field": "$params.face_coverage_match_field",
+            "require_all": "$params.face_coverage_require_all",
+            "require_recognizable": "$params.face_coverage_require_recognizable",
+            "require_source_type": "$params.face_coverage_required_source_type"
+          },
+          "sources": {
+            "items": "$metadata.required_faces",
+            "list": "$facts.submitted_face_entries"
+          }
+        }
+      },
+      {
+        "capability": "cap.evidence_builder@1.0.0",
+        "code_sha256": "aaed21b25597e1f8eb1f0f73c045cbb7e06ad7f582e75aab02836c69268be48c",
+        "rationale": "复用版本化确定性能力 cap.evidence_builder@1.0.0（类别: evidence，构造并校验统一证据对象（material_id、非布尔正整数 page_index、非空 fact、可选有序归一化 bbox）），统一执行通用核验与结构化输出，未硬编码规则 ID。",
+        "reused": true,
+        "rule_specific_params": {}
+      }
+    ],
+    "rollback_conditions": [
+      "候选未通过保护集回归门槛",
+      "检测到产物哈希或版本绑定不一致",
+      "人工或流程触发回滚至指定基线版本哈希"
+    ]
+  },
+  "rule_id": "R002",
+  "rule_version": "3.0",
+  "sop": {
+    "applicability": {
+      "op": "always_true"
+    },
+    "checks": [
+      {
+        "args": {
+          "mode": "member_in_list",
+          "params": {
+            "match_field": "$params.face_coverage_match_field",
+            "require_all": "$params.face_coverage_require_all",
+            "require_recognizable": "$params.face_coverage_require_recognizable",
+            "require_source_type": "$params.face_coverage_required_source_type"
+          },
+          "sources": {
+            "items": "$metadata.required_faces",
+            "list": "$facts.submitted_face_entries"
+          }
+        },
+        "cap_id": "cap.cross_source_match",
+        "cap_version": "1.0.0",
+        "condition": {
+          "op": "always_true"
+        },
+        "on_fail": "reject",
+        "on_unknown": "ambiguous",
+        "phase": "compliance",
+        "source_quote": "任务申报 required_faces 中列出的每个包装检查面都须提交实拍图。",
+        "step_id": "check_required_face_photo_coverage"
+      }
+    ],
+    "clarifications": [],
+    "decision_order": [
+      "applicability",
+      "special_conflict_or_clarification",
+      "proven_non_compliance_reject",
+      "decisive_unknown_ambiguous",
+      "all_passed_pass"
+    ],
+    "evidence_requirements": [
+      "保留每个可见包装检查面的 material_id、page_index、face_id、source_type、recognizable 及可选有序归一化 bbox。",
+      "同一 material_id 与 page_index 的图像可同时登记多个可辨认 face_id，用于证明同一张图覆盖多个检查面。",
+      "明确缺失的 required_face 记录缺失面 ID；不可读面记录为 unknown，不得直接视为缺失。"
+    ],
+    "facts_to_check": [
+      {
+        "fact_id": "submitted_face_entries",
+        "fields": [
+          "face_id",
+          "source_type",
+          "recognizable",
+          "material_id",
+          "page_index"
+        ],
+        "group_by_label_box": false,
+        "target_roles": [
+          "package_photos"
+        ],
+        "visual_checks": []
+      }
+    ],
+    "label_conditions": {
+      "ambiguous": [
+        "required_faces 缺失或不可读。",
+        "提交面身份、source_type 或可辨认性无法确认，导致无法判断 required_faces 是否被完整覆盖。"
+      ],
+      "pass": [
+        "适用且 required_faces 明确为空，或每个 required_face 均有至少一张 source_type=photo 且可辨认的实拍图覆盖。"
+      ],
+      "reject": [
+        "required_faces 明确且至少一个 required_face 在完整清晰检查范围内确认没有提交合格实拍图。"
+      ]
+    },
+    "normalization": [
+      "face_id 比较先执行 Unicode NFKC 并去除首尾空白，内部字符保持原样；source_type 精确匹配 photo。"
+    ],
+    "params": {
+      "face_coverage_match_field": "face_id",
+      "face_coverage_require_all": true,
+      "face_coverage_require_recognizable": true,
+      "face_coverage_required_source_type": "photo"
+    }
+  },
+  "source_quotes": [
+    "任务申报 required_faces 中列出的每个包装检查面都须提交实拍图。",
+    "明确少一面即判为 reject；同一张图可覆盖多个可辨认的检查面。"
+  ]
+}

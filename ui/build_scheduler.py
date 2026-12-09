@@ -130,7 +130,7 @@ def start_single_rule_build(
     if rule_row is None:
         raise KeyError(f"规则库中不存在 {rule_id}@{rule_version}，请先导入规则")
 
-    prev_dir = prev_build_dir if prev_build_dir is not None else _build_default_prev_dir(store)
+    prev_dir = prev_build_dir
     job_id = f"job-{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:6]}"
     job_out = Path(out_root).resolve() / job_id
     log_path = job_out / "worker.log"
@@ -157,7 +157,9 @@ def start_single_rule_build(
     )
     if wait:
         wait_for_job_completion(store, job_id)
-    return store.get_job(job_id)  # type: ignore[return-value]
+    job_obj = dict(store.get_job(job_id) or {})
+    job_obj["out_dir"] = job_obj.get("artifact_dir")
+    return job_obj
 
 
 def start_batch_build(
@@ -190,7 +192,7 @@ def start_batch_build(
             for r in adv_rules
         ]
 
-    prev_dir = prev_build_dir if prev_build_dir is not None else _build_default_prev_dir(store)
+    prev_dir = prev_build_dir
     job_id = f"job-{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:6]}"
     job_out = Path(out_root).resolve() / job_id
     log_path = job_out / "worker.log"
@@ -217,7 +219,9 @@ def start_batch_build(
     )
     if wait:
         wait_for_job_completion(store, job_id)
-    return store.get_job(job_id)  # type: ignore[return-value]
+    job_obj = dict(store.get_job(job_id) or {})
+    job_obj["out_dir"] = job_obj.get("artifact_dir")
+    return job_obj
 
 
 def retry_failed_job_idempotent(
@@ -309,7 +313,9 @@ def resume_interrupted_job(
     )
     if wait:
         wait_for_job_completion(store, job_id)
-    return store.get_job(job_id)  # type: ignore[return-value]
+    job_obj = dict(store.get_job(job_id) or {})
+    job_obj["out_dir"] = job_obj.get("artifact_dir")
+    return job_obj
 
 
 def query_job_items(
@@ -341,6 +347,7 @@ def query_job_items(
     filtered = store.get_job_items(
         job_id, status_filter=status_filter, error_code_filter=error_code_filter
     )
+    filtered_enriched = [dict(it, error_message=it.get("error_reason")) for it in filtered]
 
     error_card = None
     if failed_all:
@@ -369,10 +376,12 @@ def query_job_items(
             ],
         ).model_dump()
 
+    job_out = dict(job)
+    job_out["out_dir"] = job_out.get("artifact_dir")
     return {
-        "job": job,
+        "job": job_out,
         "status_counts": counts,
         "total_count": len(all_items),
-        "items": filtered,
+        "items": filtered_enriched,
         "error_card": error_card,
     }

@@ -1,0 +1,34 @@
+{
+  "rule_id": "R006",
+  "rule_version": "3.0",
+  "source_sha256": "530e90c1d5a4713dad5ffb165909b22b447262ce0682fe7a184be9a488e8edcf",
+  "passed": true,
+  "build_seconds": 86.078,
+  "call_count": 1,
+  "errors": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_count": 1,
+      "model": "deepseek-flash",
+      "escalated_fallback": false,
+      "latency_ms": 86047.0,
+      "usage": {
+        "prompt_tokens": 8204,
+        "completion_tokens": 17184,
+        "total_tokens": 25388,
+        "prompt_tokens_details": {
+          "cached_tokens": 7936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 16569
+        },
+        "prompt_cache_hit_tokens": 7936,
+        "prompt_cache_miss_tokens": 268
+      },
+      "raw_response": "{\"source_quotes\":[\"批次号和序列号只能由实拍图作为本任务证据。\",\"若材料仅包含标为设计稿或渲染图的文件，判为 reject\",\"文件来源类型未知判为 ambiguous。\"],\"sop\":{\"applicability\":{\"op\":\"always_true\"},\"facts_to_check\":[{\"fact_id\":\"variable_info_evidence_source_assessment\",\"target_roles\":[\"product_photos\",\"package_photos\",\"certificate_pages\",\"declared_metadata\"],\"group_by_label_box\":true,\"fields\":[\"batch_number\",\"serial_number\",\"source_type\",\"has_variable_info_evidence\",\"has_photo_evidence\",\"has_unknown_source_type\",\"has_non_photo_known_evidence\",\"unknown_source_type_without_photo\",\"non_photo_known_without_photo_or_unknown\"],\"visual_checks\":[]}],\"evidence_requirements\":[\"保留所有用于判断批次号和序列号来源类型的 material_id、page_index、fact 及可选 bbox\",\"记录每份相关材料的 source_type（实拍图/设计稿/渲染图/未知）\",\"对来源类型未知或不可读的材料记录不确定原因\"],\"normalization\":[\"cap.text_norm@1.0.0: Unicode NFKC + 首尾去空白\"],\"params\":{},\"checks\":[{\"step_id\":\"check_unknown_source_type_without_photo\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"unknown_source_type_without_photo\",\"value\":false},\"metadata\":\"$facts.variable_info_evidence_source_assessment\"},\"on_fail\":\"ambiguous\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"文件来源类型未知判为 ambiguous。\"},{\"step_id\":\"check_non_photo_evidence_without_photo_or_unknown\",\"phase\":\"compliance\",\"cap_id\":\"cap.applicability_eval\",\"cap_version\":\"1.0.0\",\"condition\":{\"op\":\"always_true\"},\"args\":{\"expr\":{\"op\":\"eq\",\"field\":\"non_photo_known_without_photo_or_unknown\",\"value\":false},\"metadata\":\"$facts.variable_info_evidence_source_assessment\"},\"on_fail\":\"reject\",\"on_unknown\":\"ambiguous\",\"source_quote\":\"若材料仅包含标为设计稿或渲染图的文件，判为 reject\"}],\"decision_order\":[\"applicability\",\"special_conflict_or_clarification\",\"proven_non_compliance_reject\",\"decisive_unknown_ambiguous\",\"all_passed_pass\"],\"label_conditions\":{\"pass\":[\"适用且全部 checks 通过，或适用条件明确为假(not_applicable)\"],\"reject\":[\"无优先冲突/缺口且任一 compliance check 明确不满足\"],\"ambiguous\":[\"适用条件未知，或命中优先冲突/缺口，或关键证据不可读\"]},\"clarifications\":[]}}",
+      "validation_errors": [],
+      "passed": true
+    }
+  ]
+}

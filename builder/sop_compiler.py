@@ -17,26 +17,10 @@ from pathlib import Path
 from typing import Any
 
 from builder.sop_validator import validate_sop_artifact
+from engine.model_config import load_dotenv, resolve_role_model
 
 DEFAULT_PROMPT_PATH = Path(__file__).resolve().parent / "prompts" / "compile_sop.md"
-
-
-def load_dotenv(env_path: Path | None = None) -> dict[str, str]:
-    """Load key=value pairs from a local .env file into a dict (does not log secrets)."""
-    path = env_path or (Path(__file__).resolve().parent.parent / ".env")
-    values: dict[str, str] = {}
-    if not path.is_file():
-        return values
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        k, v = line.split("=", 1)
-        k = k.strip()
-        v = v.strip().strip('"').strip("'")
-        if k:
-            values[k] = v
-    return values
+DEFAULT_METADATA_DICT_PATH = Path(__file__).resolve().parent / "prompts" / "metadata_dictionary.md"
 
 
 class DeepSeekClient:
@@ -49,6 +33,8 @@ class DeepSeekClient:
         model: str | None = None,
         proxy_url: str | None = None,
         timeout: float = 180.0,
+        role: str = "build",
+        runtime_config: dict[str, Any] | None = None,
     ) -> None:
         dotenv = load_dotenv()
         self.api_key = api_key or os.environ.get("DEEPSEEK_API_KEY") or dotenv.get("DEEPSEEK_API_KEY", "")
@@ -58,11 +44,10 @@ class DeepSeekClient:
             or dotenv.get("DEEPSEEK_BASE_URL")
             or "https://api.deepseek.com"
         ).rstrip("/")
-        self.model = (
-            model
-            or os.environ.get("DEEPSEEK_MODEL")
-            or dotenv.get("DEEPSEEK_MODEL")
-            or "deepseek-v4-pro"
+        self.model = resolve_role_model(
+            role=role,
+            runtime_config=runtime_config,
+            explicit_model=model,
         )
         self.proxy_url = (
             proxy_url
@@ -127,12 +112,29 @@ class DeepSeekClient:
             method="POST",
         )
         opener = self._build_opener()
-        try:
-            with opener.open(req, timeout=self.timeout) as resp:
-                resp_data = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            err_body = exc.read().decode("utf-8", errors="replace")
-            raise RuntimeError(f"DeepSeek API HTTP {exc.code}: {err_body}") from exc
+        last_exc: Exception | None = None
+        resp_data: dict[str, Any] | None = None
+        for attempt in range(3):
+            try:
+                with opener.open(req, timeout=self.timeout) as resp:
+                    resp_data = json.loads(resp.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as exc:
+                err_body = exc.read().decode("utf-8", errors="replace")
+                if exc.code in (408, 429, 500, 502, 503, 504) and attempt < 2:
+                    last_exc = exc
+                    time.sleep(1.0 * (2.5 ** attempt))
+                    continue
+                raise RuntimeError(f"DeepSeek API HTTP {exc.code}: {err_body}") from exc
+            except Exception as exc:
+                last_exc = exc
+                if attempt < 2:
+                    time.sleep(1.0 * (2.5 ** attempt))
+                    continue
+                raise RuntimeError(f"DeepSeek API 网络或超时异常: {exc}") from exc
+
+        if not isinstance(resp_data, dict):
+            raise RuntimeError(f"DeepSeek API 请求失败: {last_exc}")
 
         choices = resp_data.get("choices", [])
         if not choices:
@@ -207,9 +209,15 @@ def build_compiler_prompt(
         "material_role_candidates": rule_packet.get("material_role_candidates", []),
     }
 
+    metadata_dict_text = ""
+    if DEFAULT_METADATA_DICT_PATH.is_file():
+        metadata_dict_text = DEFAULT_METADATA_DICT_PATH.read_text(encoding="utf-8").strip()
+
     user_parts = [
         "## 已注册共享能力菜单（CapabilityCard，仅允许从中选用 cap_id 与 version）",
         json.dumps(menu, ensure_ascii=False, indent=2),
+        "",
+        metadata_dict_text,
         "",
         "## 规则总则参考",
         general_text.strip(),
@@ -260,8 +268,12 @@ def compile_sop_with_agent(
     llm_client: Any,
     max_retries: int = 2,
     prompt_path: Path | None = None,
+    fallback_llm_client: Any | None = None,
 ) -> tuple[dict[str, Any] | None, list[dict[str, Any]], list[str]]:
     """Run Generate-Verify-Retry loop to compile a single rule into a validated SOP payload.
+
+    Uses fast primary `llm_client` first; if `fallback_llm_client` is provided and all earlier
+    attempts fail static validation, escalates to `fallback_llm_client` on the final attempt.
 
     Returns:
         (validated_payload_or_None, traces, last_validation_errors)
@@ -271,6 +283,13 @@ def compile_sop_with_agent(
     total_attempts = max(1, max_retries + 1)
 
     for attempt in range(1, total_attempts + 1):
+        use_fallback = (
+            fallback_llm_client is not None
+            and total_attempts > 1
+            and attempt == total_attempts
+        )
+        active_client = fallback_llm_client if use_fallback else llm_client
+        active_model = getattr(active_client, "model", None)
         messages = build_compiler_prompt(
             rule_packet=rule_packet,
             general_text=general_text,
@@ -283,7 +302,7 @@ def compile_sop_with_agent(
         raw_response = ""
         usage: dict[str, Any] = {}
         try:
-            raw_response, usage = _invoke_llm(llm_client, messages)
+            raw_response, usage = _invoke_llm(active_client, messages)
         except Exception as exc:
             latency_ms = round((time.monotonic() - t0) * 1000.0, 3)
             last_errors = [f"LLM 调用异常: {exc}"]
@@ -291,6 +310,8 @@ def compile_sop_with_agent(
                 {
                     "attempt": attempt,
                     "call_count": attempt,
+                    "model": active_model,
+                    "escalated_fallback": use_fallback,
                     "latency_ms": latency_ms,
                     "usage": usage,
                     "raw_response": raw_response,
@@ -308,6 +329,8 @@ def compile_sop_with_agent(
                 {
                     "attempt": attempt,
                     "call_count": attempt,
+                    "model": active_model,
+                    "escalated_fallback": use_fallback,
                     "latency_ms": latency_ms,
                     "usage": usage,
                     "raw_response": raw_response,
@@ -329,6 +352,8 @@ def compile_sop_with_agent(
             {
                 "attempt": attempt,
                 "call_count": attempt,
+                "model": active_model,
+                "escalated_fallback": use_fallback,
                 "latency_ms": latency_ms,
                 "usage": usage,
                 "raw_response": raw_response,
