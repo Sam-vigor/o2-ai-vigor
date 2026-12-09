@@ -16,6 +16,9 @@ Strictly separates:
 from __future__ import annotations
 
 import json
+import os
+import hashlib
+import time
 import re
 import unicodedata
 from pathlib import Path
@@ -238,6 +241,59 @@ def check_evidence_reference_structure(pred: dict[str, Any], task: dict[str, Any
     }
 
 
+def _line_inside(line, box):
+    return (len(line) == 4 and line[0] >= box[0]-0.003 and line[1] >= box[1]-0.003
+            and line[2] <= box[2]+0.003 and line[3] <= box[3]+0.003)
+
+
+def _literal_claim_supported(fact, lines):
+    """Closed transcription grammar, not a blacklist of possible relational words.
+
+    Every clause must be a literal OCR line or a complete key/value assertion.
+    Arbitrary leftover prose (relationships, colors, counts, conditionals, etc.)
+    requires independent visual verification even when every identifier occurs.
+    """
+    clauses = [c.strip() for c in re.split(r'[，,；;。\n]+', _nfkc(fact)) if c.strip()]
+    texts = [_compact_for_match(l['text']) for l in lines]
+    pairs = _parse_ocr_kv_pairs(lines)
+    for clause in clauses:
+        compact = _compact_for_match(clause)
+        if compact in texts and re.fullmatch(r'[a-z0-9][a-z0-9_./:=-]*', compact):
+            continue
+        matched = False
+        for key, value in pairs:
+            if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 _./:=-]*', value):
+                continue
+            # Scope prefixes only introduce a textual field, never an object relation.
+            k, v = re.escape(_compact_for_match(key)), re.escape(_compact_for_match(value))
+            if re.fullmatch(r'(?:包装|标签|图中|文字)?'+k+r'(?:为|是|:)?'+v, compact):
+                matched = True
+                break
+        if not matched:
+            return False
+    return bool(clauses)
+
+
+def _visual_claim_verdict(client, img, fact, bbox, entry):
+    key = (fact, tuple(bbox or []))
+    if key not in entry['audits']:
+        prompt = (
+            '你是独立视觉证据核验裁判。核验下列完整陈述的所有子断言，不能仅凭型号/编号出现就确认'
+            '它们的归属、连接、数量、颜色或空间关系。任一子断言与图矛盾则 contradicted，'
+            '任一决定性关系不可观察则 unsupported；仅全部有可见证据才 supported。'
+            '图片是完整页面，框外仅供理解上下文，不得用框外的字段替代引用区域证据。'
+            f'引用区域(归一化xyxy): {bbox or "整页"}\n完整陈述: {fact}\n'
+            '只输出JSON: {"verdict":"supported|contradicted|unsupported","reason":"逐项依据"}'
+        )
+        raw, _ = client.chat_vision_json(prompt, img, slot_name='evidence_auditor')
+        try:
+            obj = json.loads(raw)
+        except (ValueError, TypeError):
+            obj = {}
+        entry['audits'][key] = obj
+    return entry['audits'][key]
+
+
 def _load_ocr_for_material(
     mat: dict[str, Any],
     input_dir: Path,
@@ -249,11 +305,13 @@ def _load_ocr_for_material(
         raise FileNotFoundError(str(abs_path))
 
     # Cache strictly by resolved file path & page_index (never collide across different units sharing material_id)
-    key = (str(abs_path), int(mat["page_index"]))
+    # Identical material bytes shared by different tasks/paths are decoded once.
+    digest = hashlib.sha256(abs_path.read_bytes()).hexdigest()
+    key = (digest, int(mat["page_index"]))
     entry = ocr_cache.get(key)
     if entry is None:
         img = load_material_image(abs_path, mat["media_type"], mat["page_index"], mat["material_id"])
-        entry = {"image": img, "full_lines": None, "crop_lines": {}}
+        entry = {"image": img, "full_lines": None, "crop_lines": {}, "crop_attempted": set(), "audits": {}}
         ocr_cache[key] = entry
 
     img = entry["image"]
@@ -264,19 +322,11 @@ def _load_ocr_for_material(
     if bbox is not None:
         bkey = tuple(round(float(x), 4) for x in bbox)
         if bkey not in entry["crop_lines"]:
-            direct_crop = extract_ocr_lines(img, region_bbox=bbox, conf_threshold=0.0)
-            overlapping_full = [
-                ln for ln in full_lines if _bbox_center_inside_or_overlaps(ln.get("bbox", []), bbox)
+            # Reuse full-page OCR. A line must be wholly inside the citation; a tiny
+            # overlap never makes the text outside the box valid evidence.
+            entry["crop_lines"][bkey] = [
+                ln for ln in full_lines if _line_inside(ln.get("bbox", []), bbox)
             ]
-            # Keep strictly lines inside/overlapping bbox; NEVER mix lines from outside bbox
-            seen_txt: set[str] = set()
-            merged: list[dict[str, Any]] = []
-            for ln in direct_crop + overlapping_full:
-                t = str(ln.get("text", "")).strip()
-                if t and t not in seen_txt:
-                    seen_txt.add(t)
-                    merged.append(ln)
-            entry["crop_lines"][bkey] = merged
         return img, entry["crop_lines"][bkey], full_lines, entry
 
     return img, full_lines, full_lines, entry
@@ -290,6 +340,7 @@ def verify_evidence_content_grounding(
     vlm_client: Any | None = None,
     ocr_cache: dict[tuple[str, int], dict[str, Any]] | None = None,
     l1_result: dict[str, Any] | None = None,
+    deadline: float | None = None,
 ) -> dict[str, Any]:
     """L2 content grounding check (deterministic ref/OCR match + optional VLM auditor)."""
     l1 = l1_result if l1_result is not None else check_evidence_reference_structure(pred, task)
@@ -340,9 +391,18 @@ def verify_evidence_content_grounding(
     )
 
     all_confirmed = True
+    used_visual = False
     details: list[str] = []
 
     for ev in ev_list:
+        if deadline is not None and time.monotonic() >= deadline:
+            raise TimeoutError('证据核验预算耗尽，剩余断言未核验')
+        if vlm_client is not None and deadline is not None and hasattr(vlm_client, 'timeout'):
+            # Client makes at most three attempts with 3.5s backoff in total.
+            remaining = deadline - time.monotonic() - 5
+            if remaining <= 1:
+                raise TimeoutError('视觉核验预算不足，保留未核验状态')
+            vlm_client.timeout = min(20.0, remaining / 3)
         fact = _nfkc(ev["fact"])
         fact_tokens = _extract_tokens(fact)
         is_negation_claim = _claims_absence_or_negation(fact)
@@ -364,12 +424,13 @@ def verify_evidence_content_grounding(
         # 2. Deterministic image OCR check (isolating missing / corrupt files per unit)
         mat = mat_by_page.get((ev["material_id"], ev["page_index"]))
         img = None
+        entry = {"audits": {}}
         roi_lines: list[dict[str, Any]] = []
         roi_ocr = ""
         full_ocr = ""
         if input_dir is not None and mat is not None:
             try:
-                img, roi_lines, full_lines_maybe, _ = _load_ocr_for_material(
+                img, roi_lines, full_lines_maybe, entry = _load_ocr_for_material(
                     mat, input_dir, ev.get("bbox"), cache
                 )
                 roi_ocr = _compact_for_match(" ".join(l["text"] for l in roi_lines))
@@ -388,6 +449,16 @@ def verify_evidence_content_grounding(
                     "detail": f"材料图像损坏或无法解码 ({mat.get('relative_path')}): {exc}",
                 }
 
+        flat = [v for vals in fact_tokens.values() for v in vals]
+        if (img is not None and has_bbox and flat
+                and any(_compact_for_match(t) not in roi_ocr for t in flat)):
+            bkey = tuple(round(float(x), 4) for x in ev['bbox'])
+            if bkey not in entry['crop_attempted']:
+                entry['crop_attempted'].add(bkey)
+                extra = extract_ocr_lines(img, region_bbox=ev['bbox'], conf_threshold=0.0)
+                entry['crop_lines'][bkey].extend(extra)
+            roi_lines = entry['crop_lines'][bkey]
+            roi_ocr = _compact_for_match(' '.join(l['text'] for l in roi_lines))
         active_ocr = roi_ocr if has_bbox else (roi_ocr or full_ocr)
         flat_tokens = [v for vals in fact_tokens.values() for v in vals]
 
@@ -412,20 +483,10 @@ def verify_evidence_content_grounding(
                     }
             # Absence cannot be deterministically confirmed by positive OCR keyword hit alone; ask VLM if enabled
             if vlm_client is not None and img is not None:
-                view_img = crop_normalized_bbox(img, ev["bbox"], pad_ratio=0.05) if has_bbox else img
-                prompt = (
-                    "你是独立视觉证据核验裁判。请判断给定图像中是否真实存在且清晰支撑以下证据陈述：\n"
-                    f"证据陈述: {fact}\n"
-                    f"待核验结论: {pred.get('label')}\n"
-                    '仅输出纯 JSON：{"verdict": "supported"|"contradicted"|"unsupported", "reason": "简短依据"}。'
-                )
-                raw_txt, _ = vlm_client.chat_vision_json(prompt, view_img, slot_name="evidence_auditor")
-                try:
-                    res_obj = json.loads(raw_txt)
-                except Exception:
-                    res_obj = {}
+                res_obj = _visual_claim_verdict(vlm_client, img, fact, ev.get('bbox'), entry)
                 verdict = res_obj.get("verdict")
                 if verdict == "supported":
+                    used_visual = True
                     details.append(f"独立VLM核验支持: {res_obj.get('reason', '')}")
                     continue
                 return {
@@ -448,7 +509,6 @@ def verify_evidence_content_grounding(
                         "content_verdict": "region_mismatch",
                         "detail": f"bbox 指定区域内未读取到文字以核验 {flat_tokens}",
                     }
-                all_confirmed = False
                 details.append(f"无法读取图内文字以核验 {flat_tokens}")
             else:
                 rev_date = _compact_for_match(str(task.get("review_date") or ""))
@@ -468,31 +528,22 @@ def verify_evidence_content_grounding(
                         "content_verdict": "unsupported_by_image_ocr",
                         "detail": f"证据宣称 {missing_toks} 未在对应图像/区域 OCR 文本中出现",
                     }
-                details.append(f"图内 OCR 证实 {flat_tokens}")
-                continue
+                details.append(f"图内 OCR 仅证实文本出现 {flat_tokens}")
+                if _literal_claim_supported(fact, roi_lines):
+                    continue
 
         # Fact has no explicit code/date tokens: try phrase matching within active_ocr
         compact_fact = _compact_for_match(fact)
-        if active_ocr and len(compact_fact) >= 2 and compact_fact in active_ocr:
+        if active_ocr and _literal_claim_supported(fact, roi_lines):
             details.append("图内 OCR 文本直接命中证据陈述")
             continue
 
         # 3. Optional independent VLM auditor
         if vlm_client is not None and img is not None:
-            view_img = crop_normalized_bbox(img, ev["bbox"], pad_ratio=0.05) if has_bbox else img
-            prompt = (
-                "你是独立视觉证据核验裁判。请判断给定图像中是否真实存在且清晰支撑以下证据陈述：\n"
-                f"证据陈述: {fact}\n"
-                f"待核验结论: {pred.get('label')}\n"
-                '仅输出纯 JSON：{"verdict": "supported"|"contradicted"|"unsupported", "reason": "简短依据"}。'
-            )
-            raw_txt, _ = vlm_client.chat_vision_json(prompt, view_img, slot_name="evidence_auditor")
-            try:
-                res_obj = json.loads(raw_txt)
-            except Exception:
-                res_obj = {}
+            res_obj = _visual_claim_verdict(vlm_client, img, fact, ev.get('bbox'), entry)
             verdict = res_obj.get("verdict")
             if verdict == "supported":
+                used_visual = True
                 details.append(f"独立VLM核验支持: {res_obj.get('reason', '')}")
                 continue
             return {
@@ -502,12 +553,12 @@ def verify_evidence_content_grounding(
             }
 
         all_confirmed = False
-        details.append("确定性文本未命中且未启用独立视觉核验")
+        details.append("完整断言超出文本取值核验能力；未启用独立视觉核验，关系/语义未证实")
 
     if all_confirmed:
         return {
             "grounded": True,
-            "content_verdict": "supported_deterministic",
+            "content_verdict": "supported_visual" if used_visual else "supported_deterministic",
             "detail": "; ".join(details),
         }
 
@@ -525,6 +576,9 @@ def evaluate(
     context: dict[str, Any],
 ) -> dict[str, Any]:
     """Evaluate per-unit evidence reference validity (L1) and content grounding (L2) separately."""
+    # Keep ONNX from creating a machine-wide thread pool for each OCR stage.
+    # This is scoped to the isolated evidence worker; callers may override it.
+    os.environ.setdefault('O2_OCR_THREADS', '2')
     tasks_by_id = {t["audit_unit_id"]: t for t in inputs if isinstance(t, dict) and "audit_unit_id" in t}
     refs_by_id = {r["audit_unit_id"]: r for r in (references or []) if isinstance(r, dict) and "audit_unit_id" in r}
     preds_by_id: dict[str, list[dict[str, Any]]] = {}
@@ -544,6 +598,8 @@ def evaluate(
             runtime_config=context.get("runtime_config") if isinstance(context.get("runtime_config"), dict) else None,
         )
 
+    started = time.monotonic()
+    budget = float(context.get('runtime_budget_seconds') or 240)
     ocr_cache: dict[tuple[str, int], dict[str, Any]] = {}
     diagnostics: list[dict[str, Any]] = []
 
@@ -575,6 +631,8 @@ def evaluate(
             pred = rows[0]
             l1 = check_evidence_reference_structure(pred, task)
             try:
+                if time.monotonic()-started >= budget:
+                    raise TimeoutError('证据核验预算耗尽，保留所有单元并标记未核验')
                 l2 = verify_evidence_content_grounding(
                     pred=pred,
                     task=task,
@@ -583,7 +641,10 @@ def evaluate(
                     vlm_client=vlm_client,
                     ocr_cache=ocr_cache,
                     l1_result=l1,
+                    deadline=started+budget,
                 )
+            except TimeoutError as exc:
+                l2 = {"grounded": False, "content_verdict": "unverified_budget_exhausted", "detail": str(exc)}
             except Exception as exc:
                 l2 = {
                     "grounded": False,
@@ -613,6 +674,11 @@ def evaluate(
         "input_schema_version": "1.3.1",
         "metrics": {
             "total_units": total,
+            "elapsed_seconds": round(time.monotonic()-started, 3),
+            "unique_material_pages": len(ocr_cache),
+            "crop_ocr_calls": sum(len(e['crop_attempted']) for e in ocr_cache.values()),
+            "unverified_count": sum(d['content_check']['content_verdict'].startswith('unverified') for d in diagnostics),
+            "budget_exhausted_count": sum(d['content_check']['content_verdict'] == 'unverified_budget_exhausted' for d in diagnostics),
             "reference_valid_count": ref_valid_cnt,
             "reference_valid_rate": (ref_valid_cnt / total) if total else None,
             "missing_material_count": missing_mat_cnt,

@@ -2,6 +2,7 @@
 (() => {
   const state = {
     bootstrap: null,
+    pendingInfer: null,
     selectedJobId: null,
     selectedRunId: null,
     selectedUnitId: null,
@@ -239,6 +240,22 @@
     const data = await apiFetch("/api/builds");
     const tbody = $("jobs-tbody");
     const jobs = data.jobs || [];
+    if (!state.pendingInfer) {
+      const pending = jobs.find(j => j.job_type === "infer_run" && ["running", "queued"].includes(j.status));
+      if (pending) state.pendingInfer = {jobId: pending.job_id, runId: JSON.parse(pending.config_json).run_id};
+    }
+    if (state.pendingInfer) {
+      const current = jobs.find(j => j.job_id === state.pendingInfer.jobId);
+      if (current && ["completed", "partial_failed"].includes(current.status)) {
+        state.selectedRunId = state.pendingInfer.runId;
+        state.pendingInfer = null;
+        await loadInferRuns();
+        showToast(`审核已完成并入库：${current.completed_count}/${current.total_count}，失败 ${current.failed_count}`);
+      } else if (current && ["failed", "interrupted_recoverable"].includes(current.status)) {
+        state.pendingInfer = null;
+        showToast(`审核任务 ${current.status}，请查看任务详情或恢复`);
+      }
+    }
     tbody.innerHTML = jobs
       .map((j) => {
         const badgeCls =
@@ -260,7 +277,7 @@
           <td>
             ${j.failed_count > 0 && j.job_type !== "infer_run" ? `<button class="btn small retry-job-btn" data-job="${escapeHtml(j.job_id)}">幂等重试</button>` : ""}
             ${j.failed_count > 0 && j.job_type === "infer_run" ? `<button class="btn small goto-infer-btn" data-job="${escapeHtml(j.job_id)}">前往重新审核</button>` : ""}
-            ${j.status === "interrupted_recoverable" && j.job_type !== "infer_run" ? `<button class="btn small warn resume-job-btn" data-job="${escapeHtml(j.job_id)}">续跑</button>` : ""}
+            ${j.status === "interrupted_recoverable" ? `<button class="btn small warn resume-job-btn" data-job="${escapeHtml(j.job_id)}">续跑</button>` : ""}
           </td>
         </tr>
       `;
@@ -697,6 +714,7 @@
           outputs_path: $("eval-output-path").value.trim(),
           references_path: $("eval-ref-path").value.trim(),
           baseline_outputs: $("eval-base-path").value.trim() || null,
+          use_vlm: $("eval-use-vlm").checked,
         }),
       });
       const cards = res.error_cards || [];
@@ -726,7 +744,7 @@
     if (dp.baseline_predictions_path && !$("cmp-base-out").value) $("cmp-base-out").value = dp.baseline_predictions_path;
     if (dp.dev_references_path && !$("cmp-ref-path").value) $("cmp-ref-path").value = dp.dev_references_path;
     if (dp.dev_inputs_path && !$("eval-input-path").value) $("eval-input-path").value = dp.dev_inputs_path;
-    if (dp.baseline_predictions_path && !$("eval-output-path").value) $("eval-output-path").value = dp.baseline_predictions_path;
+    if (!$("eval-output-path").value) $("eval-output-path").value = dp.current_predictions_path || dp.baseline_predictions_path || "";
     if (dp.dev_references_path && !$("eval-ref-path").value) $("eval-ref-path").value = dp.dev_references_path;
   }
 
@@ -794,6 +812,8 @@
     $("btn-run-infer-active").addEventListener("click", () => $("infer-launch-card").classList.toggle("hidden"));
     $("btn-cancel-run-infer").addEventListener("click", () => $("infer-launch-card").classList.add("hidden"));
     $("btn-confirm-run-infer").addEventListener("click", async () => {
+      const submit = $("btn-confirm-run-infer");
+      submit.disabled = true;
       try {
         const res = await apiFetch("/api/infer/run", {
           method: "POST",
@@ -804,11 +824,15 @@
           }),
         });
         $("infer-launch-card").classList.add("hidden");
-        state.selectedRunId = res.run.run_id;
-        await loadInferRuns();
-        showToast(`推理完成 (${res.active_version_id}): ${res.predictions_count} 条`);
+        state.pendingInfer = {jobId: res.job_id, runId: res.run_id};
+        state.selectedJobId = res.job_id;
+        switchView("builds");
+        await loadBuilds();
+        showToast(`审核任务已提交，可离开页面：${res.job_id}`);
       } catch (err) {
-        showToast(`推理失败: ${err.message}`);
+        showToast(`推理提交失败: ${err.message}`);
+      } finally {
+        submit.disabled = false;
       }
     });
     $("btn-export-csv").addEventListener("click", () => {
@@ -829,5 +853,12 @@
     wireEvents();
     await refreshBootstrap();
     await Promise.all([loadRules(), loadBuilds(), loadInferRuns(), loadVersions(), loadPlugins()]);
+    let refreshing = false;
+    setInterval(async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try { await loadBuilds(); } catch (_) { /* Retry on the next tick after a server restart. */ }
+      finally { refreshing = false; }
+    }, 2000);
   });
 })();

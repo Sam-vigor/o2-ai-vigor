@@ -284,7 +284,7 @@ def run_plugin_isolated(
         "inputs": inputs,
         "outputs": outputs,
         "references": references,
-        "context": context,
+        "context": {**context, "runtime_budget_seconds": max(0.01, timeout * 0.8) if timeout else 240},
     }
     payload_text = json.dumps(envelope, ensure_ascii=False, allow_nan=False)
 

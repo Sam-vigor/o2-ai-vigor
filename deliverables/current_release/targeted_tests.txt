@@ -1,0 +1,26 @@
+E:\Desktop\SHIEYIN比赛\产品审核官\重新验收_e126947_20261209\venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_api_returns_202_without_waiting_for_worker (tests.test_c36bb5e_remediation.TestDurableInference.test_api_returns_202_without_waiting_for_worker) ... ok
+[infer worker error] 推理输入已变化，禁止混合续跑；请发起新任务
+test_changed_input_refuses_resume (tests.test_c36bb5e_remediation.TestDurableInference.test_changed_input_refuses_resume) ... ok
+test_interrupted_worker_resumes_only_missing_and_auto_registers (tests.test_c36bb5e_remediation.TestDurableInference.test_interrupted_worker_resumes_only_missing_and_auto_registers) ... ok
+test_full_relation_reaches_visual_auditor (tests.test_c36bb5e_remediation.TestWholeClaimGrounding.test_full_relation_reaches_visual_auditor) ... ok
+test_literal_fields_supported_but_extra_relations_not_token_certified (tests.test_c36bb5e_remediation.TestWholeClaimGrounding.test_literal_fields_supported_but_extra_relations_not_token_certified) ... ok
+test_same_image_different_paths_and_many_boxes_only_one_full_ocr (tests.test_c36bb5e_remediation.TestWholeClaimGrounding.test_same_image_different_paths_and_many_boxes_only_one_full_ocr) ... ok
+test_l_func_01_to_09_conclusion_quality (tests.test_evaluate_phase2_plugins.TestEvaluatePhase2Plugins.test_l_func_01_to_09_conclusion_quality) ... ok
+test_l_func_10_to_12_evidence_grounding (tests.test_evaluate_phase2_plugins.TestEvaluatePhase2Plugins.test_l_func_10_to_12_evidence_grounding) ... ok
+test_l_func_16_version_compare_strict_bucketing (tests.test_evaluate_phase2_plugins.TestEvaluatePhase2Plugins.test_l_func_16_version_compare_strict_bucketing) ... ok
+test_1_pitfall1_visual_evidence_required_fallback (tests.test_infer_phase4_delivery.TestInferPhase4DeliveryAndGuard.test_1_pitfall1_visual_evidence_required_fallback) ... ok
+test_2_pitfall2_pre_load_error_prediction_and_self_repair (tests.test_infer_phase4_delivery.TestInferPhase4DeliveryAndGuard.test_2_pitfall2_pre_load_error_prediction_and_self_repair) ... ok
+test_3_cli_infer_fault_isolation_batch (tests.test_infer_phase4_delivery.TestInferPhase4DeliveryAndGuard.test_3_cli_infer_fault_isolation_batch) ... ok
+test_app_py_unified_subcommands_help (tests.test_ui_wave3_api_and_static.TestUIWave3APIAndStatic.test_app_py_unified_subcommands_help) ... ok
+test_fastapi_endpoints_end_to_end (tests.test_ui_wave3_api_and_static.TestUIWave3APIAndStatic.test_fastapi_endpoints_end_to_end) ... ok
+test_static_assets_are_offline_and_cover_ux_requirements (tests.test_ui_wave3_api_and_static.TestUIWave3APIAndStatic.test_static_assets_are_offline_and_cover_ux_requirements) ... ok
+test_iterate_strictly_isolated_from_gold_and_runtime_mutation (tests.test_iterate_wave3_e2e.TestIterateWave3E2E.test_iterate_strictly_isolated_from_gold_and_runtime_mutation) ... ok
+test_poison_rejected_redundant_deferred_no_change (tests.test_iterate_wave3_e2e.TestIterateWave3E2E.test_poison_rejected_redundant_deferred_no_change) ... ok
+test_valid_patch_changed_and_regression_fuse_plus_rollback (tests.test_iterate_wave3_e2e.TestIterateWave3E2E.test_valid_patch_changed_and_regression_fuse_plus_rollback) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 39.700s
+
+OK

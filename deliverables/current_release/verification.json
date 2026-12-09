@@ -1,0 +1,82 @@
+{
+  "base_commit": "c36bb5e",
+  "scope": "3 fresh inference units; 64 existing predictions evaluated; 2 real visual relation assertions; no new full inference",
+  "new_infer": {
+    "run_id": "run-20261209223247-a5c7fb",
+    "count": 3,
+    "joint_correct": 3,
+    "automatic_registration": true,
+    "server_restarted_while_worker_running": true,
+    "execution_status": [
+      "completed",
+      "completed",
+      "completed"
+    ]
+  },
+  "evidence_full": {
+    "total_units": 64,
+    "elapsed_seconds": 106.25,
+    "unique_material_pages": 82,
+    "crop_ocr_calls": 1,
+    "unverified_count": 51,
+    "budget_exhausted_count": 0,
+    "reference_valid_count": 64,
+    "reference_valid_rate": 1.0,
+    "missing_material_count": 0,
+    "invalid_bbox_count": 0,
+    "grounded_count": 12,
+    "grounded_rate": 0.1875
+  },
+  "evidence_errors": [],
+  "read_only_audit": {
+    "passed": true,
+    "checked_files": [
+      "inputs",
+      "outputs",
+      "references"
+    ],
+    "faults": []
+  },
+  "call_counts": {
+    "version_compare": 0,
+    "conclusion_quality": 1,
+    "evidence_grounding": 1
+  },
+  "visual_relation_check": {
+    "model": "deepseek-flash",
+    "results": [
+      {
+        "fact": "型号 EDU-753 与材料编号 QLAB-753826 分别位于两张独立标签。",
+        "expected_grounded": false,
+        "result": {
+          "grounded": false,
+          "content_verdict": "vlm_contradicted",
+          "detail": "子断言1：型号 EDU-753 可读，且位于图中矩形框内——可见证据成立。子断言2：材料编号 QLAB-753826 可读，同样位于同一矩形框内——可见证据成立。子断言3（决定性关系）：“分别位于两张独立标签”与图矛盾：两行内容均处于同一个连续矩形边框内，中间无任何分隔线或第二个标签框，因此属于同一张标签而非两张独立标签。故整体陈述被矛盾。"
+        },
+        "seconds": 11.313
+      },
+      {
+        "fact": "型号 EDU-753 与材料编号 QLAB-753826 位于同一张标签。",
+        "expected_grounded": true,
+        "result": {
+          "grounded": true,
+          "content_verdict": "supported_visual",
+          "detail": "图内 OCR 仅证实文本出现 ['QLAB-753826', 'EDU-753', 'QLAB-753826']; 独立VLM核验支持: 图中同一白色标签框内同时可见“型号：EDU-753”与“材料编号：QLAB-753826”，两项字段均清晰可读且位于同一张标签上。"
+        },
+        "seconds": 6.312
+      }
+    ],
+    "all_expected": true
+  },
+  "tests": {
+    "passed": 18,
+    "failed": 0,
+    "seconds": 39.7,
+    "additional_edge_tests": {
+      "passed": 8,
+      "failed": 0,
+      "seconds": 2.576,
+      "note": "includes 6 earlier tests and 2 newly added edge cases; unique total 20"
+    }
+  }
+}

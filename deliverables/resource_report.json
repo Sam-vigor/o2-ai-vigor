@@ -1,49 +1,21 @@
 {
-  "schema_version": "2.0",
-  "baseline_artifact_dir": "deliverables/baseline_build",
-  "baseline_root_sha256": "43f4565d916a38078349e587fc4a791645386b7164e1f1ada622a6f929849ad8",
-  "iterate_candidate_dir": "deliverables/iterate_demo",
-  "iterate_candidate_root_sha256": "a8b29fc01519cf3a53227e010398108339dbb9e6639a1a687ebaf17c9e346267",
-  "traces_present": {
-    "compile_traces_count": 62,
-    "dev_predictions_trace": "deliverables/dev_predictions.trace.jsonl",
-    "annotations_trace": "deliverables/annotations.trace.jsonl"
+  "schema_version": "3.0",
+  "delivery_manifest": "deliverables/current_release/manifest.json",
+  "selected_build": "deliverables/repaired_build",
+  "selected_build_sha256": "f8da9c1a2abc4b04b264c846c48b07fb48120ecec7ed353dc9e167c7674bd538",
+  "last_full_public_run": {
+    "source_commit": "c36bb5eb7682bf94720732201ee6c09175d1fec6",
+    "runtime_source_sha256": "9f51ce1dd9c4dd3df59087cac9ff9fb2c56b2cad95483cee6a8d894508e32e40",
+    "predictions": "public_predictions.jsonl",
+    "trace": "public_predictions.trace.jsonl",
+    "quality": "public_metrics.json",
+    "correct": 64,
+    "all": 64,
+    "Q": 1.0,
+    "scope": "Before this UI/evaluation remediation; preserved original full-run evidence, not a new 64-unit inference."
   },
-  "phases": {
-    "full_from_zero_compile": {
-      "description": "全部 62 条规则首次从零编译的原始耗时统计（取自 traces/*.trace.json 的 original_compile_seconds / build_seconds）",
-      "rule_count": 62,
-      "median_seconds": 32.25,
-      "mean_seconds": 36.21,
-      "sum_rule_seconds": 2245.025
-    },
-    "incremental_completion_build": {
-      "description": "补编 2 条超时规则 + 复用 60 条已编译规则的增量封存耗时",
-      "reused_rules": 60,
-      "recompiled_rules": 2,
-      "reuse_median_seconds": 0.016
-    },
-    "dev_64_infer": {
-      "description": "64 条公开开发集真实多模态推理耗时与官方指标",
-      "unit_count": 64,
-      "completed_count": 64,
-      "error_count": 0,
-      "median_seconds": 19.945,
-      "mean_seconds": 24.695,
-      "sum_unit_seconds": 1580.456,
-      "quality_Q": 0.9556,
-      "accuracy": 0.9531,
-      "correct": 61,
-      "all": 64
-    },
-    "annotate_3_samples": {
-      "description": "3 条公开标注样例官方校验得分",
-      "target_count": 3,
-      "score7": 7.0
-    },
-    "iterate_llm_review": {
-      "description": "真实审查模型驱动的 iterate 候选评估（非 --no-llm）",
-      "report_path": "deliverables/iterate_demo/iteration_report.json"
-    }
-  }
+  "current_targeted_validation": "deliverables/current_release/verification.json",
+  "historical_resource_report": "deliverables/history/baseline_dev/resource_report.json",
+  "cost_units": null,
+  "official_total": null
 }

@@ -4,6 +4,8 @@ O2「AI 商品审核官」参赛系统仓库（协议 1.3.1，覆盖 `B001 3.0/3
 
 详细命令行与工作台操作指南见 [README_RUN.md](README_RUN.md)。
 
+当前交付以 [current_release 清单](deliverables/current_release/manifest.json) 为准，选用 `repaired_build`。旧 `dev_predictions.jsonl` 等属于封存基线；本次修复及验证范围见 [修复记录](docs/remediation_c36bb5e.md)。本次未重跑 64 条推理，清单保留 c36bb5e 的原始全量证据，并单列本次必要验证。
+
 ## 环境要求（依赖锁定）
 
 - **Python 版本**：`>=3.11, <3.13`（推荐 Python 3.11 / 3.12；`rapidocr-onnxruntime==1.4.4` 暂不支持 Python 3.13+）

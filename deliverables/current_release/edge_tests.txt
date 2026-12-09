@@ -1,0 +1,16 @@
+E:\Desktop\SHIEYIN比赛\产品审核官\重新验收_e126947_20261209\venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_api_returns_202_without_waiting_for_worker (tests.test_c36bb5e_remediation.TestDurableInference.test_api_returns_202_without_waiting_for_worker) ... ok
+[infer worker error] 推理输入已变化，禁止混合续跑；请发起新任务
+test_changed_input_refuses_resume (tests.test_c36bb5e_remediation.TestDurableInference.test_changed_input_refuses_resume) ... ok
+test_completed_files_are_not_rebound_after_input_changes (tests.test_c36bb5e_remediation.TestDurableInference.test_completed_files_are_not_rebound_after_input_changes) ... ok
+test_interrupted_worker_resumes_only_missing_and_auto_registers (tests.test_c36bb5e_remediation.TestDurableInference.test_interrupted_worker_resumes_only_missing_and_auto_registers) ... ok
+test_budget_exhaustion_preserves_denominator_without_false_success (tests.test_c36bb5e_remediation.TestWholeClaimGrounding.test_budget_exhaustion_preserves_denominator_without_false_success) ... ok
+test_full_relation_reaches_visual_auditor (tests.test_c36bb5e_remediation.TestWholeClaimGrounding.test_full_relation_reaches_visual_auditor) ... ok
+test_literal_fields_supported_but_extra_relations_not_token_certified (tests.test_c36bb5e_remediation.TestWholeClaimGrounding.test_literal_fields_supported_but_extra_relations_not_token_certified) ... ok
+test_same_image_different_paths_and_many_boxes_only_one_full_ocr (tests.test_c36bb5e_remediation.TestWholeClaimGrounding.test_same_image_different_paths_and_many_boxes_only_one_full_ocr) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 2.576s
+
+OK

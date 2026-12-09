@@ -1,0 +1,3 @@
+{"annotation_id":"public-annotation-1","audit_unit_id":"ua9df5148546838d9e1ba5e1f51fd00de","material_id":"m3b1c834ad3bf498cc7d110de18fccfc5","page_index":1,"value":"型号:EDU-753","status":"value","label":"pass","bbox":[0.115764,0.183889,0.27868,0.227222]}
+{"annotation_id":"public-annotation-2","audit_unit_id":"uf2a3e6a350a73203392741fcddc25a7d","material_id":"m81dd90e4bd2f9f50276c7ce1a647f6f1","page_index":1,"value":null,"status":"unreadable","label":"ambiguous","bbox":[0.115879,0.18363,0.275094,0.228407]}
+{"annotation_id":"public-annotation-3","audit_unit_id":"u3311ff1c32feb6a14602486a5184b104","material_id":"m5567a84dcf9281ad66fa65375349d2be","page_index":1,"value":"材料编号:QLAB-75382","status":"invalid_value","label":"reject","bbox":[0.171896,0.309306,0.417688,0.349027]}

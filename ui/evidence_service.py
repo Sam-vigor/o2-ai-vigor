@@ -126,6 +126,7 @@ def run_infer_with_active_version(
     no_vlm: bool = False,
     max_workers: int = 2,
     run_id: str | None = None,
+    wait: bool = True,
 ) -> dict[str, Any]:
     """Execute real `infer` v6 CLI subprocess bound strictly to store.get_active_version()."""
     active = store.get_active_version()
@@ -154,6 +155,11 @@ def run_infer_with_active_version(
     log_path = out_root / f"{rid}_infer.log"
 
     tasks = contracts.read_rows(in_path, missing_ok=False)
+    if not tasks or any(not isinstance(t, dict) or not isinstance(t.get("audit_unit_id"), str) for t in tasks):
+        raise ValueError("输入必须包含非空、有效的审核单元")
+    if len({t['audit_unit_id'] for t in tasks}) != len(tasks):
+        raise ValueError("输入包含重复 audit_unit_id")
+    from runtime.provenance import runtime_source_sha256
     store.create_job(
         job_id=job_id,
         job_type="infer_run",
@@ -162,7 +168,9 @@ def run_infer_with_active_version(
         artifact_dir=str(art_dir),
         artifact_sha256=actual_sha,
         log_path=str(log_path),
-        config={"input_path": str(in_path), "no_vlm": no_vlm, "run_id": rid},
+        config={"input_path": str(in_path), "no_vlm": no_vlm, "run_id": rid,
+                "max_workers": max_workers, "input_sha256": path_digest(in_path),
+                "runtime_source_sha256": runtime_source_sha256()},
         items=[
             {
                 "item_id": f"{job_id}::{t['audit_unit_id']}",
@@ -174,79 +182,70 @@ def run_infer_with_active_version(
         ],
     )
 
-    cmd = [
-        sys.executable,
-        "-m",
-        "runtime.cli_infer",
-        "infer",
-        "--input",
-        str(in_path),
-        "--artifacts",
-        str(art_dir),
-        "--out",
-        str(pred_out),
-        "--max-workers",
-        str(max_workers),
-    ]
-    if no_vlm:
-        cmd.extend(["--no-vlm", "--no-binder"])
-
-    with log_path.open("w", encoding="utf-8") as log_fp:
-        proc = subprocess.Popen(
-            cmd,
-            cwd=str(REPO_ROOT),
-            stdout=log_fp,
-            stderr=subprocess.STDOUT,
-        )
-        store.update_job(job_id, pid=proc.pid, status="running")
-        ret = proc.wait(timeout=600)
-
-    if ret != 0 or not pred_out.is_file():
-        store.update_job(job_id, status="failed", failed_count=len(tasks))
-        detail = log_path.read_text(encoding="utf-8", errors="replace")[-600:]
-        raise RuntimeError(f"推理进程执行失败 (exit={ret}): {detail}")
-
-    preds = contracts.read_rows(pred_out, missing_ok=False)
-    completed = sum(1 for p in preds if p.get("execution_status") == "completed")
-    failed = sum(1 for p in preds if p.get("execution_status") == "error")
-    for idx, p in enumerate(preds):
-        uid = str(p.get("audit_unit_id") or idx)
-        st = "failed" if p.get("execution_status") == "error" else "built"
-        store.update_job_item_and_recount(
-            job_id,
-            f"{job_id}::{uid}",
-            status=st,
-            error_code=str(p.get("reason_code") or "") if st == "failed" else None,
-            error_reason=str(p.get("reason") or "") if st == "failed" else None,
-            artifact_path=str(pred_out),
-        )
-
-    store.update_job(
-        job_id,
-        status="completed" if failed == 0 else "partial_failed",
-        completed_count=completed,
-        failed_count=failed,
-    )
-    run_rec = store.save_infer_run(
-        run_id=rid,
-        job_id=job_id,
-        input_path=str(in_path),
-        predictions_path=str(pred_out),
-        trace_path=str(trace_out) if trace_out.is_file() else "",
-        artifact_dir=str(art_dir),
-        artifact_version=active["version_id"],
-        artifact_sha256=actual_sha,
-        total_count=len(preds),
-        completed_count=completed,
-    )
+    proc = _spawn_infer_worker(store, job_id)
+    if wait:  # Compatibility for local callers; HTTP always uses wait=False.
+        proc.wait()
+        job = store.get_job(job_id)
+        if job['status'] not in ('completed', 'partial_failed'):
+            raise RuntimeError(f"推理任务失败，请查看 {log_path}")
     return {
-        "run": run_rec,
-        "job_id": job_id,
-        "pid": proc.pid,
-        "active_version_id": active["version_id"],
-        "artifact_sha256": actual_sha,
-        "predictions_count": len(preds),
+        "run": store.get_infer_run(rid), "run_id": rid, "job_id": job_id,
+        "pid": proc.pid, "active_version_id": active['version_id'],
+        "artifact_sha256": actual_sha, "status": store.get_job(job_id)['status'],
+        "predictions_count": len(tasks) if wait else 0,
     }
+
+
+def _spawn_infer_worker(store, job_id):
+    job = store.get_job(job_id)
+    try:
+        with Path(job['log_path']).open('a', encoding='utf-8') as log_fp:
+            proc = subprocess.Popen(
+                [sys.executable, '-m', 'ui.infer_worker', '--db', str(store.db_path), '--job-id', job_id],
+                cwd=str(REPO_ROOT), stdout=log_fp, stderr=subprocess.STDOUT,
+                start_new_session=True,
+                creationflags=(subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0),
+            )
+        # Only set pid: a fast worker may already have finished.
+        store.update_job(job_id, pid=proc.pid)
+        return proc
+    except Exception:
+        store.update_job(job_id, status='failed')
+        raise
+
+
+def reconcile_infer_jobs(store):
+    from ui.infer_worker import finalize_completed_output
+    from ui.state_store import _pid_is_alive
+    for job in store.list_jobs(limit=10000):
+        if job['job_type'] != 'infer_run' or job['status'] in ('completed', 'partial_failed'):
+            continue
+        if _pid_is_alive(job.get('pid')):
+            continue
+        if job['status'] == 'queued':
+            age = datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(job['updated_at'])
+            if age.total_seconds() < 10:
+                continue
+        try:
+            if finalize_completed_output(store, job):
+                continue
+        except (ValueError, OSError, RuntimeError, KeyError, AuditRuntimeError):
+            pass  # Invalid output never becomes a certified completed run.
+        if job['status'] in ('running', 'queued'):
+            store.update_job(job['job_id'], status='interrupted_recoverable')
+
+
+def resume_infer_job(job_id, store):
+    reconcile_infer_jobs(store)
+    job = store.get_job(job_id)
+    if job is None or job['job_type'] != 'infer_run':
+        raise ValueError('未找到审核任务')
+    if job['status'] in ('completed', 'partial_failed', 'running', 'queued'):
+        return job
+    if not store.claim_interrupted_job(job_id):
+        raise ValueError('仅支持恢复中断的审核任务')
+    _spawn_infer_worker(store, job_id)
+    return store.get_job(job_id)
 
 
 def list_run_units(run_id: str, store: StateStore) -> dict[str, Any]:

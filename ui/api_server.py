@@ -30,6 +30,8 @@ from ui.evidence_service import (
     register_existing_infer_run,
     resolve_safe_image_path,
     run_infer_with_active_version,
+    reconcile_infer_jobs,
+    resume_infer_job,
 )
 from ui.rule_import_service import get_rule_text, import_rules_from_source, list_rules
 from ui.state_store import StateStore
@@ -183,12 +185,16 @@ def create_app(
             defaults["baseline_build_dir"] = str(base_build)
         if cand_build.is_dir():
             defaults["candidate_build_dir"] = str(cand_build)
+        current_pred = root / 'deliverables/current_release/public_predictions.jsonl'
+        if current_pred.is_file():
+            defaults['current_predictions_path'] = str(current_pred)
         return defaults
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         store = StateStore(db_path)
         recovery = store.init_db_and_recover_interrupted()
+        reconcile_infer_jobs(store)
         manifest_src = root / "eval_framework" / "plugins_manifest.json"
         if manifest_src.is_file():
             store.sync_plugins_from_manifest(manifest_src)
@@ -279,6 +285,16 @@ def create_app(
                         )
                     except Exception:
                         pass
+
+        # Packaged full-run evidence is explicitly historical, with its original runtime trace.
+        release_pred = root / 'deliverables/current_release/public_predictions.jsonl'
+        release_build = root / 'deliverables/repaired_build'
+        release_input = Path(os.environ.get('O2_DATA_PACK_DIR') or
+                             (root.parent/'赛题数据/O2_AI商品审核官_资料包'))/'03_公开开发集/inputs/audit_inputs.jsonl'
+        if seed_defaults and release_pred.is_file() and release_input.is_file() and release_build.is_dir():
+            if store.get_infer_run('repaired-public-c36bb5e') is None:
+                register_existing_infer_run(run_id='repaired-public-c36bb5e', input_path=release_input,
+                    predictions_path=release_pred, artifact_dir=release_build, store=store)
 
         app.state.store = store
         app.state.recovery_info = recovery
@@ -406,6 +422,7 @@ def create_app(
     # ------------------------------------------------------------------
     @app.get("/api/builds")
     def api_list_builds():
+        reconcile_infer_jobs(app.state.store)
         jobs = [dict(j, out_dir=j.get("artifact_dir")) for j in app.state.store.list_jobs(limit=100)]
         return {"jobs": jobs}
 
@@ -474,7 +491,11 @@ def create_app(
     @app.post("/api/builds/{job_id}/resume")
     def api_resume_build(job_id: str):
         try:
-            job = resume_interrupted_job(job_id=job_id, store=app.state.store)
+            existing = app.state.store.get_job(job_id)
+            if existing and existing['job_type'] == 'infer_run':
+                job = resume_infer_job(job_id, app.state.store)
+            else:
+                job = resume_interrupted_job(job_id=job_id, store=app.state.store)
             return {"job": job}
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -488,7 +509,7 @@ def create_app(
     def api_list_infer_runs():
         return {"runs": app.state.store.list_infer_runs(limit=50)}
 
-    @app.post("/api/infer/run")
+    @app.post("/api/infer/run", status_code=202)
     def api_run_infer(req: InferRunRequest):
         try:
             return run_infer_with_active_version(
@@ -497,6 +518,7 @@ def create_app(
                 store=app.state.store,
                 no_vlm=req.no_vlm,
                 max_workers=req.max_workers,
+                wait=False,
             )
         except (FileNotFoundError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc

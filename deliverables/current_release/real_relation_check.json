@@ -1,0 +1,26 @@
+{
+  "model": "deepseek-flash",
+  "results": [
+    {
+      "fact": "型号 EDU-753 与材料编号 QLAB-753826 分别位于两张独立标签。",
+      "expected_grounded": false,
+      "result": {
+        "grounded": false,
+        "content_verdict": "vlm_contradicted",
+        "detail": "子断言1：型号 EDU-753 可读，且位于图中矩形框内——可见证据成立。子断言2：材料编号 QLAB-753826 可读，同样位于同一矩形框内——可见证据成立。子断言3（决定性关系）：“分别位于两张独立标签”与图矛盾：两行内容均处于同一个连续矩形边框内，中间无任何分隔线或第二个标签框，因此属于同一张标签而非两张独立标签。故整体陈述被矛盾。"
+      },
+      "seconds": 11.313
+    },
+    {
+      "fact": "型号 EDU-753 与材料编号 QLAB-753826 位于同一张标签。",
+      "expected_grounded": true,
+      "result": {
+        "grounded": true,
+        "content_verdict": "supported_visual",
+        "detail": "图内 OCR 仅证实文本出现 ['QLAB-753826', 'EDU-753', 'QLAB-753826']; 独立VLM核验支持: 图中同一白色标签框内同时可见“型号：EDU-753”与“材料编号：QLAB-753826”，两项字段均清晰可读且位于同一张标签上。"
+      },
+      "seconds": 6.312
+    }
+  ],
+  "all_expected": true
+}

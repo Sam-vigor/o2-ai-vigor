@@ -229,6 +229,7 @@ def run_infer_cli(
     verify_hashes: bool = True,
     cache_dir: Path | None = None,
     unit_ids: set[str] | None = None,
+    on_result: Any | None = None,
 ) -> dict[str, Any]:
     """Execute full infer pipeline across INPUT_JSONL and write PREDICTIONS_JSONL + .trace.jsonl.
 
@@ -284,6 +285,8 @@ def run_infer_cli(
                 pred, tr = fut.result()
                 predictions[idx] = pred
                 traces[idx] = tr
+                if on_result is not None:
+                    on_result(pred, tr)
                 done += 1
                 print(
                     f"[infer {done}/{total}] {pred['rule_id']}@{pred['rule_version']} "
@@ -296,6 +299,8 @@ def run_infer_cli(
             pred, tr = _process_one_task(task, input_dir, runtime_bundle, cache, vlm_client, binder_client)
             predictions[idx] = pred
             traces[idx] = tr
+            if on_result is not None:
+                on_result(pred, tr)
 
     write_strict_jsonl(predictions, out_file)
     write_strict_jsonl(traces, trace_file)

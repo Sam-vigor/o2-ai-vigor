@@ -1,0 +1,49 @@
+{
+  "delivery_id": "c36bb5e-remediation-20261209",
+  "base_commit": "c36bb5eb7682bf94720732201ee6c09175d1fec6",
+  "code_status": "identified_by_containing_git_commit",
+  "selected_build": "deliverables/repaired_build",
+  "selected_build_sha256": "f8da9c1a2abc4b04b264c846c48b07fb48120ecec7ed353dc9e167c7674bd538",
+  "source_lf_normalized_sha256": "c685d84147e5f2a8c1781b5b16db550aaeceb815caeaf15d84319ead62ed7205",
+  "sop_exports": {
+    "deliverables/b001_sop_policy/B001@3.0.json": "f80f9dbd9c7d7a9292702bbf63c442ba226d177772f78b3f1e8fb5b30e631ca6",
+    "deliverables/b001_sop_policy/B001@3.1.json": "6ab13e29f31ee9cbd22f78ddcaaa85529d4d4cc59fa156bee011a8e4b31827cc"
+  },
+  "last_full_public_run": {
+    "source_commit": "c36bb5eb7682bf94720732201ee6c09175d1fec6",
+    "runtime_source_sha256": "9f51ce1dd9c4dd3df59087cac9ff9fb2c56b2cad95483cee6a8d894508e32e40",
+    "predictions": "public_predictions.jsonl",
+    "trace": "public_predictions.trace.jsonl",
+    "quality": "public_metrics.json",
+    "correct": 64,
+    "all": 64,
+    "Q": 1.0,
+    "scope": "Before this UI/evaluation remediation; preserved original full-run evidence, not a new 64-unit inference."
+  },
+  "current_targeted_validation": "verification.json",
+  "official_total": null,
+  "files_sha256": {
+    "annotation_metrics.json": "c248c357f46321cb7b65ed7df63a7c3f4e24db24c1eb04155c0a5be5d54dbdf2",
+    "annotation_official_validation.json": "210b92b6035d3080b41b176281f4f45341608bbed6b465198477101575b61fa7",
+    "annotations.jsonl": "a4d2645928a7be7afd453882eccfc22aa0f4cba5e55629dbae4e79aee297c413",
+    "annotations.jsonl.trace.jsonl": "06f0986bc2b0d0785257405d24f11db48bbbf4e809d1b71d553d3c0dd65e0ad0",
+    "edge_tests.txt": "3bf8f42b23b921f547cfe0869540c18efba90e79a6a41074b4c0fd9266971a47",
+    "evidence_batch_postfix.json": "1adfca479fb6662c8c7348f7b55964ea8e9edc5250780093e4d9eb2eef8c2860",
+    "public_metrics.json": "94bc7d883d8be5e51e66376a77cca46d027502cf18fa3da8df27a900b168679e",
+    "public_predictions.jsonl": "19968ae1add2946d024a6e9c5229504fe218963f2d5c9d17bc325c3ffc5ef2d2",
+    "public_predictions.trace.jsonl": "34ed18c6b1d38a606c9426d0e655fd43486209307cd5d35afb395d770e6f1161",
+    "README.md": "67e018d7eeff4ba10505693f771b9ed1c22112e5032ba49b97c5b84e75b572bf",
+    "real_relation_check.json": "8ad89048f7a2e28be3229d9444e337486b18c54b018e6206db003a93a8d0e475",
+    "submission_official_validation.json": "2a834b5b768ce8da33b78f5369c57c423e6cdef17e9a3740a5683ebdda50738a",
+    "targeted_predictions.jsonl": "74707ed5be8380440665f8df39e507116408813451b91e99c404f95d52263a25",
+    "targeted_predictions.trace.jsonl": "a5710fb712f0878df954e63f49c11100d646785f30fad268030758eb6849d4d8",
+    "targeted_tests.txt": "de5db74bce12776ca7db2278bce84f96f543b87ca9b52eb73c681603ca889df8",
+    "verification.json": "f4dd7840052d890a799288482dca433ff7bf2e05b7971bf5969b05963af665d7"
+  },
+  "historical_baseline": {
+    "build": "deliverables/baseline_build",
+    "predictions": "deliverables/dev_predictions.jsonl",
+    "resource_report": "deliverables/history/baseline_dev/resource_report.json",
+    "scope": "Historical baseline only; not the selected repaired release."
+  }
+}

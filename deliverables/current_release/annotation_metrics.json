@@ -1,0 +1,47 @@
+{
+  "official": false,
+  "targets": 3,
+  "correct": 3,
+  "public_normalized_score7": 7.0,
+  "details": [
+    {
+      "annotation_id": "public-annotation-1",
+      "correct": true,
+      "issues": [],
+      "iou": 0.920353230578219,
+      "actual_value": "型号:EDU-753",
+      "expected_value": "型号：EDU-753",
+      "value_correct": true,
+      "actual_status": "value",
+      "expected_status": "value",
+      "actual_label": "pass",
+      "expected_label": "pass"
+    },
+    {
+      "annotation_id": "public-annotation-2",
+      "correct": true,
+      "issues": [],
+      "iou": 0.7730046013336811,
+      "actual_value": null,
+      "expected_value": null,
+      "value_correct": true,
+      "actual_status": "unreadable",
+      "expected_status": "unreadable",
+      "actual_label": "ambiguous",
+      "expected_label": "ambiguous"
+    },
+    {
+      "annotation_id": "public-annotation-3",
+      "correct": true,
+      "issues": [],
+      "iou": 0.853010078121707,
+      "actual_value": "材料编号:QLAB-75382",
+      "expected_value": "材料编号：QLAB-75382",
+      "value_correct": true,
+      "actual_status": "invalid_value",
+      "expected_status": "invalid_value",
+      "actual_label": "reject",
+      "expected_label": "reject"
+    }
+  ]
+}

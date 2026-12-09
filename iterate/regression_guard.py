@@ -106,7 +106,7 @@ def evaluate_local_regression(
         r["audit_unit_id"]: r for r in cand_rows if isinstance(r, dict) and "audit_unit_id" in r
     }
 
-    improved: list[str] = []
+    changed_targets: list[str] = []
     regressed: list[str] = []
     new_errors: list[str] = []
 
@@ -136,7 +136,7 @@ def evaluate_local_regression(
         cand_pair = (cand_p.get("label"), cand_p.get("applicability"))
         if uid in accepted_uids:
             if cand_pair != base_pair and not cand_bad:
-                improved.append(uid)
+                changed_targets.append(uid)
         else:
             # Conservative zero-regression rule on non-target units in REPAIR_JSONL
             if cand_pair != base_pair:
@@ -149,16 +149,19 @@ def evaluate_local_regression(
         candidate_summary={
             "total_units": len(tasks_by_uid),
             "rerun_count": len(rerun_uids),
-            "improved_count": len(improved),
+            "improved_count": None,
+            "changed_target_count": len(changed_targets),
+            "changed_target_unit_ids": changed_targets,
+            "quality_verified": False,
             "regressed_count": len(regressed),
             "new_error_count": len(new_errors),
         },
-        improved_unit_ids=improved,
+        improved_unit_ids=[],
         regressed_unit_ids=regressed,
         new_error_unit_ids=new_errors,
         rerun_unit_ids=sorted(rerun_uids),
         carried_over_unit_ids=carried_uids,
-        notes=notes,
+        notes=notes + ["本地仅核对变化及协议合法性；无真值不能确认 improved，正式质量以组织方评测为准。"],
     )
 
 

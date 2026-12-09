@@ -8,6 +8,7 @@ with needs_verify=True for Module 4 closed-slot verification.
 from __future__ import annotations
 
 import re
+import os
 import threading
 from typing import Any
 
@@ -35,7 +36,8 @@ def _get_ocr_engine() -> Any:
                     retryable=False,
                 ) from exc
             try:
-                _OCR_INSTANCE = RapidOCR()
+                threads = int(os.environ.get("O2_OCR_THREADS", "-1"))
+                _OCR_INSTANCE = RapidOCR(intra_op_num_threads=threads, inter_op_num_threads=1)
             except Exception as exc:
                 raise PerceptionToolError(
                     f"OCR 引擎初始化失败: {exc}",

@@ -283,8 +283,8 @@
     <section id="view-versions" class="view-panel">
       <div class="panel-header">
         <div>
-          <h2>版本血缘管理、标准对比与安全激活/回滚</h2>
-          <p class="subtitle">调用隔离 evaluate (version_compare) 计算修复/新增错误/未变化数量；切换版本严格校验 64 位 SHA256。</p>
+          <h2>版本血缘管理、标准对比与手动激活/回滚</h2>
+          <p class="subtitle">调用隔离 evaluate (version_compare) 计算修复/新增错误/未变化数量；切换版本校验 SHA256，仅表示产物完整；人工激活不代表已通过质量验收，正式晋级以组织方确认结果为准。</p>
         </div>
       </div>
 
@@ -410,7 +410,8 @@
               <span>基线对比输出 (启用 version_compare 时必填)</span>
               <input id="eval-base-path" type="text" placeholder="不做对比时请先禁用 version_compare" />
             </label>
-            <button id="btn-run-eval" class="btn primary">运行隔离评测</button>
+            <label><input type="checkbox" id="eval-use-vlm" /> 独立视觉核验关系断言（调用 API；未启用或预算不足的关系标记为未证实）</label>
+          <button id="btn-run-eval" class="btn primary">运行隔离评测</button>
           </div>
 
           <div id="eval-result-box" class="mt-8 hidden">

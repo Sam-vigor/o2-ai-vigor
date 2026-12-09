@@ -456,6 +456,17 @@ class StateStore:
                 raise
         return self.get_job(job_id)  # type: ignore[return-value]
 
+    def claim_interrupted_job(self, job_id: str) -> bool:
+        """Atomic resume claim prevents duplicate workers from concurrent clicks."""
+        with self._lock:
+            cur = self._conn.execute(
+                "UPDATE jobs SET status='queued', pid=NULL, updated_at=? "
+                "WHERE job_id=? AND status='interrupted_recoverable'",
+                (_now_iso(), job_id),
+            )
+            self._conn.commit()
+            return cur.rowcount == 1
+
     def update_job(self, job_id: str, **fields: Any) -> dict[str, Any] | None:
         if not fields:
             return self.get_job(job_id)
