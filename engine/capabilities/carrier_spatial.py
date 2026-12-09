@@ -249,8 +249,13 @@ def check_spatial_geometry(
 
     if mode == "same_label_box":
         box_ids = visual_facts.get("label_box_ids")
+        field_present = visual_facts.get("field_present")
+        if isinstance(field_present, list) and any(p is False for p in field_present):
+            return make_outcome("reject", "spatial_required_field_missing", "完整清晰检查范围内缺少同一标签所需必填字段", cap_ref, evidence)
         if not isinstance(box_ids, list) or len(box_ids) < 2:
             return make_outcome("ambiguous", "spatial_label_boxes_insufficient", "缺少足够字段的标签边框归属信息", cap_ref, evidence)
+        if any(isinstance(b, str) and b.strip().upper() in ("MISSING", "ABSENT") for b in box_ids):
+            return make_outcome("reject", "spatial_required_field_missing", "完整清晰检查范围内缺少同一标签所需必填字段", cap_ref, evidence)
         if any(b is None or (isinstance(b, str) and not b.strip()) for b in box_ids):
             return make_outcome("ambiguous", "spatial_label_box_unknown", "部分字段所属标签边框无法确认", cap_ref, evidence)
         if len(set(box_ids)) == 1:

@@ -232,7 +232,7 @@ def check_withdrawal_boundary(
             )
         if not (isinstance(start_date, str) and normalize_text(start_date)) and (
             not (isinstance(end_date, str) and normalize_text(end_date))
-            or parse_strict_date(end_date) == issue
+            or parse_strict_date(end_date) in (issue, withdrawal)
         ):
             return make_outcome(
                 status="pass",

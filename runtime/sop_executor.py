@@ -38,6 +38,25 @@ def _resolve_step_refs(obj: Any, step_results: dict[str, Any]) -> Any:
     return obj
 
 
+def _deep_merge_inputs(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+    """Recursively merge bound inputs into resolved SOP args without clobbering $step refs with None."""
+    out = copy.deepcopy(base)
+    for k, v in override.items():
+        if k in out and isinstance(out[k], dict) and isinstance(v, dict):
+            out[k] = _deep_merge_inputs(out[k], v)
+        elif (
+            k in out
+            and isinstance(out[k], str)
+            and _STEP_REF_RE.match(out[k].strip())
+            and (v is None or (isinstance(v, str) and not v.strip()))
+        ):
+            # Keep compiled $step.<id>.result reference instead of None placeholder from Fact-Binder
+            continue
+        else:
+            out[k] = copy.deepcopy(v)
+    return out
+
+
 def resolve_param_refs(
     args: Any,
     params: dict[str, Any],
@@ -103,17 +122,20 @@ def evaluate_clarification_gates(
         cid = str(clr.get("clarification_id") or "")
         trigger = clr.get("trigger_condition")
         triggered = False
+        clr_facts = (fact_graph or {}).get("clarification_facts", {})
         if isinstance(trigger, dict):
             try:
                 status, _ = eval_app(trigger, merged_ctx)
-                triggered = status == "applicable"
+                if status == "applicable":
+                    triggered = True
+                elif status == "unknown" and cid and f"trigger_{cid}" in clr_facts:
+                    triggered = bool(clr_facts[f"trigger_{cid}"])
             except ValueError:
                 # Fallback for custom compiled trigger operator names via Fact-Binder boolean flag
-                clr_facts = (fact_graph or {}).get("clarification_facts", {})
                 if cid and f"trigger_{cid}" in clr_facts:
                     triggered = bool(clr_facts[f"trigger_{cid}"])
-                else:
-                    triggered = False
+        elif cid and f"trigger_{cid}" in clr_facts:
+            triggered = bool(clr_facts[f"trigger_{cid}"])
         if triggered:
             return {
                 "label": "ambiguous",
@@ -141,6 +163,8 @@ def _invoke_capability(
     art_sha: str,
     step_id: str,
     cap_ref: str,
+    source_quote: str = "",
+    metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Dispatch bound inputs cleanly to the exact deterministic Python capability signature."""
     try:
@@ -155,12 +179,43 @@ def _invoke_capability(
             return {"status": "ambiguous", "reason_code": "condition_unknown", "reason": f"条件求值缺少字段: {missing}", "evidence": evidence, "capability_ref": cap_ref}
 
         if cap_id == "cap.model_norm":
+            actual_val = inputs.get("actual")
+            declared_val = inputs.get("declared")
+            actual_unread = bool(inputs.get("actual_unreadable", False))
+            reject_wc = bool(inputs.get("reject_wildcard", True))
+            meta_declared = (metadata or {}).get("declared_model")
+            q_lower = str(source_quote or "").lower()
+            requires_declared_cmp = any(
+                kw in q_lower for kw in ("申报", "declared", "一致", "匹配", "包含", "equal", "match")
+            )
+            if (
+                (declared_val is None or (isinstance(declared_val, str) and not declared_val.strip()))
+                and not (isinstance(meta_declared, str) and meta_declared.strip())
+                and not requires_declared_cmp
+            ):
+                # Presence-only carrier model check (rule requires valid visible model on target carrier, no declared comparison)
+                res = cap_fn(
+                    actual=actual_val,
+                    declared=actual_val,
+                    reject_wildcard=reject_wc,
+                    evidence=evidence,
+                    actual_unreadable=actual_unread,
+                )
+                if res.get("status") == "pass":
+                    return {
+                        "status": "pass",
+                        "reason_code": "model_present_ok",
+                        "reason": f"目标载体上已清晰展示有效型号: {actual_val}",
+                        "evidence": evidence,
+                        "capability_ref": cap_ref,
+                    }
+                return res
             return cap_fn(
-                actual=inputs.get("actual"),
-                declared=inputs.get("declared"),
-                reject_wildcard=bool(inputs.get("reject_wildcard", True)),
+                actual=actual_val,
+                declared=declared_val,
+                reject_wildcard=reject_wc,
                 evidence=evidence,
-                actual_unreadable=bool(inputs.get("actual_unreadable", False)),
+                actual_unreadable=actual_unread,
             )
 
         if cap_id == "cap.date_interval":
@@ -238,6 +293,21 @@ def _invoke_capability(
                 list_vals = [v for v in sources.values() if isinstance(v, list)]
                 if len(list_vals) == 1:
                     sources["values"] = list_vals[0]
+                else:
+                    scalar_vals = [v for v in sources.values() if not isinstance(v, (dict, list))]
+                    if len(scalar_vals) >= 2:
+                        sources["values"] = scalar_vals
+            elif mode == "member_in_list":
+                if "target_model" not in sources:
+                    for alias in ("item", "target", "actual", "model"):
+                        if alias in sources:
+                            sources["target_model"] = sources[alias]
+                            break
+                if "covered_models" not in sources:
+                    for alias in ("list", "candidates", "models", "covered"):
+                        if alias in sources:
+                            sources["covered_models"] = sources[alias]
+                            break
             params = inputs.get("params") or {k: v for k, v in inputs.items() if k not in ("mode", "sources")}
             if mode == "detect_valid_conflicts":
                 return detect_valid_conflicts(
@@ -253,6 +323,12 @@ def _invoke_capability(
             for key_name in ("a", "b"):
                 if key_name not in vals and key_name in inputs:
                     vals[key_name] = inputs[key_name]
+            if "a" not in vals or "b" not in vals:
+                for k1, k2 in (("value1", "value2"), ("val1", "val2"), ("v1", "v2"), ("left", "right")):
+                    if k1 in vals and k2 in vals:
+                        vals["a"] = vals[k1]
+                        vals["b"] = vals[k2]
+                        break
             op = str(inputs["operator"])
             if op == "le_positive" and "value" in vals and "a" not in vals:
                 vals = {"a": vals["value"], "b": vals["value"]}
@@ -420,14 +496,16 @@ def execute_check_phase(
 
         bound_inputs = step_binding.get("inputs", {})
         if isinstance(bound_inputs, dict):
-            merged_inputs.update(bound_inputs)
+            merged_inputs = _deep_merge_inputs(merged_inputs, bound_inputs)
         merged_inputs = _resolve_step_refs(merged_inputs, step_results)
 
         step_evidence = list(step_binding.get("evidence_refs", []))
         is_pair_map = cap_id == "cap.cross_source_match" and str(merged_inputs.get("mode", "")) == "pair_map_exact"
+        is_app_eval = cap_id == "cap.applicability_eval" and isinstance(merged_inputs.get("expr"), dict)
         # Universal unreadable propagation: occluded/unreadable field -> ambiguous (not missing/reject),
-        # EXCEPT pair_map_exact where confirmed mismatch on readable pairs overrides partial unreadability.
-        if bool(step_binding.get("is_unreadable", False)):
+        # EXCEPT pair_map_exact (confirmed mismatch overrides partial unreadability)
+        # and cap.applicability_eval (explicitly evaluates occlusion/supplement conditions).
+        if bool(step_binding.get("is_unreadable", False)) and not is_app_eval:
             if is_pair_map:
                 p_dict = dict(merged_inputs.get("params") or {})
                 p_dict["has_unreadable"] = True
@@ -468,6 +546,25 @@ def execute_check_phase(
                     }
                 )
                 continue
+            if (
+                merged_inputs.get("mode") == "pair_map_exact"
+                and not src.get("declared_pairs")
+                and isinstance(src.get("actual_pairs"), dict)
+                and len(src["actual_pairs"]) <= 1
+                and all(not isinstance(v, list) or len({str(x) for x in v}) <= 1 for v in src["actual_pairs"].values())
+            ):
+                outcomes.append(
+                    {
+                        "status": "pass",
+                        "reason_code": "no_valid_conflict",
+                        "reason": "有效未作废配对记录至多 1 份，不存在同组冲突",
+                        "evidence": step_evidence,
+                        "capability_ref": cap_ref,
+                        "step_id": step_id,
+                        "source_quote": chk.get("source_quote", ""),
+                    }
+                )
+                continue
 
         outcome = _invoke_capability(
             cap_id=cap_id,
@@ -479,6 +576,8 @@ def execute_check_phase(
             art_sha=art_sha,
             step_id=step_id,
             cap_ref=cap_ref,
+            source_quote=str(chk.get("source_quote", "")),
+            metadata=task_ctx.get("metadata"),
         )
         if "result" in outcome:
             step_results[step_id] = outcome["result"]

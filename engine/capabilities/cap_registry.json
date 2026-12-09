@@ -15,7 +15,7 @@
   {
     "cap_id": "cap.carrier_threshold",
     "category": "carrier",
-    "code_sha256": "b0d1bf75aca07a6795dceffdfd5759f575795b864672eb62381aff6b0aeabbdb",
+    "code_sha256": "364339b7a53eb787560e1d639361b583f2c0de1ae8805c856bd70f65ddb44bc1",
     "description": "按申报包装尺寸与显式阈值参数裁决标签载体（外包装 vs 附签及连接关系）",
     "input_schema": {
       "on_attached_tag": "bool",
@@ -47,7 +47,7 @@
   {
     "cap_id": "cap.date_interval",
     "category": "date",
-    "code_sha256": "a680c1d2639ee22d3c218524f4e176e724382a6e93e4e4af08fa63c09a44df63",
+    "code_sha256": "dcf96e0639c12b54ec61dffcbc6539a2a2639df296b364b48156af2f3d1940bb",
     "description": "严格公历日期解析与闭区间/有效期/撤回日边界校验，严禁使用系统当前时间",
     "input_schema": {
       "end_date": "string | null",
@@ -147,7 +147,7 @@
   {
     "cap_id": "cap.spatial_visual",
     "category": "spatial",
-    "code_sha256": "b0d1bf75aca07a6795dceffdfd5759f575795b864672eb62381aff6b0aeabbdb",
+    "code_sha256": "364339b7a53eb787560e1d639361b583f2c0de1ae8805c856bd70f65ddb44bc1",
     "description": "基于结构化视觉坐标与属性的确定性几何裁决（upper_half / left_of / min_height_ratio / no_cut_line_cross / icon_count_exact / same_label_box）",
     "input_schema": {
       "visual_facts": "dict"

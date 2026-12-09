@@ -54,7 +54,7 @@ _CAP_INPUT_HINTS: dict[str, str] = {
         'min_height_ratio: {"mark_bbox":[...],"text_bbox":[...]}; '
         'no_cut_line_cross: {"cut_line":[x1,y1,x2,y2]|null,"field_bbox":[...]}; '
         'icon_count_exact: {"count": int}; '
-        'same_label_box: {"label_box_ids": ["box_0", "box_0"]}'
+        'same_label_box: {"label_box_ids": ["box_0", "box_0"|"MISSING"|null]}'
         '}, "params": {"ratio"?: number, "expected_count"?: int}}'
     ),
     "cap.cross_source_match": (
@@ -178,6 +178,120 @@ def filter_decorations_and_parse_fields(
     return parsed_fields, ignored_decorations
 
 
+def compute_supplementary_view_anchors(
+    materials: list[dict[str, Any]],
+    metadata: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Deterministically compare shared business anchor fields across occluded vs clear views.
+
+    Returns neutral objective summary {has_occluded_target, target_field, anchor_status,
+    same_entity_confirmed, compared_anchors} without ever emitting business verdict labels.
+    """
+    import unicodedata
+
+    meta = metadata or {}
+    target_field = str(meta.get("target_field") or "").strip() or None
+
+    occluded_mats: list[dict[str, Any]] = []
+    clear_mats: list[dict[str, Any]] = []
+    for mat in materials:
+        if mat.get("is_voided") == "voided_clear":
+            continue
+        pf = mat.get("parsed_fields") or {}
+        has_occ = False
+        if target_field and target_field in pf:
+            has_occ = any(e.get("status") in ("occluded", "unreadable") for e in pf[target_field])
+        else:
+            for entries in pf.values():
+                if any(e.get("status") in ("occluded", "unreadable") for e in entries):
+                    has_occ = True
+                    break
+        if has_occ:
+            occluded_mats.append(mat)
+        else:
+            clear_mats.append(mat)
+
+    if not occluded_mats or not clear_mats:
+        return {
+            "has_occluded_target": bool(occluded_mats),
+            "target_field": target_field,
+            "anchor_status": "not_applicable",
+            "same_entity_confirmed": None,
+            "compared_anchors": [],
+        }
+
+    compared_anchors: list[dict[str, Any]] = []
+    matched_any = False
+    mismatched_any = False
+
+    def _norm_val(v: Any) -> str:
+        return unicodedata.normalize("NFKC", str(v or "")).strip()
+
+    for occ_m in occluded_mats:
+        occ_pf = occ_m.get("parsed_fields") or {}
+        for sup_m in clear_mats:
+            sup_pf = sup_m.get("parsed_fields") or {}
+            # Compare all non-target business keys present on either side
+            anchor_keys = sorted(
+                k for k in (set(occ_pf.keys()) | set(sup_pf.keys())) if k != target_field
+            )
+            for key in anchor_keys:
+                occ_vals = [
+                    _norm_val(e.get("value"))
+                    for e in occ_pf.get(key, [])
+                    if e.get("status") == "readable" and e.get("value")
+                ]
+                sup_vals = [
+                    _norm_val(e.get("value"))
+                    for e in sup_pf.get(key, [])
+                    if e.get("status") == "readable" and e.get("value")
+                ]
+                if not occ_vals or not sup_vals:
+                    continue
+                if set(occ_vals) == set(sup_vals):
+                    matched_any = True
+                    compared_anchors.append(
+                        {
+                            "anchor_field": key,
+                            "occluded_material": occ_m["material_id"],
+                            "supplementary_material": sup_m["material_id"],
+                            "occluded_values": occ_vals,
+                            "supplementary_values": sup_vals,
+                            "equal": True,
+                        }
+                    )
+                else:
+                    mismatched_any = True
+                    compared_anchors.append(
+                        {
+                            "anchor_field": key,
+                            "occluded_material": occ_m["material_id"],
+                            "supplementary_material": sup_m["material_id"],
+                            "occluded_values": occ_vals,
+                            "supplementary_values": sup_vals,
+                            "equal": False,
+                        }
+                    )
+
+    if mismatched_any:
+        status = "mismatched"
+        confirmed: bool | None = False
+    elif matched_any:
+        status = "matched"
+        confirmed = True
+    else:
+        status = "unconfirmable"
+        confirmed = None
+
+    return {
+        "has_occluded_target": True,
+        "target_field": target_field,
+        "anchor_status": status,
+        "same_entity_confirmed": confirmed,
+        "compared_anchors": compared_anchors,
+    }
+
+
 def _build_fact_binder_prompt(
     task_ctx: dict[str, Any],
     fact_graph: dict[str, Any],
@@ -200,6 +314,7 @@ def _build_fact_binder_prompt(
     compact_facts = {
         "review_date": task_ctx["review_date"],
         "metadata": task_ctx["metadata"],
+        "supplementary_view_anchors": fact_graph.get("supplementary_view_anchors"),
         "materials": fact_graph["materials"],
     }
 
@@ -211,10 +326,15 @@ def _build_fact_binder_prompt(
         "2. 必须严格遵守 expected_input_signature 中规定的每个子键名（例如 all_equal 必须填 sources.values 列表，pair_map_exact 必须填 sources.actual_pairs 与 sources.declared_pairs，same_label_box 必须填 visual_facts.label_box_ids，icon_count_exact 必须填 visual_facts.count）。\n"
         "3. 严格区分「清晰区域明确缺失」与「被斜纹遮挡/模糊不可读」：\n"
         "   - 若目标字段或矩阵格被遮挡/不可读（如 occlusions 重叠、status='occluded'/'unreadable'），且**同一任务的所有补充视图材料**中也均未清晰露出该目标字段，才在对应步骤设置 is_unreadable=true（切勿把不可读直接当成缺失）。\n"
-        "   - 多视图补充优先：若主视图目标字段被遮挡（status='occluded'），但**另一份补充视图材料**中清晰可读该字段，则**不要**把合规检查或跨源比对步骤设成 is_unreadable=true，而是把主/辅视图的相关字段（如材料编号、补充视图读到的型号）如实绑定进步骤入参，交由确定性能力核对！\n"
+        "   - 多视图补充锚点硬规则：当存在被遮挡主视图与补充视图时，必须先读取 objective_facts.supplementary_view_anchors：\n"
+        "     * 若 anchor_status == 'matched'（同业务编号/锚点一致），对应补充同字段布尔项填 true；\n"
+        "     * 若 anchor_status == 'mismatched'（例如主图材料编号与补图材料编号不同），说明不是同一实体，对应 supplementary_view_same_field 必须填 false（绝不可填 true）；\n"
+        "     * 若 anchor_status == 'unconfirmable'（例如补图上的材料编号/业务锚点也被遮挡或缺失，无法核实是否同一商品/同一字段），corresponding supplementary_view_same_field 必须填 null（绝不可靠猜测填 true）；\n"
+        "     * 只有当 anchor_status == 'matched' 且补图目标字段清晰可读时，才把补图读到的字段绑定进下游合规检查入参！\n"
+        "   - same_label_box 缺失与未知边框区分：当整张图片无遮挡（occlusions 为空）且某一必填字段在全页 OCR/parsed_fields 中完全不存在时，说明在完整清晰检查范围内明确缺失，对应 label_box_ids 项应填字符串 \"MISSING\"（触发缺失判定）；仅当该字段文本确实出现在图中、但所在标签边框无法辨认时，才填 null。\n"
         "   - 明确错配优先：若矩阵中已有明确错配记录，即使同时存在不可读格，仍须在 actual_pairs/declared_pairs 如实填入已知记录，并如实保留 is_unreadable=true（系统会在底层先查已知错配再查不可读）。\n"
         "4. 每条 bound_steps[step_id].evidence_refs 必须引用输入 materials 中真实存在的 material_id 和 page_index，以及对应的 bbox（若无局部框则省略 bbox）。\n"
-        "5. 若 sop.clarifications 非空，请在 clarification_facts 中按 trigger_condition 所需字段名填入客观事实，同时为每个 clarification_id 给出布尔键 \"trigger_<clarification_id>\"。**仅当该语义缺口在当前客观事实下真正阻断合规判定时才置为 true**（例如若语义缺口仅涉及“因尺寸较小而把字段放上附签”，但当前材料在外包装正面已直接清晰印出该字段、并未依赖该模糊条件时，应置为 false）。\n"
+        "5. 若 sop.clarifications 非空，请在 clarification_facts 中按 trigger_condition 所需字段名填入客观事实，同时为每个 clarification_id 给出布尔键 \"trigger_<clarification_id>\"。**仅当该语义缺口在当前客观事实下真正阻断合规判定时才置为 true**；特别注意：若图中同时存在外包装盒（无目标字段）与通过连接线相连的附签（`attachments` 非空且 `attachment_verified=='connected'`，目标字段位于附签内而非外包装上），则目标字段实际在附签上而非外包装，此时外包装上无目标字段、未定义尺寸分界的语义缺口确实触发（应置为 true）！\n"
         "仅输出纯 JSON：{\"bound_steps\": {\"<step_id>\": {\"inputs\": {...}, \"is_unreadable\": false, \"unreadable_reason\": null, \"evidence_refs\": [{\"material_id\": str, \"page_index\": int, \"fact\": str, \"bbox\": [x1,y1,x2,y2]}]}}, \"clarification_facts\": {...}}"
     )
     user_msg = json.dumps(
@@ -447,10 +567,13 @@ def extract_facts_for_task(
             }
         )
 
+    sup_anchors = compute_supplementary_view_anchors(material_facts, task_ctx.get("metadata"))
+
     fact_graph: dict[str, Any] = {
         "audit_unit_id": task_ctx["audit_unit_id"],
         "rule_key": task_ctx["rule_key"],
         "materials": material_facts,
+        "supplementary_view_anchors": sup_anchors,
         "cross_verify_logs": cross_verify_logs,
         "ignored_decorations": all_ignored_decorations,
         "bound_steps": {},
